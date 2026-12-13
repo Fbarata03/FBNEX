@@ -1,0 +1,45 @@
+# FBNEX .gitignore
+# Never ignore files under assets/ that the website loads (see docs/ASSET_AUDIT.md).
+
+# Design-check artifacts: headless Chrome profiles (cookies, session data), gate state, screenshots
+.taste-skill/
+shots/
+
+# Dependencies and build output (future apps and packages)
+node_modules/
+dist/
+build/
+out/
+.next/
+.astro/
+.wrangler/
+.vercel/
+.turbo/
+coverage/
+*.tsbuildinfo
+
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+supabase/.temp/
+supabase/.branches/
+
+# Logs and temporary files
+*.log
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.tmp
+*.swp
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/*
+!.vscode/extensions.json

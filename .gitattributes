@@ -1,0 +1,12 @@
+# Normalise line endings in the repository; binaries stay untouched.
+* text=auto eol=lf
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.webp binary
+*.avif binary
+*.gif binary
+*.woff binary
+*.woff2 binary
+*.mp4 binary
+*.glb binary
