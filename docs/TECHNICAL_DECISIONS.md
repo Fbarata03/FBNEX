@@ -42,3 +42,15 @@ Each decision: context, decision, consequences. New decisions are appended with 
 ## TD-07: Commit identity
 
 - **Decision:** commits are authored as `FBARATA03`, set in the repository-local Git config (the machine-wide identity is a placeholder and is not used).
+
+## TD-08: Dashboard as a static app with reusable string components
+
+- **Context:** the dashboard needs reusable components and client-side navigation, but there is no backend yet and the free hosting is static (Cloudflare Pages).
+- **Decision:** plain ES modules: components are functions that return HTML strings (every dynamic value escaped), pages are functions in a route table, and one delegated click handler wires behaviour through `data-action` attributes. Hash routing, so any static host serves every page.
+- **Consequences:** no dependencies or build. If the dashboard outgrows this (forms with heavy state, live data), the components map one-to-one onto a framework such as Preact or Svelte; the design tokens in `styles.css` move to `packages/ui`.
+
+## TD-09: Honest empty states instead of demo data
+
+- **Context:** without a backend, a dashboard can either invent data or show empty states.
+- **Decision:** show the real empty state of a new workspace, with a visible Preview notice; metrics show 0 or a dash; actions that need a backend open a dialog that says it is not available yet.
+- **Consequences:** nothing on screen claims work that did not happen. Pages switch to real data without changing their layout.

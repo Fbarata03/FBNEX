@@ -2,7 +2,7 @@
 
 Cloud hosting and deployment SaaS: connect a GitHub repository and every push becomes a deploy, with databases, private networking, logs, environment variables, health checks, rollbacks and custom domains.
 
-> **Status: Phase 01 done (repository foundation).** Today the repository holds the landing page only. The product (dashboard, API, deploys) is not built yet; the screens on the landing page are illustrations. See [docs/ROADMAP.md](docs/ROADMAP.md).
+> **Status: Phase 02 done (dashboard UI preview).** The repository holds the landing page and the dashboard interface. No backend exists yet: the dashboard shows honest empty states, and the screens on the landing page are illustrations. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## What is here
 
@@ -14,21 +14,23 @@ Cloud hosting and deployment SaaS: connect a GitHub repository and every push be
 | `.gitignore`, `.gitattributes` | Ignored paths (browser profiles, screenshots, secrets) and LF line endings | Current |
 | `_old/index-v1.html` | First version of the landing page | Kept for reference |
 | `apps/site/` | Future home of the website | Empty (README), see TD-03 |
-| `apps/dashboard/` | Future dashboard (Cloudflare Pages) | Not started |
+| `apps/dashboard/` | Dashboard UI: overview, projects, deployments, databases, domains, logs, settings (English) | UI preview, no backend ([README](apps/dashboard/README.md)) |
 | `apps/api/` | Future API, only if Supabase is not enough | Not started |
 | `services/builder/`, `services/orchestrator/` | Future FBNEX Cloud Engine | Not started |
 | `packages/ui/`, `packages/shared/` | Future shared tokens, components and types | Not started |
 | `infra/` | Future infrastructure as code | Not started |
 | `docs/` | Architecture, roadmap, decisions, asset audit | Current |
 
-## Run the website locally
+## Run locally
 
-No install and no build. Serve the folder over HTTP (the page uses ES modules, so opening the file directly does not work):
+No install and no build. Serve the repository root over HTTP (both apps use ES modules, so opening the files directly does not work):
 
 ```bash
 python -m http.server 8080
-# then open http://localhost:8080
 ```
+
+- Website: http://localhost:8080/
+- Dashboard: http://localhost:8080/apps/dashboard/
 
 ## Architecture (target, free tier first)
 
@@ -46,11 +48,12 @@ Details: [docs/PROJECT_ARCHITECTURE.md](docs/PROJECT_ARCHITECTURE.md) and [docs/
 - The access form is not connected: it uses a `mailto:` stand-in, so sign-ups are not stored.
 - No privacy policy or terms yet (needed before collecting emails).
 - No canonical URL until the domain is chosen.
+- The dashboard has no data: accounts, projects and deployments need the backend (Phase 03 onwards).
 - Nothing is deployed yet.
 
 ## Conventions
 
-- Code, comments and docs in English; the interface in Portuguese (pt-PT).
+- Code, comments and docs in English. Interface: the website in Portuguese (pt-PT), the dashboard in English for now.
 - Commits are authored as `FBARATA03` (repository-local Git config).
 - Every change updates this README.
 - No secrets in the repository: `.env*` files, keys and browser profiles are ignored (see `.gitignore`).

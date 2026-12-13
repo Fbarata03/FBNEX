@@ -39,7 +39,7 @@ FBNEX/
 ├── _old/index-v1.html    first landing version, kept for reference
 ├── apps/
 │   ├── site/             future home of the website (empty, README only)
-│   ├── dashboard/        future dashboard (Cloudflare Pages)
+│   ├── dashboard/        dashboard UI preview, no backend (Cloudflare Pages)
 │   └── api/              future API, only if Supabase is not enough
 ├── services/
 │   ├── builder/          future Cloud Engine build service
@@ -82,7 +82,7 @@ The key seam is the **deploy queue in Postgres**: the dashboard only writes "dep
 ## 4. Current limitations
 
 - The access form does not store anything (mailto stand-in).
-- No authentication, no dashboard, no API, no deploys: the product does not exist yet.
+- No authentication, no API, no deploys: the dashboard is a UI preview with empty states.
 - `assets/` carries the whole design kit (37 MB, about 0.6 MB used).
 - No privacy policy or terms, required before collecting emails (GDPR).
 - No canonical URL: the domain is not decided.
