@@ -24,7 +24,9 @@ function fail(error) {
     '23514': 'Some of the values are not allowed. Check the fields and try again.',
     '42501': 'You do not have permission to do that.',
   };
-  throw new Error(known[error.code] || error.message || 'Something went wrong. Try again.');
+  const err = new Error(known[error.code] || error.message || 'Something went wrong. Try again.');
+  err.code = error.code; // kept so a page can react to a specific case, such as email_not_confirmed
+  throw err;
 }
 
 /* ------------------------------------------------------------ auth */
@@ -56,6 +58,13 @@ export async function signUp(email, password, displayName) {
   });
   fail(error);
   return !data.session;
+}
+
+/** Sends the sign-up confirmation email again. */
+export async function resendConfirmation(email) {
+  const sb = await client();
+  const { error } = await sb.auth.resend({ type: 'signup', email, options: { emailRedirectTo: new URL('./', location.href).href } });
+  fail(error);
 }
 
 export async function signOut() {

@@ -96,12 +96,33 @@ form.addEventListener('submit', async (e) => {
       location.replace('index.html');
     }
   } catch (err) {
-    notice(err.message);
+    if (err.code === 'email_not_confirmed') showUnconfirmed(email);
+    else notice(err.code === 'invalid_credentials' ? 'Wrong email or password.' : err.message);
   } finally {
     submit.disabled = false;
     submit.removeAttribute('aria-busy');
   }
 });
+
+/** The account exists but its email is not confirmed yet: say so, and offer to send the link again. */
+function showUnconfirmed(email) {
+  notice(`Confirm your email first. Open the link we sent to ${email} (check the spam folder too), then sign in.`, 'warning');
+  const resend = document.createElement('button');
+  resend.type = 'button';
+  resend.className = 'btn btn--sm auth__resend';
+  resend.textContent = 'Resend confirmation email';
+  resend.addEventListener('click', async () => {
+    resend.disabled = true;
+    try {
+      await api.resendConfirmation(email);
+      notice(`A new confirmation link is on its way to ${email}. It can take a minute; check the spam folder too.`, 'ok');
+    } catch (err) {
+      const limited = /rate limit|over_email_send_rate_limit/i.test(`${err.code} ${err.message}`);
+      notice(limited ? 'Too many emails were sent in a short time. Wait about an hour, then try again.' : err.message);
+    }
+  });
+  $('#auth-notice').append(document.createElement('br'), resend);
+}
 
 // An error line clears as soon as its field is filled in again.
 form.addEventListener('input', (e) => {

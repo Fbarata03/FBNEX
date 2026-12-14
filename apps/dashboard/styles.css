@@ -447,3 +447,4 @@ img, svg { display: block; }
   .table th, .table td { padding: 12px 14px; }
   .toast { left: 12px; right: 12px; bottom: 12px; max-width: none; }
 }
+.auth__resend { margin-top: 10px; }
