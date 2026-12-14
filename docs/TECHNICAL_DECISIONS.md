@@ -86,3 +86,9 @@ Each decision: context, decision, consequences. New decisions are appended with 
 - **Context:** the target host for the dashboard is Cloudflare Pages (TD-02), which needs an account token; GitHub Pages needs only a repository setting.
 - **Decision:** the Pages workflow publishes the website at the root and the dashboard at `/apps/dashboard/`, the same paths as in the repository, so every link works locally and online. The Cloudflare workflow is ready and runs only when its secrets exist.
 - **Consequences:** one free address for everything now. Moving the dashboard to Cloudflare later is adding two secrets and updating the Supabase redirect URLs.
+
+## TD-15: GitHub App and signed webhooks
+
+- **Context:** repository access needs installation-level permissions and push events, while personal tokens and OAuth passwords should not be stored for every FBNEX account.
+- **Decision:** use a GitHub App. Installation state and selected repositories are stored in Postgres; the App private key and webhook secret live only in Supabase Edge Function secrets. Installation tokens are minted briefly for API calls and are never persisted.
+- **Consequences:** users install the App, select repositories and link each repository to an FBNEX project. Signed push webhooks create queued deployments only for selected repositories on their default branch. GitHub App setup and credentials remain external configuration.
