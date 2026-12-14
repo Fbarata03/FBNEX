@@ -6,7 +6,7 @@ This document describes what exists **today** and the **target** the project gro
 
 ## 1. Current architecture (Phase 01)
 
-Today FBNEX is one static landing page. There is no backend, no database, no authentication and no build step.
+Today FBNEX is a static landing page with a live Supabase-backed early access form and a separate dashboard.
 
 ```
 Browser ──> index.html (static)
