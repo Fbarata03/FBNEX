@@ -100,6 +100,7 @@
       <div class="nav__item"><a class="nav__link" href="#perguntas">Perguntas</a></div>
     </nav>
     <div class="nav__actions">
+      <a class="nav__link" href="apps/dashboard/">Entrar</a>
       <a class="btn btn--primary" href="#acesso">Pedir acesso</a>
     </div>
     <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
@@ -324,6 +325,7 @@
               <p class="field__error" id="f-app-err" hidden>Escreve a linguagem ou o projeto, por exemplo uma api em Node.</p></div>
             <div class="btn-row"><button class="btn btn--primary" type="submit">Pedir acesso</button></div>
             <p class="form__status" role="status" data-form-status></p>
+            <p class="t-small muted">Guardamos o email e a resposta só para te convidar. Lê a <a class="link" href="privacidade.html">política de privacidade</a>.</p>
           </form>
         </div>
         <div class="span-6 start-7" id="perguntas">
@@ -362,7 +364,7 @@
       <div class="footer__legal">
         <span>&copy; 2026 FBNEX</span>
         <div class="socials"></div>
-        <span>Os nomes e logótipos de produtos pertencem aos seus donos</span>
+        <span><a href="privacidade.html">Privacidade</a> &nbsp; <a href="termos.html">Termos</a> &nbsp; Os nomes e logótipos de produtos pertencem aos seus donos</span>
       </div>
     </div>
   </div>
@@ -372,5 +374,7 @@
 <script type="module" src="assets/motion/motion.js"></script>
 <script type="module" src="assets/layout/layout.js"></script>
 <script type="module" src="assets/diagrams/mount.js"></script>
+<!-- Sends the early access form to Supabase once apps/dashboard/config.js has the keys; until then the mailto stays. -->
+<script type="module" src="js/access-form.js"></script>
 </body>
 </html>

@@ -23,12 +23,15 @@ Phases are done in order. A phase is finished only when its checks pass and the 
 
 ## Phase 02b: Website production-ready
 
-- Move the website to `apps/site/` following TD-03, keeping only used assets
-- GitHub Pages workflow (`.github/workflows/site.yml`); deploy only after approval
-- Connect the access form to Supabase (table `access_requests`, insert-only RLS)
-- Privacy policy and terms pages (GDPR) before collecting emails
-- Self-host the fonts; set the canonical URL once the domain is chosen
-- Automated checks in CI: link check and a Lighthouse run
+- [x] Connect the access form to Supabase (table `access_requests`, insert-only RLS, 2 tests)
+- [x] Privacy policy and terms pages (pt-PT, pre-launch)
+- [x] Entrar link from the website to the dashboard
+- [x] GitHub Pages workflow (`.github/workflows/pages.yml`) and CI (`ci.yml`)
+- [ ] Enable GitHub Pages (Settings > Pages > Source: GitHub Actions)
+- [ ] Move the website to `apps/site/` following TD-03, keeping only used assets
+- [ ] Self-host the fonts; set the canonical URL once the domain is chosen
+- [ ] An own contact email for privacy requests
+- [ ] Browser tests and a Lighthouse run in CI
 
 ## Phase 03: Supabase backend foundation (done)
 

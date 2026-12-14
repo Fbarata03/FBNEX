@@ -5,7 +5,8 @@ Infrastructure for FBNEX. Today: the Supabase schema (database, row level securi
 ```
 infra/
 └── supabase/
-    ├── migrations/20261213120000_foundation.sql   tables, triggers, RLS policies
+    ├── migrations/20261213120000_foundation.sql        tables, triggers, RLS policies
+    ├── migrations/20261214100000_access_requests.sql   early access requests from the website
     └── tests/rls.test.mjs                         security tests (npm run test:db)
 ```
 
@@ -18,6 +19,7 @@ infra/
 | `services` | Configuration of each service: name, kind (web, worker, cron, postgres, redis), GitHub repository | The project owner: name and repository; `status` never |
 | `deployments` | Builds and releases of a service | Only the Cloud Engine (service role); users read |
 | `activity` | Feed of real changes, written by triggers | Nobody through the API; users read their own |
+| `access_requests` | Early access requests from the website form: email and what they want to host | Anyone may insert; nobody reads through the API (read them in the Supabase Table Editor) |
 
 Security rules, all tested in `tests/rls.test.mjs`:
 
@@ -30,12 +32,12 @@ Security rules, all tested in `tests/rls.test.mjs`:
 ## Set up Supabase (free plan)
 
 1. Create a project at https://supabase.com (Free plan). Pick the region closest to your users.
-2. **Database:** open SQL Editor, paste `supabase/migrations/20261213120000_foundation.sql` and run it once.
+2. **Database:** open SQL Editor and run each file of `supabase/migrations/` once, in name order (`20261213120000_foundation.sql`, then `20261214100000_access_requests.sql`).
 3. **Auth settings** (Authentication > URL Configuration):
    - Site URL: the dashboard address, for example `https://fbnex-dashboard.pages.dev` (or `http://localhost:8080/apps/dashboard/` while testing).
    - Redirect URLs: add the same address followed by `/auth.html` and `/`.
    - Email confirmation is on by default; keep it on.
-4. **Keys:** Project Settings > API. Copy the **Project URL** and the **anon public** key into `apps/dashboard/config.js`.
+4. **Keys:** Project Settings > API. Copy the **Project URL** and the **anon public** key into `apps/dashboard/config.js`. The website form reads the same file.
    - The anon key is public by design; RLS protects the data.
    - Never put the `service_role` key in the dashboard or the repository. It is for the Cloud Engine only, stored as a server secret.
 

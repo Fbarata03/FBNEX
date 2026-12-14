@@ -23,8 +23,8 @@ Browser ──> index.html (static)
 | Styles | Plain CSS with custom properties | Tokens in the `:root` block of `index.html` and `assets/system.css` |
 | Scripts | Vanilla ES modules, no framework, no bundler | Loaded with `<script type="module">` |
 | Fonts | Google Fonts | Instrument Sans + DM Mono |
-| Forms | `mailto:` stand-in (`acesso@fbnex.example`) | **Not connected**: sign-ups are not stored yet |
-| Hosting | none yet | Target: GitHub Pages |
+| Forms | `js/access-form.js` to Supabase `access_requests` | Stores requests once Supabase is configured; `mailto:` fallback before that |
+| Hosting | GitHub Pages workflow ready | Website at the root, dashboard at `/apps/dashboard/` (TD-14) |
 
 The product screens on the page (deploy pipeline, deploy list, terminal, settings) are **illustrations in HTML**, not a working product.
 
@@ -33,6 +33,9 @@ The product screens on the page (deploy pipeline, deploy list, terminal, setting
 ```
 FBNEX/
 ├── index.html            live landing page (served from the root, see TD-03)
+├── privacidade.html, termos.html, legal.css   privacy policy and terms
+├── js/access-form.js     early access form to Supabase
+├── .github/workflows/    CI, GitHub Pages, Cloudflare Pages
 ├── favicon.svg           logo mark
 ├── share.jpg             social preview image
 ├── assets/               design system and kit (see docs/ASSET_AUDIT.md)
@@ -81,10 +84,8 @@ The key seam is the **deploy queue in Postgres**: the dashboard only writes "dep
 
 ## 4. Current limitations
 
-- The access form does not store anything (mailto stand-in).
 - Accounts, projects and services work once Supabase is configured; deployments, logs, domains and running services need the Cloud Engine.
 - `assets/` carries the whole design kit (37 MB, about 0.6 MB used).
-- No privacy policy or terms, required before collecting emails (GDPR).
 - No canonical URL: the domain is not decided.
 - Google Fonts sends the IP address of each visitor to Google (self-hosting the fonts fixes it).
 - No CI, no automated checks.

@@ -1,0 +1,24 @@
+# Runs on every push and pull request: database security tests and a syntax check of the browser code.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Row level security tests (Supabase schema on PGlite)
+        run: npm run test:db
+      - name: Syntax check of the browser modules
+        run: for f in apps/dashboard/src/*.js apps/dashboard/config.js js/*.js; do node --check "$f"; done

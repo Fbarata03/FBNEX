@@ -142,6 +142,20 @@ test('the activity feed records real changes and is private and read-only', asyn
   await assert.rejects(asUser(db, USER_A, () => db.query(`insert into public.activity (owner_id, kind, action, subject) values ('${USER_A}', 'system', 'created', 'fake')`)), /permission denied/);
 });
 
+test('a visitor can request early access but cannot read the requests', async () => {
+  await as(db, 'anon', null, () => db.query("insert into public.access_requests (email, app) values ('ana@test.dev', 'api em Node')"));
+  await assert.rejects(as(db, 'anon', null, () => db.query('select * from public.access_requests')), /permission denied/);
+  await assert.rejects(asUser(db, USER_A, () => db.query('select * from public.access_requests')), /permission denied/);
+  await assert.rejects(as(db, 'anon', null, () => db.query('delete from public.access_requests')), /permission denied/);
+  assert.equal((await rows(db, 'select email from public.access_requests')).length, 1);
+});
+
+test('an email can request access once, and must look like an email', async () => {
+  await assert.rejects(as(db, 'anon', null, () => db.query("insert into public.access_requests (email, app) values ('ANA@test.dev', 'outra')")), /duplicate key/);
+  await assert.rejects(as(db, 'anon', null, () => db.query("insert into public.access_requests (email, app) values ('not-an-email', 'x')")), /check constraint/);
+  await assert.rejects(as(db, 'anon', null, () => db.query("insert into public.access_requests (email, app) values ('b@test.dev', '   ')")), /check constraint/);
+});
+
 test('deleting a project removes its services and logs one event', async () => {
   await asUser(db, USER_A, () => db.query(`delete from public.projects where id = '${projectA}'`));
   assert.equal((await rows(db, `select id from public.services where project_id = '${projectA}'`)).length, 0);

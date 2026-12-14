@@ -72,3 +72,15 @@ Each decision: context, decision, consequences. New decisions are appended with 
 - **Context:** RLS mistakes are silent; testing needs Postgres, and Docker is not always available.
 - **Decision:** `infra/supabase/tests/rls.test.mjs` runs the migrations on PGlite (Postgres in WebAssembly, free) with a stub of the Supabase `auth` schema and roles, and checks every rule as two users, a visitor and the service role.
 - **Consequences:** `npm run test:db` runs anywhere Node 22+ runs, in about 15 seconds. The stub must follow Supabase if its defaults change; the real project should still be checked once after the migration is applied.
+
+## TD-13: Supabase for accounts and the dashboard; Neon kept for customer databases
+
+- **Context:** the owner also has a Neon account. Neon is managed serverless Postgres; Supabase bundles Postgres with Auth and an API the browser can call under RLS.
+- **Decision:** keep Supabase for accounts, the dashboard data and the early access list, because the static dashboard needs auth and an RLS-guarded API without running a server. Consider Neon later for the databases FBNEX provisions for its customers (the Databases product of the Cloud Engine), where branching and scale-to-zero fit.
+- **Consequences:** one backend to configure now. The schema is plain Postgres apart from `auth.uid()` and the API roles, so moving away from Supabase later means replacing auth and those policies, not the tables.
+
+## TD-14: Publish the dashboard on GitHub Pages until Cloudflare Pages is set up
+
+- **Context:** the target host for the dashboard is Cloudflare Pages (TD-02), which needs an account token; GitHub Pages needs only a repository setting.
+- **Decision:** the Pages workflow publishes the website at the root and the dashboard at `/apps/dashboard/`, the same paths as in the repository, so every link works locally and online. The Cloudflare workflow is ready and runs only when its secrets exist.
+- **Consequences:** one free address for everything now. Moving the dashboard to Cloudflare later is adding two secrets and updating the Supabase redirect URLs.

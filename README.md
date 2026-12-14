@@ -8,10 +8,13 @@ Cloud hosting and deployment SaaS: connect a GitHub repository and every push be
 
 | Path | What it is | State |
 |---|---|---|
-| `index.html` | Landing page (pt-PT) | Live, static |
+| `index.html` | Landing page (pt-PT), with an Entrar link to the dashboard | Live, static |
+| `privacidade.html`, `termos.html`, `legal.css` | Privacy policy and terms (pt-PT, pre-launch versions) | Current |
+| `js/access-form.js` | Sends the early access form to Supabase (`access_requests`); keeps the mailto fallback while not configured | Current |
 | `assets/` | Design system and kit used by the page | 42 files used, the rest is kit (see [asset audit](docs/ASSET_AUDIT.md)) |
 | `favicon.svg`, `share.jpg` | Logo mark and social preview image | Live |
 | `.gitignore`, `.gitattributes` | Ignored paths (browser profiles, screenshots, secrets) and LF line endings | Current |
+| `.github/workflows/` | CI (tests on every push), GitHub Pages publishing, Cloudflare Pages publishing (runs only with its secrets) | Current |
 | `_old/index-v1.html` | First version of the landing page | Kept for reference |
 | `apps/site/` | Future home of the website | Empty (README), see TD-03 |
 | `apps/dashboard/` | Dashboard: sign in, projects, services, deployments, databases, domains, logs, settings (English) | Connected to Supabase when `config.js` has the keys; preview mode otherwise ([README](apps/dashboard/README.md)) |
@@ -42,6 +45,12 @@ npm install
 npm run test:db   # row level security tests for the Supabase schema
 ```
 
+## Publish
+
+- **GitHub Pages** (`.github/workflows/pages.yml`): every push to `main` publishes the website at the root and the dashboard at `/apps/dashboard/`. Only public files are published. One-time setup: Settings > Pages > Source: **GitHub Actions**. The address is `https://fbarata03.github.io/FBNEX/`.
+- **Cloudflare Pages** (`.github/workflows/dashboard-cloudflare.yml`): publishes the dashboard alone once the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` exist and a Pages project `fbnex-dashboard` is created.
+- After the first publish, add the published dashboard address to the Supabase redirect URLs (see [infra/README.md](infra/README.md)).
+
 ## Architecture (target, free tier first)
 
 | Part | Hosting |
@@ -49,18 +58,19 @@ npm run test:db   # row level security tests for the Supabase schema
 | Website: landing and docs | GitHub Pages |
 | Dashboard: projects, services, deployments, account | Cloudflare Pages |
 | Backend and database: auth, data, API | Supabase Free |
+| Customer databases (later, the Databases product) | Neon, considered for the Cloud Engine (TD-13) |
 | FBNEX Cloud Engine: builds, containers, servers | Paid compute, later |
 
 Details: [docs/PROJECT_ARCHITECTURE.md](docs/PROJECT_ARCHITECTURE.md) and [docs/TECHNICAL_DECISIONS.md](docs/TECHNICAL_DECISIONS.md).
 
 ## Known limitations
 
-- The access form is not connected: it uses a `mailto:` stand-in, so sign-ups are not stored.
-- No privacy policy or terms yet (needed before collecting emails).
+- The early access form stores requests only once `apps/dashboard/config.js` has the Supabase keys; until then it opens a `mailto:` to a placeholder address.
+- The privacy policy has no own email address yet; requests go through GitHub Issues.
 - No canonical URL until the domain is chosen.
 - The dashboard needs a Supabase project: add its URL and anon key to `apps/dashboard/config.js` (see [infra/README.md](infra/README.md)).
 - Services are stored as configuration only; deployments, logs, domains and running services need the FBNEX Cloud Engine.
-- Nothing is deployed yet.
+- Publishing needs a one-time switch: repository Settings > Pages > Source: GitHub Actions (see below).
 
 ## Conventions
 
