@@ -27,6 +27,7 @@ Cloud hosting and deployment SaaS: connect a GitHub repository and every push be
 | `packages/ui/`, `packages/shared/` | Future shared tokens, components and types | Not started |
 | `infra/supabase/` | Database schema, RLS policies, triggers and their tests | Ready to apply ([README](infra/README.md)) |
 | `infra/supabase/functions/` | GitHub App installation, repository selection and signed webhook Edge Functions | Implemented; awaiting real GitHub App credentials |
+| `infra/scripts/create-github-app.mjs` | Creates the GitHub App in one click from a manifest and stores its keys as Supabase secrets (never in the repository) | Ready; needs `npx supabase login` first |
 | `package.json` | Dev tooling only: `npm run test:db` (PGlite, free) | Current |
 | `docs/` | Architecture, roadmap, decisions, asset audit | Current |
 
@@ -51,6 +52,8 @@ npm run test:db    # row level security tests for the Supabase schema (PGlite)
 npm run test:e2e   # browser tests: dashboard and early access form (headless Chrome, fake Supabase)
 npm test           # both
 ```
+
+The GitHub App key handling has its own Deno test (`infra/supabase/functions/_shared/github.test.ts`), run in CI.
 
 The browser tests live in `tests/e2e/` and need Chrome (`CHROME_PATH` overrides its path). They never touch the real Supabase project: `config.js` and supabase-js are swapped at the network layer for test values and an in-memory fake. CI runs all of them on every push.
 

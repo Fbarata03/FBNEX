@@ -47,7 +47,15 @@ With the Supabase CLI instead of the SQL Editor: `supabase link --workdir infra`
 
 The GitHub integration uses a GitHub App, not an OAuth password or personal access token.
 
-Create the app under **GitHub Settings > Developer settings > GitHub Apps** with:
+**Quickest way (one click):** log in once with `npx supabase login` in your own terminal, then run
+
+```bash
+node infra/scripts/create-github-app.mjs
+```
+
+A local page opens and sends GitHub a manifest with every setting below; click **Create GitHub App** on GitHub. The script receives the App id, slug, private key and webhook secret from GitHub and stores them directly as Supabase secrets through a temporary file it deletes at once; nothing secret is printed or written into the repository. Set `GITHUB_APP_NAME` to choose another name if "FBNEX Deploy" is taken.
+
+**By hand:** create the app under **GitHub Settings > Developer settings > GitHub Apps** with:
 
 | Setting | Value |
 |---|---|
@@ -58,7 +66,7 @@ Create the app under **GitHub Settings > Developer settings > GitHub Apps** with
 | Repository permissions | Metadata: read-only; Contents: read-only |
 | Webhook events | Push |
 
-Generate and download a private key. Configure these Supabase secrets, never commit them:
+Generate and download a private key (GitHub's PKCS#1 format is accepted, as is PKCS#8). Configure these Supabase secrets, never commit them:
 
 ```bash
 supabase secrets set \

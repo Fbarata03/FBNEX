@@ -9,15 +9,34 @@ function base64UrlEncode(value: ArrayBuffer | Uint8Array): string {
   return btoa(binary).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
 }
 
-function pemToDer(pem: string): ArrayBuffer {
+function derLength(length: number): number[] {
+  if (length < 0x80) return [length];
+  const bytes: number[] = [];
+  for (let n = length; n > 0; n >>= 8) bytes.unshift(n & 0xff);
+  return [0x80 | bytes.length, ...bytes];
+}
+
+// GitHub hands out PKCS#1 keys ("BEGIN RSA PRIVATE KEY"); WebCrypto only imports PKCS#8,
+// so a PKCS#1 key is wrapped in a PKCS#8 envelope with the rsaEncryption algorithm id.
+function pkcs1ToPkcs8(pkcs1: Uint8Array): Uint8Array {
+  const version = [0x02, 0x01, 0x00];
+  const rsaEncryption = [0x30, 0x0d, 0x06, 0x09, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01, 0x01, 0x05, 0x00];
+  const key = [0x04, ...derLength(pkcs1.length), ...pkcs1];
+  const body = [...version, ...rsaEncryption, ...key];
+  return new Uint8Array([0x30, ...derLength(body.length), ...body]);
+}
+
+export function pemToPkcs8(pem: string): ArrayBuffer {
   const base64 = pem
+    .replace(/\\n/g, '') // secrets stored with escaped newlines
     .replace(/-----BEGIN [^-]+-----/g, '')
     .replace(/-----END [^-]+-----/g, '')
     .replace(/\s/g, '');
   const binary = atob(base64);
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-  return bytes.buffer;
+  const der = pem.includes('BEGIN RSA PRIVATE KEY') ? pkcs1ToPkcs8(bytes) : bytes;
+  return der.buffer.slice(der.byteOffset, der.byteOffset + der.byteLength) as ArrayBuffer;
 }
 
 export function serviceClient() {
@@ -59,7 +78,7 @@ export async function createGitHubAppJwt(): Promise<string> {
   const signingInput = `${header}.${payload}`;
   const key = await crypto.subtle.importKey(
     'pkcs8',
-    pemToDer(privateKey),
+    pemToPkcs8(privateKey),
     { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
     false,
     ['sign'],
