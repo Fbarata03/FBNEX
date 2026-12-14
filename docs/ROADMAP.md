@@ -28,7 +28,7 @@ Phases are done in order. A phase is finished only when its checks pass and the 
 - [x] Entrar link from the website to the dashboard
 - [x] GitHub Pages workflow (`.github/workflows/pages.yml`) and CI (`ci.yml`)
 - [x] Enable GitHub Pages: live at https://fbarata03.github.io/FBNEX/ (14 Dec 2026)
-- [ ] Move the website to `apps/site/` following TD-03, keeping only used assets
+- [x] Move the website copy to `apps/site/` following TD-03, keeping only used assets
 - [ ] Self-host the fonts; set the canonical URL once the domain is chosen
 - [ ] An own contact email for privacy requests
 - [ ] Browser tests and a Lighthouse run in CI
