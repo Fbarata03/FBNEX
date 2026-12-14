@@ -19,7 +19,7 @@ Cloud hosting and deployment SaaS: connect a GitHub repository and every push be
 | `.github/workflows/` | CI (tests on every push), GitHub Pages publishing, Cloudflare Pages publishing (runs only with its secrets) | Current |
 | `_old/index-v1.html` | First version of the landing page | Kept for reference |
 | `apps/site/` | Future home of the website | Empty (README), see TD-03 |
-| `apps/dashboard/` | Dashboard: sign in, projects, services, deployments, databases, domains, logs, settings (English). Design: wayfinding-sign look, charcoal with one signal yellow for actions and "you are here", Atkinson Hyperlegible self-hosted (no Google Fonts) | Connected to Supabase when `config.js` has the keys; preview mode otherwise ([README](apps/dashboard/README.md)) |
+| `apps/dashboard/` | Dashboard: sign in, projects, services, deployments, databases, domains, logs, settings (English). Design: wayfinding-sign look, charcoal with turquoise for actions and "you are here" and orange for highlights, Atkinson Hyperlegible self-hosted (no Google Fonts) | Connected to Supabase when `config.js` has the keys; preview mode otherwise ([README](apps/dashboard/README.md)) |
 | `PRODUCT.md` | Product truth for design work: users, stage, constraints, brand commitments | Current |
 | `apps/api/` | Future API, only if Supabase is not enough | Not started |
 | `services/builder/`, `services/orchestrator/` | Future FBNEX Cloud Engine | Not started |

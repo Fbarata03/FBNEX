@@ -98,7 +98,7 @@ function stats({ projects, services, deployments, activeServices }) {
 
 /**
  * The route to a first deploy, set as a wayfinding sign: done steps struck through,
- * the current step on the yellow plate with its action, later steps marked as coming.
+ * the current step on the orange plate with its action, later steps marked as coming.
  */
 function route({ projects, firstProjectId, services }) {
   const steps = [
@@ -126,7 +126,7 @@ const projectsEmpty = () => EmptyState({
   iconName: 'rocket',
   title: 'Create your first project',
   text: 'A project holds the services of one application: its web app, workers and databases, with their deployments and domains.',
-  // Secondary here: the page header already carries the one yellow Create action.
+  // Secondary here: the page header already carries the one turquoise Create action.
   actions: Button({ label: 'Create project', iconName: 'plus', action: 'create-project' }) + Button({ label: 'Read the docs', variant: 'ghost', iconName: 'book', href: '#/docs' }),
 });
 

@@ -1,6 +1,6 @@
 /* FBNEX Dashboard.
-   World: airport and road wayfinding. Charcoal panels, white type, one signal yellow that marks
-   only what you can act on and where you are. Flat colour, 1px rules, no glow, no gradients.
+   World: airport and road wayfinding. Charcoal panels, white type, turquoise for what you can act on
+   and where you are, orange for highlights (the current step, the sign plate, warnings). Flat colour, 1px rules, no glow, no gradients.
    Type: Atkinson Hyperlegible Next (built for legibility, like a sign), self-hosted. */
 
 @font-face {
@@ -31,12 +31,16 @@
   --muted: #a3a39c;          /* 7.4:1, secondary text */
   --dim: #8a8a83;            /* 5.2:1, labels only */
 
-  --signal: #ffcc1f;         /* actions and "you are here" only */
-  --signal-hover: #ffd94f;
-  --signal-press: #f0bd00;
-  --signal-ink: #15140f;     /* text on yellow, 13:1 */
-  --signal-soft: rgb(255 204 31 / .1);
-  --signal-line: rgb(255 204 31 / .45);
+  --signal: #5fd0d1;         /* turquoise: actions and "you are here" only */
+  --signal-hover: #82dcdd;
+  --signal-press: #43bdbe;
+  --signal-ink: #0a1a1b;     /* text on turquoise, 11:1 */
+  --signal-soft: rgb(95 208 209 / .1);
+  --signal-line: rgb(95 208 209 / .45);
+
+  --flag: #ff8a3d;           /* orange: highlights, the current step, the sign plate */
+  --flag-hover: #ffa262;
+  --flag-ink: #1c0d03;       /* text on orange, 8.9:1 */
 
   --ok: #43d08f;
   --ok-soft: rgb(67 208 143 / .12);
@@ -102,7 +106,7 @@ img, svg { display: block; }
 .brand { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 8px; }
 .brand__mark { width: 24px; height: 24px; color: var(--signal); }
 .brand__name { font-weight: 700; font-size: 17px; letter-spacing: .02em; }
-.brand__tag { margin-left: auto; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--signal-ink); background: var(--signal); padding: 2px 6px; border-radius: 4px; }
+.brand__tag { margin-left: auto; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--flag-ink); background: var(--flag); padding: 2px 6px; border-radius: 4px; }
 
 .workspace {
   display: flex; align-items: center; gap: 10px;
@@ -121,7 +125,7 @@ img, svg { display: block; }
   transition: background .15s var(--ease), color .15s var(--ease);
 }
 .nav__link:hover { background: var(--surface); color: var(--text); }
-/* "You are here": the sign's yellow plate */
+/* "You are here": the turquoise plate */
 .nav__link[aria-current="page"] { background: var(--signal); color: var(--signal-ink); font-weight: 600; }
 .nav__link[aria-current="page"] .icon { stroke-width: 2; }
 
@@ -280,16 +284,16 @@ img, svg { display: block; }
 .route__hint { font-size: 13px; color: var(--dim); }
 .route__step--done .route__num { background: transparent; border-color: var(--ok); color: var(--ok); }
 .route__step--done .route__name { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--line-strong); }
-.route__step--current { background: var(--signal); }
-.route__step--current .route__num { background: var(--signal-ink); color: var(--signal); border-color: var(--signal-ink); }
-.route__step--current .route__name, .route__step--current .route__hint { color: var(--signal-ink); }
+.route__step--current { background: var(--flag); }
+.route__step--current .route__num { background: var(--flag-ink); color: var(--flag); border-color: var(--flag-ink); }
+.route__step--current .route__name, .route__step--current .route__hint { color: var(--flag-ink); }
 .route__step--current .route__hint { opacity: .8; }
-.route__step--current .route__go { margin-top: 10px; grid-column: 2; justify-self: start; background: var(--signal-ink); border-color: var(--signal-ink); color: var(--signal); }
-.route__step--current .route__go:hover { background: #2a2820; border-color: #2a2820; }
+.route__step--current .route__go { margin-top: 10px; grid-column: 2; justify-self: start; background: var(--flag-ink); border-color: var(--flag-ink); color: var(--flag); }
+.route__step--current .route__go:hover { background: #3a2210; border-color: #3a2210; color: var(--flag-hover); }
 .route__step--current::after {
   content: ""; position: absolute; right: -9px; top: 50%; z-index: 1; width: 16px; height: 16px;
-  background: var(--signal); transform: translateY(-50%) rotate(45deg);
-  border-top: 1px solid var(--signal); border-right: 1px solid var(--signal);
+  background: var(--flag); transform: translateY(-50%) rotate(45deg);
+  border-top: 1px solid var(--flag); border-right: 1px solid var(--flag);
 }
 .route__step--current:last-child::after { display: none; }
 
@@ -397,12 +401,12 @@ img, svg { display: block; }
 
 /* ------------------------------------------------------------ sign-in page */
 .auth { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); background: var(--bg); }
-.auth__side { position: relative; display: flex; flex-direction: column; justify-content: space-between; padding: 40px; background: var(--signal); color: var(--signal-ink); overflow: hidden; }
-.auth__side .brand__mark { color: var(--signal-ink); width: 36px; height: 36px; }
+.auth__side { position: relative; display: flex; flex-direction: column; justify-content: space-between; padding: 40px; background: var(--flag); color: var(--flag-ink); overflow: hidden; }
+.auth__side .brand__mark { color: var(--flag-ink); width: 36px; height: 36px; }
 .auth__sign { display: grid; gap: 14px; max-width: 440px; }
 .auth__sign p { margin: 0; font-size: 44px; line-height: 1.05; font-weight: 700; letter-spacing: -.01em; }
 .auth__sign span { font-size: 16px; opacity: .8; }
-.auth__arrow { width: 72px; height: 72px; stroke: var(--signal-ink); stroke-width: 2.25; fill: none; }
+.auth__arrow { width: 72px; height: 72px; stroke: var(--flag-ink); stroke-width: 2.25; fill: none; }
 .auth__main { display: grid; place-items: center; padding: 40px 24px; }
 .auth__card { width: min(400px, 100%); display: grid; gap: 20px; }
 .auth__brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; color: var(--text); }
