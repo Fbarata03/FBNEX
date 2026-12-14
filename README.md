@@ -4,7 +4,7 @@
 
 Cloud hosting and deployment SaaS: connect a GitHub repository and every push becomes a deploy, with databases, private networking, logs, environment variables, health checks, rollbacks and custom domains.
 
-> **Status: Phase 03 done (Supabase backend foundation).** The dashboard has accounts (Supabase Auth) and stores projects and services in Postgres protected by row level security, with 15 security tests. Without Supabase keys it runs in preview mode. Nothing is deployed yet and no customer code runs: that needs the FBNEX Cloud Engine. See [docs/ROADMAP.md](docs/ROADMAP.md).
+> **Status: online, backend pending.** Website: https://fbarata03.github.io/FBNEX/ · Dashboard: https://fbarata03.github.io/FBNEX/apps/dashboard/ (preview mode until Supabase is connected). The dashboard has accounts (Supabase Auth) and stores projects and services in Postgres protected by row level security, with 17 security tests; it switches from preview to live mode once `apps/dashboard/config.js` has the Supabase keys. No customer code runs yet: that needs the FBNEX Cloud Engine. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## What is here
 
@@ -49,7 +49,7 @@ npm run test:db   # row level security tests for the Supabase schema
 
 ## Publish
 
-- **GitHub Pages** (`.github/workflows/pages.yml`): every push to `main` publishes the website at the root and the dashboard at `/apps/dashboard/`. Only public files are published. One-time setup: Settings > Pages > Source: **GitHub Actions**. The address is `https://fbarata03.github.io/FBNEX/`.
+- **GitHub Pages** (`.github/workflows/pages.yml`): every push to `main` publishes the website at the root and the dashboard at `/apps/dashboard/`. Only public files are published (docs, infra and tooling stay out). Live at https://fbarata03.github.io/FBNEX/ (Pages source: GitHub Actions).
 - **Cloudflare Pages** (`.github/workflows/dashboard-cloudflare.yml`): publishes the dashboard alone once the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` exist and a Pages project `fbnex-dashboard` is created.
 - After the first publish, add the published dashboard address to the Supabase redirect URLs (see [infra/README.md](infra/README.md)).
 
@@ -72,7 +72,7 @@ Details: [docs/PROJECT_ARCHITECTURE.md](docs/PROJECT_ARCHITECTURE.md) and [docs/
 - No canonical URL until the domain is chosen.
 - The dashboard needs a Supabase project: add its URL and anon key to `apps/dashboard/config.js` (see [infra/README.md](infra/README.md)).
 - Services are stored as configuration only; deployments, logs, domains and running services need the FBNEX Cloud Engine.
-- The code is on GitHub and CI passes, but the site is not online yet: GitHub Pages must be switched on once (Settings > Pages > Source: GitHub Actions, see below). Until then the Pages workflow stops at `configure-pages`.
+- Supabase is not connected yet, so the published dashboard runs in preview mode and the early access form falls back to `mailto:`.
 
 ## Conventions
 
