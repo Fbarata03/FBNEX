@@ -50,8 +50,13 @@ Phases are done in order. A phase is finished only when its checks pass and the 
 
 ## Phase 04: GitHub integration and deploy queue
 
-- GitHub App: connect repositories, receive push webhooks (Edge Function)
-- `deployments` table as the queue (TD-04); the dashboard shows queued deployments honestly
+- [x] GitHub App database schema and RLS
+- [x] Edge Functions for installation, callback, repository sync, repository selection and signed webhooks
+- [x] Dashboard GitHub connection and repository selection UI
+- [ ] Create and configure the real GitHub App and Supabase secrets
+- [ ] Deploy and verify the Edge Functions
+- [ ] Push webhook creates queued deployments (requires a real configured repository)
+- `deployments` table remains the queue (TD-04)
 
 ## Phase 05: FBNEX Cloud Engine
 
