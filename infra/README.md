@@ -34,10 +34,10 @@ Security rules, all tested in `tests/rls.test.mjs`:
 1. Create a project at https://supabase.com (Free plan). Pick the region closest to your users.
 2. **Database:** open SQL Editor and run each file of `supabase/migrations/` once, in name order (`20261213120000_foundation.sql`, then `20261214100000_access_requests.sql`).
 3. **Auth settings** (Authentication > URL Configuration):
-   - Site URL: the dashboard address, for example `https://fbnex-dashboard.pages.dev` (or `http://localhost:8080/apps/dashboard/` while testing).
-   - Redirect URLs: add the same address followed by `/auth.html` and `/`.
+   - Site URL: `https://fbarata03.github.io/FBNEX/apps/dashboard/` (the published dashboard).
+   - Redirect URLs: `https://fbarata03.github.io/FBNEX/apps/dashboard/**` and, for local testing, `http://localhost:8080/apps/dashboard/**`.
    - Email confirmation is on by default; keep it on.
-4. **Keys:** Project Settings > API. Copy the **Project URL** and the **anon public** key into `apps/dashboard/config.js`. The website form reads the same file.
+4. **Keys:** Project Settings > API. Copy the **Project URL** and the **publishable** key (`sb_publishable_...`; on older projects the **anon public** key) into `apps/dashboard/config.js`. The website form reads the same file.
    - The anon key is public by design; RLS protects the data.
    - Never put the `service_role` key in the dashboard or the repository. It is for the Cloud Engine only, stored as a server secret.
 

@@ -25,7 +25,9 @@ if (form && SUPABASE_URL && SUPABASE_ANON_KEY) {
         method: 'POST',
         headers: {
           apikey: SUPABASE_ANON_KEY,
-          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+          // A legacy anon key is a JWT and also goes in Authorization; a new publishable key
+          // (sb_publishable_...) is not a JWT and is sent as apikey only.
+          ...(SUPABASE_ANON_KEY.startsWith('eyJ') ? { Authorization: `Bearer ${SUPABASE_ANON_KEY}` } : {}),
           'Content-Type': 'application/json',
           Prefer: 'return=minimal',
         },
