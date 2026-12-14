@@ -25,8 +25,7 @@ jobs:
       - name: Collect the public files
         run: |
           mkdir -p _site/apps
-          cp index.html privacidade.html termos.html legal.css favicon.svg share.jpg _site/
-          cp -r assets js _site/
+          cp -r apps/site/. _site/
           cp -r apps/dashboard _site/apps/dashboard
           rm -f _site/apps/dashboard/README.md
           touch _site/.nojekyll
