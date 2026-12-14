@@ -4,7 +4,7 @@
 
 Cloud hosting and deployment SaaS: connect a GitHub repository and every push becomes a deploy, with databases, private networking, logs, environment variables, health checks, rollbacks and custom domains.
 
-> **Status: online and connected to Supabase.** Website: https://fbarata03.github.io/FBNEX/ · Dashboard: https://fbarata03.github.io/FBNEX/apps/dashboard/. Accounts use Supabase Auth; projects, services and early access requests are stored in Postgres protected by row level security (17 security tests, and checked on the live project: visitors are refused on all 6 tables). No customer code runs yet: that needs the FBNEX Cloud Engine. See [docs/ROADMAP.md](docs/ROADMAP.md).
+> **Status: online and connected to Supabase.** Website: https://fbarata03.github.io/FBNEX/ · Dashboard: https://fbarata03.github.io/FBNEX/apps/dashboard/. Accounts use Supabase Auth; projects, services and early access requests are stored in Postgres protected by row level security (20 security tests, and checked on the live project: visitors are refused on all 10 tables). GitHub App `fbnex` is live: users connect GitHub in Settings and pick repositories. No customer code runs yet: that needs the FBNEX Cloud Engine. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## What is here
 
@@ -26,8 +26,8 @@ Cloud hosting and deployment SaaS: connect a GitHub repository and every push be
 | `services/builder/`, `services/orchestrator/` | Future FBNEX Cloud Engine | Not started |
 | `packages/ui/`, `packages/shared/` | Future shared tokens, components and types | Not started |
 | `infra/supabase/` | Database schema, RLS policies, triggers and their tests | Ready to apply ([README](infra/README.md)) |
-| `infra/supabase/functions/` | GitHub App installation, repository selection and signed webhook Edge Functions | Implemented; awaiting real GitHub App credentials |
-| `infra/scripts/create-github-app.mjs` | Creates the GitHub App in one click from a manifest and stores its keys as Supabase secrets (never in the repository) | Ready; needs `npx supabase login` first |
+| `infra/supabase/functions/` | GitHub App installation, repository selection and signed webhook Edge Functions | Live on the Supabase project, GitHub App `fbnex` configured |
+| `infra/scripts/create-github-app.mjs` | Creates the GitHub App in one click from a manifest and stores its keys as Supabase secrets (never in the repository) | Used on 14 Dec 2026; needs `npx supabase login` first |
 | `package.json` | Dev tooling only: `npm run test:db` (PGlite, free) | Current |
 | `docs/` | Architecture, roadmap, decisions, asset audit | Current |
 

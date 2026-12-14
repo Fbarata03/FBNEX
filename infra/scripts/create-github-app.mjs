@@ -65,6 +65,7 @@ function storeSecrets(app) {
   const pem = createPrivateKey(app.pem).export({ type: 'pkcs8', format: 'pem' }).toString();
   const dir = mkdtempSync(join(tmpdir(), 'fbnex-'));
   const file = join(dir, 'github-app.env');
+  let stored = false;
   try {
     writeFileSync(file, [
       `GITHUB_APP_ID=${app.id}`,
@@ -74,9 +75,16 @@ function storeSecrets(app) {
       `GITHUB_APP_DASHBOARD_URL=${DASHBOARD_URL}`,
       '',
     ].join('\n'), { mode: 0o600 });
-    supabase(['secrets', 'set', '--env-file', file, '--project-ref', PROJECT_REF], { stdio: 'pipe' });
+    // --yes: the CLI refuses hosted changes from a non-interactive run without it.
+    supabase(['secrets', 'set', '--env-file', file, '--project-ref', PROJECT_REF, '--yes'], { stdio: 'pipe' });
+    stored = true;
+  } catch (error) {
+    // GitHub shows the private key only once: keep the file (outside the repository) so the
+    // secrets can be set again by hand instead of creating a new App.
+    throw new Error(`Storing the Supabase secrets failed; the credentials are kept in ${file}. ` +
+      `Run: npx supabase secrets set --env-file "${file}" --project-ref ${PROJECT_REF} --yes, then delete that file.`, { cause: error });
   } finally {
-    rmSync(dir, { recursive: true, force: true });
+    if (stored) rmSync(dir, { recursive: true, force: true });
   }
 }
 

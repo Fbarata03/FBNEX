@@ -79,13 +79,15 @@ supabase secrets set \
 
 Deploy the migrations and functions:
 
+Deploy the functions with `--no-verify-jwt`: GitHub calls the callback and the webhook without a Supabase login, and the other three check the user themselves (`authenticatedUser`). From a non-interactive shell the CLI also needs `--yes` for every change to the hosted project. The first two migrations were applied by hand in the SQL editor, so they were marked applied once with `supabase migration repair --status applied 20261213120000 20261214100000 --linked --workdir infra`.
+
 ```bash
 supabase db push --workdir infra
-supabase functions deploy github-app-start --workdir infra
-supabase functions deploy github-app-callback --workdir infra
-supabase functions deploy github-app-repositories --workdir infra
-supabase functions deploy github-app-select --workdir infra
-supabase functions deploy github-webhook --workdir infra
+supabase functions deploy --no-verify-jwt --use-api github-app-start --workdir infra
+supabase functions deploy --no-verify-jwt --use-api github-app-callback --workdir infra
+supabase functions deploy --no-verify-jwt --use-api github-app-repositories --workdir infra
+supabase functions deploy --no-verify-jwt --use-api github-app-select --workdir infra
+supabase functions deploy --no-verify-jwt --use-api github-webhook --workdir infra
 ```
 
 The dashboard starts installation through `github-app-start`. GitHub redirects installation to `github-app-callback`; repository access is synchronized through `github-app-repositories`; repository-to-project selection uses `github-app-select`; signed push events enqueue deployments through `github-webhook`.

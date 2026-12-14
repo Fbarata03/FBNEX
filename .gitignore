@@ -43,3 +43,6 @@ desktop.ini
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# Supabase CLI link state
+infra/supabase/.temp/
