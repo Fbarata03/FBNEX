@@ -26,6 +26,7 @@ Cloud hosting and deployment SaaS: connect a GitHub repository and every push be
 | `services/builder/`, `services/orchestrator/` | Future FBNEX Cloud Engine | Not started |
 | `packages/ui/`, `packages/shared/` | Future shared tokens, components and types | Not started |
 | `infra/supabase/` | Database schema, RLS policies, triggers and their tests | Ready to apply ([README](infra/README.md)) |
+| `infra/supabase/functions/` | GitHub App installation, repository selection and signed webhook Edge Functions | Implemented; awaiting real GitHub App credentials |
 | `package.json` | Dev tooling only: `npm run test:db` (PGlite, free) | Current |
 | `docs/` | Architecture, roadmap, decisions, asset audit | Current |
 
