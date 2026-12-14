@@ -4,7 +4,7 @@
 
 Cloud hosting and deployment SaaS: connect a GitHub repository and every push becomes a deploy, with databases, private networking, logs, environment variables, health checks, rollbacks and custom domains.
 
-> **Status: online, backend pending.** Website: https://fbarata03.github.io/FBNEX/ · Dashboard: https://fbarata03.github.io/FBNEX/apps/dashboard/ (preview mode until Supabase is connected). The dashboard has accounts (Supabase Auth) and stores projects and services in Postgres protected by row level security, with 17 security tests; it switches from preview to live mode once `apps/dashboard/config.js` has the Supabase keys. No customer code runs yet: that needs the FBNEX Cloud Engine. See [docs/ROADMAP.md](docs/ROADMAP.md).
+> **Status: online and connected to Supabase.** Website: https://fbarata03.github.io/FBNEX/ · Dashboard: https://fbarata03.github.io/FBNEX/apps/dashboard/. Accounts use Supabase Auth; projects, services and early access requests are stored in Postgres protected by row level security (17 security tests, and checked on the live project: visitors are refused on all 6 tables). No customer code runs yet: that needs the FBNEX Cloud Engine. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## What is here
 
@@ -36,7 +36,7 @@ python -m http.server 8080
 ```
 
 - Website: http://localhost:8080/
-- Dashboard: http://localhost:8080/apps/dashboard/ (preview mode until `apps/dashboard/config.js` has the Supabase keys)
+- Dashboard: http://localhost:8080/apps/dashboard/ (uses the live Supabase project in `apps/dashboard/config.js`; empty both values there for preview mode)
 
 Connect Supabase (free plan): follow [infra/README.md](infra/README.md), then create an account at http://localhost:8080/apps/dashboard/auth.html.
 
@@ -72,7 +72,7 @@ Details: [docs/PROJECT_ARCHITECTURE.md](docs/PROJECT_ARCHITECTURE.md) and [docs/
 - No canonical URL until the domain is chosen.
 - The dashboard needs a Supabase project: add its URL and anon key to `apps/dashboard/config.js` (see [infra/README.md](infra/README.md)).
 - Services are stored as configuration only; deployments, logs, domains and running services need the FBNEX Cloud Engine.
-- Supabase is not connected yet, so the published dashboard runs in preview mode and the early access form falls back to `mailto:`.
+- Supabase project: `lcvhxiluuyaqangvpddj` (Free plan). Its Auth URL Configuration must list the published dashboard as Site URL and redirect URL (see [infra/README.md](infra/README.md)); otherwise the confirmation and reset emails link to the wrong address.
 
 ## Conventions
 
