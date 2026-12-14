@@ -1,0 +1,153 @@
+// Sign in, sign up, password reset and new password, with Supabase Auth.
+import * as api from './api.js';
+
+const $ = (selector) => document.querySelector(selector);
+const form = $('#auth-form');
+const submit = $('#auth-submit');
+
+const VIEWS = {
+  'sign-in': { title: 'Sign in', lead: 'Deploy. Scale. Grow.', button: 'Sign in', required: ['email', 'password'], passwordAutocomplete: 'current-password' },
+  'sign-up': { title: 'Create your account', lead: 'Start on the Free plan. No payment details needed.', button: 'Create account', required: ['display-name', 'email', 'password'], passwordAutocomplete: 'new-password' },
+  forgot: { title: 'Reset your password', lead: 'We will email you a link to choose a new password.', button: 'Send reset link', required: ['email'] },
+  'update-password': { title: 'Choose a new password', lead: 'Enter the new password for your account.', button: 'Save password', required: ['password'], passwordAutocomplete: 'new-password' },
+};
+let view = 'sign-in';
+
+/** Where to go after signing in: the page the user asked for, if it is a dashboard route. */
+function nextUrl() {
+  const next = new URLSearchParams(location.search).get('next') || '';
+  return `index.html${/^#\/[a-z0-9/-]*$/i.test(next) ? next : ''}`;
+}
+
+function notice(message, tone = 'error') {
+  const el = $('#auth-notice');
+  el.textContent = message;
+  el.className = `auth__notice auth__notice--${tone}`;
+  el.hidden = !message;
+}
+
+function show(name) {
+  view = name;
+  const v = VIEWS[name];
+  $('#auth-title').textContent = v.title;
+  $('#auth-lead').textContent = v.lead;
+  submit.textContent = v.button;
+  document.title = `${v.title} · FBNEX`;
+  document.querySelectorAll('[data-for]').forEach((el) => { el.hidden = !el.dataset.for.split(' ').includes(name); });
+  ['display-name', 'email', 'password'].forEach((id) => {
+    const input = $(`#${id}`);
+    input.required = v.required.includes(id);
+    input.removeAttribute('aria-invalid');
+    $(`#${id}-error`).hidden = true;
+  });
+  if (v.passwordAutocomplete) $('#password').autocomplete = v.passwordAutocomplete;
+  notice('');
+  form.querySelector('.field:not([hidden]) input')?.focus();
+}
+
+function validate() {
+  let firstBad = null;
+  // New passwords must have 8+ characters; checked here because the browser only applies
+  // minlength to typed input. Signing in accepts any existing password.
+  const newPassword = view === 'sign-up' || view === 'update-password';
+  for (const id of VIEWS[view].required) {
+    const input = $(`#${id}`);
+    const longEnough = id !== 'password' || !newPassword || input.value.length >= 8;
+    const ok = input.value.trim() !== '' && input.checkValidity() && longEnough;
+    input.toggleAttribute('aria-invalid', !ok);
+    const error = $(`#${id}-error`);
+    error.hidden = ok;
+    if (!ok) {
+      error.textContent = input.value.trim() === '' ? 'This field is required.'
+        : input.type === 'email' ? 'Enter an email address like name@example.com.'
+        : input.type === 'password' ? 'Use at least 8 characters.' : input.validationMessage;
+      firstBad ??= input;
+    }
+  }
+  firstBad?.focus();
+  return !firstBad;
+}
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  notice('');
+  if (!validate()) return;
+  const email = $('#email').value.trim();
+  const password = $('#password').value;
+  submit.disabled = true;
+  submit.setAttribute('aria-busy', 'true');
+  try {
+    if (view === 'sign-in') {
+      await api.signIn(email, password);
+      location.replace(nextUrl());
+    } else if (view === 'sign-up') {
+      const needsConfirmation = await api.signUp(email, password, $('#display-name').value.trim());
+      if (needsConfirmation) {
+        show('sign-in');
+        notice(`Check ${email} for a link to confirm your account, then sign in.`, 'ok');
+      } else {
+        location.replace(nextUrl());
+      }
+    } else if (view === 'forgot') {
+      await api.sendPasswordReset(email);
+      notice(`If an account exists for ${email}, a reset link is on its way.`, 'ok');
+    } else if (view === 'update-password') {
+      await api.updatePassword(password);
+      location.replace('index.html');
+    }
+  } catch (err) {
+    notice(err.message);
+  } finally {
+    submit.disabled = false;
+    submit.removeAttribute('aria-busy');
+  }
+});
+
+// An error line clears as soon as its field is filled in again.
+form.addEventListener('input', (e) => {
+  const input = e.target;
+  if (!input.hasAttribute('aria-invalid') || input.value.trim() === '') return;
+  input.removeAttribute('aria-invalid');
+  $(`#${input.id}-error`).hidden = true;
+});
+
+document.addEventListener('click', (e) => {
+  const link = e.target.closest('[data-view]');
+  if (link) show(link.dataset.view);
+});
+
+async function start() {
+  if (!api.isConfigured) {
+    show('sign-in');
+    form.querySelectorAll('input, button').forEach((el) => { el.disabled = true; });
+    document.querySelectorAll('.auth__switch').forEach((el) => { el.hidden = true; });
+    notice('The backend is not configured yet. Add the Supabase URL and anon key to apps/dashboard/config.js. Until then, open the dashboard in preview mode.', 'warning');
+    const preview = document.createElement('a');
+    preview.className = 'btn btn--block';
+    preview.href = 'index.html';
+    preview.textContent = 'Open the preview';
+    form.after(preview);
+    return;
+  }
+  // The form is handled from here on, so the button can be used (auth.html ships it disabled).
+  submit.disabled = false;
+  // The reset email links back here and Supabase signs the user in from the URL: either with
+  // #update-password kept (PKCE flow, ?code=...) or with tokens in the hash (type=recovery).
+  const recovering = location.hash.startsWith('#update-password') || location.hash.includes('type=recovery');
+  let recoveryEvent = false;
+  try {
+    await api.onAuthChange((event) => { if (event === 'PASSWORD_RECOVERY') { recoveryEvent = true; show('update-password'); } });
+  } catch (err) {
+    notice(err.message);
+    return;
+  }
+  if (recovering) { show('update-password'); return; }
+  show('sign-in');
+  try {
+    if (await api.getSession() && !recoveryEvent) location.replace(nextUrl());
+  } catch (err) {
+    notice(err.message);
+  }
+}
+
+start();

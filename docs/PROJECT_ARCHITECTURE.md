@@ -39,7 +39,7 @@ FBNEX/
 ├── _old/index-v1.html    first landing version, kept for reference
 ├── apps/
 │   ├── site/             future home of the website (empty, README only)
-│   ├── dashboard/        dashboard UI preview, no backend (Cloudflare Pages)
+│   ├── dashboard/        dashboard with Supabase Auth and data (Cloudflare Pages)
 │   └── api/              future API, only if Supabase is not enough
 ├── services/
 │   ├── builder/          future Cloud Engine build service
@@ -47,7 +47,7 @@ FBNEX/
 ├── packages/
 │   ├── ui/               future shared design tokens and components
 │   └── shared/           future shared types and validation
-├── infra/                future infrastructure as code
+├── infra/supabase/       schema, RLS policies, triggers and tests
 └── docs/                 architecture, roadmap, decisions, asset audit
 ```
 
@@ -82,7 +82,7 @@ The key seam is the **deploy queue in Postgres**: the dashboard only writes "dep
 ## 4. Current limitations
 
 - The access form does not store anything (mailto stand-in).
-- No authentication, no API, no deploys: the dashboard is a UI preview with empty states.
+- Accounts, projects and services work once Supabase is configured; deployments, logs, domains and running services need the Cloud Engine.
 - `assets/` carries the whole design kit (37 MB, about 0.6 MB used).
 - No privacy policy or terms, required before collecting emails (GDPR).
 - No canonical URL: the domain is not decided.

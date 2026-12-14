@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sign in · FBNEX</title>
+<meta name="description" content="Sign in to the FBNEX dashboard.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#060a14">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=DM+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script type="module" src="src/auth.js"></script>
+</head>
+<body>
+<main class="auth">
+  <section class="card auth__card" aria-labelledby="auth-title">
+    <a class="auth__brand" href="../../index.html">
+      <svg class="brand__mark" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2.5 21.5V12a9.5 9.5 0 0 1 19 0v9.5h-6V12a3.5 3.5 0 0 0-7 0v9.5z"/></svg>FBNEX
+    </a>
+    <div>
+      <h1 id="auth-title">Sign in</h1>
+      <p class="auth__lead" id="auth-lead">Deploy. Scale. Grow.</p>
+    </div>
+    <p class="auth__notice" id="auth-notice" role="alert" hidden></p>
+
+    <!-- method="post" and the disabled button keep a password out of the URL if someone submits
+         before src/auth.js has loaded; auth.js enables the button once it handles the form. -->
+    <form id="auth-form" method="post" novalidate>
+      <div class="field" data-for="sign-up">
+        <label for="display-name">Name</label>
+        <input id="display-name" name="display_name" type="text" autocomplete="name" maxlength="80" aria-describedby="display-name-error">
+        <small class="field__error" id="display-name-error" hidden></small>
+      </div>
+      <div class="field" data-for="sign-in sign-up forgot">
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" autocomplete="email" inputmode="email" aria-describedby="email-error">
+        <small class="field__error" id="email-error" hidden></small>
+      </div>
+      <div class="field" data-for="sign-in sign-up update-password">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" minlength="8" aria-describedby="password-hint password-error">
+        <small id="password-hint" data-for="sign-up update-password">At least 8 characters.</small>
+        <small class="field__error" id="password-error" hidden></small>
+      </div>
+      <button class="btn btn--primary btn--lg btn--block" type="submit" id="auth-submit" disabled>Sign in</button>
+    </form>
+
+    <p class="auth__switch" data-for="sign-in"><button type="button" data-view="forgot">Forgot your password?</button></p>
+    <p class="auth__switch" data-for="sign-in">New to FBNEX? <button type="button" data-view="sign-up">Create an account</button></p>
+    <p class="auth__switch" data-for="sign-up forgot update-password">Already have an account? <button type="button" data-view="sign-in">Sign in</button></p>
+  </section>
+</main>
+</body>
+</html>

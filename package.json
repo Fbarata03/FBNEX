@@ -1,0 +1,13 @@
+{
+  "name": "fbnex",
+  "private": true,
+  "type": "module",
+  "description": "FBNEX monorepo: website, dashboard and Supabase schema",
+  "scripts": {
+    "test": "npm run test:db",
+    "test:db": "node --test infra/supabase/tests/*.test.mjs"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.3"
+  }
+}

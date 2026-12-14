@@ -30,11 +30,19 @@ Phases are done in order. A phase is finished only when its checks pass and the 
 - Self-host the fonts; set the canonical URL once the domain is chosen
 - Automated checks in CI: link check and a Lighthouse run
 
-## Phase 03: Authentication and dashboard data
+## Phase 03: Supabase backend foundation (done)
 
-- Supabase project (free tier), migrations in `infra/supabase/`
-- Sign up, log in, password reset (Supabase Auth)
-- Dashboard on Cloudflare Pages: load projects and services from Postgres with RLS into the existing pages
+- [x] Schema in `infra/supabase/migrations/`: profiles, projects, services, deployments, activity
+- [x] Row level security on every table; runtime state (service status, deployments) writable only by the service role
+- [x] 15 security tests on PGlite (`npm run test:db`), plus a mutation check showing broken policies fail them
+- [x] Supabase Auth in the dashboard: sign up, sign in, password reset, new password, sign out, session check
+- [x] Real data in the dashboard: projects (create, edit, delete), services (add, remove), overview counts, activity feed, databases, profile name
+- [x] Preview mode kept when `config.js` is empty
+- [ ] Create the Supabase project and fill `apps/dashboard/config.js` (needs the owner account)
+- [ ] Publish the dashboard on Cloudflare Pages (needs approval)
+
+## Phase 03b: Shared identity
+
 - Shared tokens in `packages/ui` so website and dashboard keep one identity
 
 ## Phase 04: GitHub integration and deploy queue

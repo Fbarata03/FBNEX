@@ -1,7 +1,11 @@
-// Pages of the dashboard. No backend exists yet (see docs/ROADMAP.md), so every list shows
-// the honest empty state of a new workspace and no number is invented.
+// Pages of the dashboard. Each renders in one of two modes:
+// - preview: Supabase is not configured; honest empty states, nothing is stored.
+// - live: signed in; real data read through api.js, protected by row level security.
+// Runtime state (deployments, running services) is written only by the future Cloud Engine,
+// so the dashboard never claims a service is running.
 import { icon } from './icons.js';
-import { Badge, Button, Card, EmptyState, Field, MetricCard, PageHeader, PreviewBanner, Tabs } from './components.js';
+import { Badge, Button, Card, EmptyState, Field, MetricCard, PageHeader, PreviewBanner, Tabs, escapeHtml } from './components.js';
+import * as api from './api.js';
 
 /** Sidebar entries, in order. `path` is the hash route. */
 export const NAV_ITEMS = [
@@ -14,61 +18,105 @@ export const NAV_ITEMS = [
   { path: 'settings', label: 'Settings', iconName: 'settings' },
 ];
 
+export const SERVICE_KINDS = [
+  { id: 'web', label: 'Web service' },
+  { id: 'worker', label: 'Background worker' },
+  { id: 'cron', label: 'Cron job' },
+  { id: 'postgres', label: 'PostgreSQL database' },
+  { id: 'redis', label: 'Redis' },
+];
+const kindLabel = (id) => SERVICE_KINDS.find((k) => k.id === id)?.label ?? id;
+
+const SERVICE_STATUS = {
+  not_deployed: ['Not deployed', 'neutral'], queued: ['Queued', 'warning'], building: ['Building', 'warning'],
+  running: ['Running', 'success'], failed: ['Failed', 'danger'], stopped: ['Stopped', 'neutral'],
+};
+const DEPLOY_STATUS = {
+  queued: ['Queued', 'warning'], building: ['Building', 'warning'], live: ['Live', 'success'], failed: ['Failed', 'danger'], cancelled: ['Cancelled', 'neutral'],
+};
+const statusBadge = (map, status) => { const [label, tone] = map[status] ?? [status, 'neutral']; return Badge(label, tone); };
+
+/** "3 min ago", "2 h ago", "4 Dec": short relative time for lists. */
+export function timeAgo(iso) {
+  const seconds = Math.round((Date.now() - new Date(iso).getTime()) / 1000);
+  if (seconds < 60) return 'just now';
+  if (seconds < 3600) return `${Math.floor(seconds / 60)} min ago`;
+  if (seconds < 86400) return `${Math.floor(seconds / 3600)} h ago`;
+  if (seconds < 7 * 86400) return `${Math.floor(seconds / 86400)} d ago`;
+  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+const timeTag = (iso) => `<time datetime="${escapeHtml(iso)}" title="${escapeHtml(new Date(iso).toLocaleString('en-GB'))}">${timeAgo(iso)}</time>`;
+
 const createProjectButton = (size = '') => Button({ label: 'Create New Project', variant: 'primary', iconName: 'plus', action: 'create-project', size });
 const docsLink = `<a class="link" href="#/docs">${icon('book', 'sm')}Documentation</a>`;
+const ENGINE_NOTE = 'Services are saved as configuration. They start running once the FBNEX Cloud Engine is available.';
+
+/* ------------------------------------------------------------ activity */
 
 export const ACTIVITY_TABS = [
   { id: 'all', label: 'All', empty: 'Deployments, project changes and system events will be listed here as they happen.' },
-  { id: 'deployments', label: 'Deployments', empty: 'Each build and release of your services will appear here once deployments are available.' },
-  { id: 'projects', label: 'Projects', empty: 'Projects you create, rename or delete will appear here.' },
+  { id: 'deployment', label: 'Deployments', empty: 'Each build and release of your services will appear here once deployments are available.' },
+  { id: 'project', label: 'Projects', empty: 'Projects you create, rename or delete will appear here.' },
   { id: 'system', label: 'System', empty: 'Platform notices, such as maintenance windows, will appear here.' },
 ];
+const ACTIVITY_ICON = { project: 'projects', service: 'services', deployment: 'deployments', system: 'info' };
 
-/** The body of the activity card for one tab; app.js swaps it when a tab is chosen. */
-export function activityPanel(tabId) {
+/** The activity list for one tab. `events` is null in preview mode. */
+export function activityPanel(tabId, events = null) {
   const tab = ACTIVITY_TABS.find((t) => t.id === tabId) || ACTIVITY_TABS[0];
-  return EmptyState({ iconName: 'activity', title: 'No activity yet', text: tab.empty });
+  const visible = (events ?? []).filter((e) => tab.id === 'all' || e.kind === tab.id || (tab.id === 'project' && e.kind === 'service'));
+  if (!visible.length) return EmptyState({ iconName: 'activity', title: 'No activity yet', text: tab.empty });
+  return `<ul class="feed">${visible.map((e) => `<li class="feed__item">
+      <span class="feed__icon">${icon(ACTIVITY_ICON[e.kind] ?? 'info', 'sm')}</span>
+      <p><span class="feed__kind">${e.kind === 'service' ? 'Service' : e.kind === 'project' ? 'Project' : 'Event'}</span>
+        <strong>${escapeHtml(e.subject)}</strong> ${escapeHtml(e.action)}</p>
+      ${timeTag(e.created_at)}
+    </li>`).join('')}</ul>`;
 }
 
-function overview() {
-  const welcome = `<section class="welcome" aria-labelledby="welcome-title">
+/* ------------------------------------------------------------ shared pieces */
+
+function welcome(name) {
+  return `<section class="welcome" aria-labelledby="welcome-title">
     <div class="welcome__text">
       <p class="welcome__eyebrow">Cloud Infrastructure &amp; Application Deployment</p>
-      <h1 id="welcome-title">Welcome to FBNEX</h1>
+      <h1 id="welcome-title">Welcome to FBNEX${name ? `, ${escapeHtml(name)}` : ''}</h1>
       <p class="welcome__slogan">Deploy. Scale. <span>Grow.</span></p>
       <div class="welcome__actions">${createProjectButton('lg')}${docsLink}</div>
     </div>
     <svg class="welcome__mark" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2.5 21.5V12a9.5 9.5 0 0 1 19 0v9.5h-6V12a3.5 3.5 0 0 0-7 0v9.5z"/></svg>
   </section>`;
+}
 
-  const metrics = `<section class="metrics" aria-label="Overview metrics">
-    ${MetricCard({ label: 'Projects', value: '0', note: 'Create a project to get started', iconName: 'projects' })}
-    ${MetricCard({ label: 'Deployments', value: '0', note: 'None yet in this workspace', iconName: 'deployments' })}
+function metrics({ projects, deployments, activeServices }) {
+  return `<section class="metrics" aria-label="Overview metrics">
+    ${MetricCard({ label: 'Projects', value: String(projects), note: projects ? `${projects === 1 ? 'Project' : 'Projects'} in your workspace` : 'Create a project to get started', iconName: 'projects' })}
+    ${MetricCard({ label: 'Deployments', value: String(deployments), note: deployments ? 'Across all services' : 'None yet in this workspace', iconName: 'deployments' })}
     ${MetricCard({ label: 'Uptime', value: '—', note: 'Measured once a service is running', iconName: 'uptime' })}
-    ${MetricCard({ label: 'Active Services', value: '0', note: 'No services are running', iconName: 'services' })}
+    ${MetricCard({ label: 'Active Services', value: String(activeServices), note: activeServices ? 'Running now' : 'No services are running', iconName: 'services' })}
   </section>`;
+}
 
-  const projects = Card({
-    title: 'Projects',
-    description: 'Your applications, databases and services, grouped by project.',
-    headerRight: `<a class="link" href="#/projects">View all${icon('arrowRight', 'sm')}</a>`,
-    body: EmptyState({
-      iconName: 'rocket',
-      title: 'Create your first project',
-      text: 'A project holds the services of one application: its web app, workers and databases, with their deployments and domains.',
-      actions: createProjectButton() + Button({ label: 'Read the docs', variant: 'ghost', iconName: 'book', href: '#/docs' }),
-    }),
-    bodyClass: '',
-  });
+const projectsEmpty = () => EmptyState({
+  iconName: 'rocket',
+  title: 'Create your first project',
+  text: 'A project holds the services of one application: its web app, workers and databases, with their deployments and domains.',
+  actions: createProjectButton() + Button({ label: 'Read the docs', variant: 'ghost', iconName: 'book', href: '#/docs' }),
+});
 
-  const activity = Card({
-    title: 'Recent Activity',
-    headerRight: Tabs({ id: 'activity', label: 'Filter activity', items: ACTIVITY_TABS, selected: 'all' }),
-    body: `<div id="activity-panel" role="tabpanel" aria-labelledby="activity-tab-all">${activityPanel('all')}</div>`,
-    bodyClass: '',
-  });
+function projectRows(projects) {
+  return `<ul class="rows">${projects.map((p) => `<li>
+      <a class="row-link" href="#/projects/${escapeHtml(p.id)}">
+        <span class="row-link__icon">${icon('projects', 'sm')}</span>
+        <span class="row-link__main"><strong>${escapeHtml(p.name)}</strong><span>${escapeHtml(p.description || 'No description')}</span></span>
+        <span class="row-link__meta">${p.services.length} ${p.services.length === 1 ? 'service' : 'services'}</span>
+        <span class="row-link__meta">${timeTag(p.created_at)}</span>
+        ${icon('arrowRight', 'sm')}
+      </a></li>`).join('')}</ul>`;
+}
 
-  const plan = Card({
+function planCard() {
+  return Card({
     title: 'Subscription',
     headerRight: Badge('Current plan', 'accent'),
     extraClass: 'plan',
@@ -81,81 +129,186 @@ function overview() {
       </ul>
       ${Button({ label: 'Upgrade plan', variant: 'primary', iconName: 'sparkle', action: 'upgrade', extraClass: 'btn--block' })}`,
   });
+}
 
-  return `${PreviewBanner()}${welcome}${metrics}
-    <div class="grid-main">
-      <div class="stack">${projects}${activity}</div>
-      <div class="stack">${plan}</div>
+function activityCard(events) {
+  return Card({
+    title: 'Recent Activity',
+    headerRight: Tabs({ id: 'activity', label: 'Filter activity', items: ACTIVITY_TABS, selected: 'all' }),
+    body: `<div id="activity-panel" role="tabpanel" aria-labelledby="activity-tab-all">${activityPanel('all', events)}</div>`,
+    bodyClass: '',
+  });
+}
+
+/* ------------------------------------------------------------ pages */
+
+async function overview(ctx) {
+  if (!ctx.live) {
+    const projects = Card({ title: 'Projects', description: 'Your applications, databases and services, grouped by project.', headerRight: `<a class="link" href="#/projects">View all${icon('arrowRight', 'sm')}</a>`, body: projectsEmpty(), bodyClass: '' });
+    return `${PreviewBanner()}${welcome('')}${metrics({ projects: 0, deployments: 0, activeServices: 0 })}
+      <div class="grid-main"><div class="stack">${projects}${activityCard(null)}</div><div class="stack">${planCard()}</div></div>`;
+  }
+  const [counts, projects, events] = await Promise.all([api.getOverviewCounts(), api.listProjects(), api.listActivity(20)]);
+  ctx.activity = events;
+  const projectsCard = Card({
+    title: 'Projects',
+    description: 'Your applications, databases and services, grouped by project.',
+    headerRight: projects.length ? `<a class="link" href="#/projects">View all${icon('arrowRight', 'sm')}</a>` : '',
+    body: projects.length ? projectRows(projects.slice(0, 5)) : projectsEmpty(),
+    bodyClass: '',
+  });
+  return `${welcome(ctx.profile?.display_name)}${metrics(counts)}
+    <div class="grid-main"><div class="stack">${projectsCard}${activityCard(events)}</div><div class="stack">${planCard()}</div></div>`;
+}
+
+async function projectsPage(ctx) {
+  const header = PageHeader({ title: 'Projects', description: 'Group the services of one application: web apps, workers and databases.', actions: createProjectButton() });
+  if (!ctx.live) return header + Card({ body: EmptyState({ iconName: 'projects', title: 'No projects yet', text: 'Projects you create will be listed here with their services, environments and latest deployment.', actions: createProjectButton() }), bodyClass: '' });
+  const projects = await api.listProjects();
+  return header + Card({
+    body: projects.length ? projectRows(projects) : EmptyState({ iconName: 'projects', title: 'No projects yet', text: 'Create a project, then add the services and databases of your application to it.', actions: createProjectButton() }),
+    bodyClass: '',
+  });
+}
+
+async function projectDetail(ctx) {
+  if (!ctx.live) return notFound();
+  const project = await api.getProject(ctx.params.id);
+  if (!project) return notFound('This project does not exist or belongs to another account.');
+  ctx.title = project.name;
+  const id = escapeHtml(project.id);
+  const actions = `${Button({ label: 'Edit', iconName: 'settings', action: 'edit-project' })}
+    ${Button({ label: 'Delete', iconName: 'close', action: 'delete-project', variant: 'danger' })}`;
+  const services = project.services.length
+    ? `<div class="table-wrap"><table class="table">
+        <thead><tr><th scope="col">Service</th><th scope="col">Type</th><th scope="col">Repository</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+        <tbody>${project.services.map((s) => `<tr>
+          <td><strong>${escapeHtml(s.name)}</strong></td>
+          <td>${escapeHtml(kindLabel(s.kind))}</td>
+          <td>${s.repository ? `<span class="mono">${escapeHtml(s.repository)}</span>` : '<span class="muted">None</span>'}</td>
+          <td>${statusBadge(SERVICE_STATUS, s.status)}</td>
+          <td class="table__actions"><button class="btn btn--ghost btn--sm" type="button" data-action="delete-service" data-id="${escapeHtml(s.id)}" data-name="${escapeHtml(s.name)}">Remove</button></td>
+        </tr>`).join('')}</tbody></table></div>`
+    : EmptyState({ iconName: 'services', title: 'No services yet', text: 'Add the parts of this application: a web service, a worker, a cron job or a database.', actions: Button({ label: 'Add service', variant: 'primary', iconName: 'plus', action: 'add-service' }) });
+  return `<p class="back"><a class="link" href="#/projects">${icon('arrowRight', 'sm')}All projects</a></p>
+    <div data-project-id="${id}" data-project-name="${escapeHtml(project.name)}" data-project-description="${escapeHtml(project.description)}">
+    ${PageHeader({ title: project.name, description: project.description || 'No description', actions })}
+    <div class="note" role="note">${icon('info', 'sm')}<span>${ENGINE_NOTE}</span></div>
+    ${Card({ title: 'Services', description: `${project.services.length} ${project.services.length === 1 ? 'service' : 'services'}`, headerRight: project.services.length ? Button({ label: 'Add service', variant: 'primary', iconName: 'plus', action: 'add-service' }) : '', body: services, bodyClass: '' })}
     </div>`;
 }
 
-function projects() {
-  return PageHeader({ title: 'Projects', description: 'Group the services of one application: web apps, workers and databases.', actions: createProjectButton() })
-    + Card({ body: EmptyState({ iconName: 'projects', title: 'No projects yet', text: 'Projects you create will be listed here with their services, environments and latest deployment.', actions: createProjectButton() }), bodyClass: '' });
+async function deployments(ctx) {
+  const header = PageHeader({ title: 'Deployments', description: 'Every build and release of your services, newest first.' });
+  const empty = EmptyState({ iconName: 'deployments', title: 'No deployments yet', text: 'Deployments start from a GitHub push once a repository is connected and the FBNEX Cloud Engine is available. Both arrive in later phases.', actions: Button({ label: 'Connect GitHub', iconName: 'github', action: 'connect-github' }) });
+  if (!ctx.live) return header + Card({ body: empty, bodyClass: '' });
+  const list = await api.listDeployments();
+  if (!list.length) return header + Card({ body: empty, bodyClass: '' });
+  return header + Card({ body: `<div class="table-wrap"><table class="table">
+      <thead><tr><th scope="col">Commit</th><th scope="col">Service</th><th scope="col">Status</th><th scope="col">Started</th></tr></thead>
+      <tbody>${list.map((d) => `<tr>
+        <td><strong>${escapeHtml(d.commit_message || 'Manual deployment')}</strong>${d.commit_sha ? `<br><span class="mono muted">${escapeHtml(d.commit_sha.slice(0, 7))}</span>` : ''}</td>
+        <td>${escapeHtml(d.service?.name ?? '')}<br><span class="muted">${escapeHtml(d.service?.project?.name ?? '')}</span></td>
+        <td>${statusBadge(DEPLOY_STATUS, d.status)}</td>
+        <td>${timeTag(d.created_at)}</td></tr>`).join('')}</tbody></table></div>`, bodyClass: '' });
 }
 
-function deployments() {
-  return PageHeader({ title: 'Deployments', description: 'Every build and release of your services, newest first.' })
-    + Card({ body: EmptyState({ iconName: 'deployments', title: 'No deployments yet', text: 'Deployments start from a GitHub push once a repository is connected to a project. Repository connection arrives in a later phase.', actions: Button({ label: 'Connect GitHub', iconName: 'github', action: 'connect-github' }) }), bodyClass: '' });
+async function databases(ctx) {
+  const header = PageHeader({ title: 'Databases', description: 'Managed PostgreSQL and Redis, reachable from your services over the private network.' });
+  if (!ctx.live) return header + Card({ body: EmptyState({ iconName: 'databases', title: 'No databases yet', text: 'Databases are created inside a project. Create a project first, then add PostgreSQL or Redis to it.', actions: createProjectButton() }), bodyClass: '' });
+  const list = await api.listDatabases();
+  if (!list.length) return header + Card({ body: EmptyState({ iconName: 'databases', title: 'No databases yet', text: 'Open a project and add a PostgreSQL or Redis service to it.', actions: Button({ label: 'Go to Projects', variant: 'primary', iconName: 'projects', href: '#/projects' }) }), bodyClass: '' });
+  return header + `<div class="note" role="note">${icon('info', 'sm')}<span>${ENGINE_NOTE}</span></div>` + Card({ body: `<div class="table-wrap"><table class="table">
+      <thead><tr><th scope="col">Name</th><th scope="col">Engine</th><th scope="col">Project</th><th scope="col">Status</th></tr></thead>
+      <tbody>${list.map((d) => `<tr>
+        <td><strong>${escapeHtml(d.name)}</strong></td><td>${escapeHtml(kindLabel(d.kind))}</td>
+        <td><a class="link" href="#/projects/${escapeHtml(d.project?.id ?? '')}">${escapeHtml(d.project?.name ?? '')}</a></td>
+        <td>${statusBadge(SERVICE_STATUS, d.status)}</td></tr>`).join('')}</tbody></table></div>`, bodyClass: '' });
 }
 
-function databases() {
-  return PageHeader({ title: 'Databases', description: 'Managed PostgreSQL and Redis, reachable from your services over the private network.' })
-    + Card({ body: EmptyState({ iconName: 'databases', title: 'No databases yet', text: 'Databases are created inside a project. Create a project first, then add PostgreSQL or Redis to it.', actions: createProjectButton() }), bodyClass: '' });
-}
-
-function domains() {
+async function domains() {
   return PageHeader({ title: 'Domains', description: 'Custom domains with HTTPS certificates issued and renewed automatically.' })
-    + Card({ body: EmptyState({ iconName: 'domains', title: 'No domains yet', text: 'Point a CNAME record at one of your services and it will be listed here with its certificate status.' }), bodyClass: '' });
+    + Card({ body: EmptyState({ iconName: 'domains', title: 'No domains yet', text: 'Custom domains arrive with the FBNEX Cloud Engine: point a CNAME record at a running service and it is listed here with its certificate status.' }), bodyClass: '' });
 }
 
-function logs() {
+async function logs() {
   return PageHeader({ title: 'Logs', description: 'Output of your builds and running services, searchable in one place.' })
-    + Card({ title: 'Live logs', headerRight: Badge('No sources', 'neutral'), body: `<div class="log-frame" role="status">No log lines yet. Logs stream here once a service is deployed.</div>` });
+    + Card({ title: 'Live logs', headerRight: Badge('No sources', 'neutral'), body: `<div class="log-frame" role="status">No log lines yet. Logs stream here once a service is deployed by the FBNEX Cloud Engine.</div>` });
 }
 
-function settings() {
-  const general = Card({
-    title: 'Workspace',
-    description: 'These settings can be saved once accounts exist.',
-    body: `<div class="form-grid">
-      ${Field({ id: 'ws-name', label: 'Workspace name', value: 'My workspace', hint: 'Shown in the sidebar and in invitations.' })}
-      ${Field({ id: 'ws-region', label: 'Default region', value: 'Not chosen', hint: 'Regions are announced with the first compute release.' })}
-    </div>`,
-  });
-  const account = Card({
-    title: 'Account',
-    headerRight: Badge('Not signed in', 'warning'),
-    body: `<p class="muted" style="margin:0 0 16px">Sign-in arrives with the next phase. Until then the dashboard runs in preview mode.</p>
-      ${Button({ label: 'Sign in', iconName: 'lock', action: 'sign-in' })}`,
-  });
+async function settings(ctx) {
   const billing = Card({
     title: 'Plan and billing',
     headerRight: Badge('Free', 'accent'),
-    body: `<p class="muted" style="margin:0 0 16px">No payment method is needed during the preview.</p>
-      ${Button({ label: 'Upgrade plan', iconName: 'sparkle', action: 'upgrade' })}`,
+    body: `<p class="muted" style="margin:0 0 16px">No payment method is needed during the preview.</p>${Button({ label: 'Upgrade plan', iconName: 'sparkle', action: 'upgrade' })}`,
   });
-  return PageHeader({ title: 'Settings', description: 'Workspace, account and plan.' }) + `<div class="stack">${general}${account}${billing}</div>`;
+  if (!ctx.live) {
+    const general = Card({ title: 'Workspace', description: 'These settings can be saved once a backend is connected.', body: `<div class="form-grid">
+      ${Field({ id: 'ws-name', label: 'Workspace name', value: 'My workspace', hint: 'Shown in the sidebar and in invitations.' })}</div>` });
+    const account = Card({ title: 'Account', headerRight: Badge('Not signed in', 'warning'), body: `<p class="muted" style="margin:0 0 16px">The backend is not configured, so the dashboard runs in preview mode.</p>${Button({ label: 'Sign in', iconName: 'lock', action: 'sign-in' })}` });
+    return PageHeader({ title: 'Settings', description: 'Workspace, account and plan.' }) + `<div class="stack">${general}${account}${billing}</div>`;
+  }
+  const p = ctx.profile;
+  const profile = Card({ title: 'Profile', description: 'How your name appears in the dashboard.', body: `<form class="form-grid" data-form="profile" novalidate>
+      <div class="field"><label for="display-name">Display name</label>
+        <input id="display-name" name="display_name" type="text" required maxlength="80" autocomplete="name" value="${escapeHtml(p.display_name)}" aria-describedby="display-name-error">
+        <small class="field__error" id="display-name-error" hidden></small></div>
+      <div class="field"><label for="email">Email</label><input id="email" type="email" value="${escapeHtml(p.email)}" disabled aria-describedby="email-hint"><small id="email-hint">Used to sign in. Changing it arrives later.</small></div>
+      <div><button class="btn btn--primary" type="submit">Save changes</button></div>
+    </form>` });
+  const account = Card({ title: 'Account', headerRight: Badge('Signed in', 'success'), body: `<p class="muted" style="margin:0 0 16px">Signed in as ${escapeHtml(p.email)}.</p>
+      <div class="btn-row">${Button({ label: 'Send password reset email', iconName: 'lock', action: 'reset-password' })}${Button({ label: 'Sign out', action: 'sign-out', variant: 'ghost' })}</div>` });
+  return PageHeader({ title: 'Settings', description: 'Profile, account and plan.' }) + `<div class="stack">${profile}${account}${billing}</div>`;
 }
 
-function docs() {
+async function docs() {
   return PageHeader({ title: 'Documentation', description: 'Guides for projects, deployments, databases and domains.' })
     + Card({ body: EmptyState({ iconName: 'book', title: 'Documentation is being written', text: 'Guides will be published with the features they describe. The current project plan is in docs/ROADMAP.md in the repository.', actions: Button({ label: 'Back to Overview', iconName: 'overview', href: '#/overview' }) }), bodyClass: '' });
 }
 
-function notFound() {
-  return Card({ body: EmptyState({ iconName: 'info', title: 'Page not found', text: 'This address does not match any page in the dashboard.', actions: Button({ label: 'Go to Overview', variant: 'primary', href: '#/overview' }) }), bodyClass: '' });
+function notFound(text = 'This address does not match any page in the dashboard.') {
+  return Card({ body: EmptyState({ iconName: 'info', title: 'Page not found', text, actions: Button({ label: 'Go to Overview', variant: 'primary', href: '#/overview' }) }), bodyClass: '' });
 }
 
-/** Route table: hash path to title and renderer. */
-export const PAGES = {
-  overview: { title: 'Overview', render: overview },
-  projects: { title: 'Projects', render: projects },
-  deployments: { title: 'Deployments', render: deployments },
-  databases: { title: 'Databases', render: databases },
-  domains: { title: 'Domains', render: domains },
-  logs: { title: 'Logs', render: logs },
-  settings: { title: 'Settings', render: settings },
-  docs: { title: 'Documentation', render: docs },
-};
-export const NOT_FOUND = { title: 'Not found', render: notFound };
+/* ------------------------------------------------------------ forms used in dialogs */
+
+export function projectForm(values = { name: '', description: '' }) {
+  return `<div class="field"><label for="project-name">Project name</label>
+      <input id="project-name" name="name" type="text" required maxlength="60" value="${escapeHtml(values.name)}" placeholder="shop" aria-describedby="project-name-error">
+      <small class="field__error" id="project-name-error" hidden></small></div>
+    <div class="field"><label for="project-description">Description <span class="muted">(optional)</span></label>
+      <input id="project-description" name="description" type="text" maxlength="280" value="${escapeHtml(values.description)}" placeholder="Online shop and its API"></div>`;
+}
+
+export function serviceForm() {
+  return `<div class="field"><label for="service-name">Service name</label>
+      <input id="service-name" name="name" type="text" required maxlength="40" pattern="[a-z][a-z0-9\\-]{0,39}" placeholder="web" aria-describedby="service-name-hint service-name-error">
+      <small id="service-name-hint">Lowercase letters, numbers and dashes, starting with a letter.</small>
+      <small class="field__error" id="service-name-error" hidden></small></div>
+    <div class="field"><label for="service-kind">Type</label>
+      <select id="service-kind" name="kind">${SERVICE_KINDS.map((k) => `<option value="${k.id}">${escapeHtml(k.label)}</option>`).join('')}</select></div>
+    <div class="field"><label for="service-repo">GitHub repository <span class="muted">(optional)</span></label>
+      <input id="service-repo" name="repository" type="text" maxlength="201" pattern="[A-Za-z0-9_.\\-]+/[A-Za-z0-9_.\\-]+" placeholder="owner/repository" aria-describedby="service-repo-hint service-repo-error">
+      <small id="service-repo-hint">Saved now, connected when GitHub integration arrives.</small>
+      <small class="field__error" id="service-repo-error" hidden></small></div>`;
+}
+
+/* ------------------------------------------------------------ routes */
+
+/** Route table. A route is the first part of the hash; `projects/<id>` opens one project. */
+export function resolveRoute(path) {
+  const [first, second] = path.split('/');
+  if (first === 'projects' && second) return { title: 'Project', render: projectDetail, params: { id: second }, nav: 'projects' };
+  const pages = {
+    overview: { title: 'Overview', render: overview },
+    projects: { title: 'Projects', render: projectsPage },
+    deployments: { title: 'Deployments', render: deployments },
+    databases: { title: 'Databases', render: databases },
+    domains: { title: 'Domains', render: domains },
+    logs: { title: 'Logs', render: logs },
+    settings: { title: 'Settings', render: settings },
+    docs: { title: 'Documentation', render: docs },
+  };
+  const page = pages[first];
+  return page ? { ...page, params: {}, nav: first } : { title: 'Not found', render: async () => notFound(), params: {}, nav: null };
+}

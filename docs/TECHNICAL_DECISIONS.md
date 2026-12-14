@@ -54,3 +54,21 @@ Each decision: context, decision, consequences. New decisions are appended with 
 - **Context:** without a backend, a dashboard can either invent data or show empty states.
 - **Decision:** show the real empty state of a new workspace, with a visible Preview notice; metrics show 0 or a dash; actions that need a backend open a dialog that says it is not available yet.
 - **Consequences:** nothing on screen claims work that did not happen. Pages switch to real data without changing their layout.
+
+## TD-10: The dashboard talks to Supabase directly, guarded by RLS
+
+- **Context:** the dashboard is a static app on a free host; an extra API server would cost money and add a moving part.
+- **Decision:** the browser uses supabase-js with the public anon key and the session of the user. Every rule lives in the database: RLS policies per table, column-level grants (users may rename, never set status or ownership), check constraints for input. `src/api.js` is the only module that calls Supabase. supabase-js is loaded from jsDelivr at a pinned version, only in live mode.
+- **Consequences:** no server to run. Whatever users must not do themselves (deployments, runtime state) is done with the service role by a trusted service: the future Cloud Engine or an Edge Function.
+
+## TD-11: Runtime state belongs to the Cloud Engine
+
+- **Context:** users configure services, but only the system that runs them knows whether they run.
+- **Decision:** `services.status` and the `deployments` table cannot be written by users. New services are always `not_deployed`; the activity feed is written by triggers.
+- **Consequences:** the dashboard never shows a deployment or a running service that does not exist. Phase 04 adds the engine as the only writer.
+
+## TD-12: Database security is tested without Docker
+
+- **Context:** RLS mistakes are silent; testing needs Postgres, and Docker is not always available.
+- **Decision:** `infra/supabase/tests/rls.test.mjs` runs the migrations on PGlite (Postgres in WebAssembly, free) with a stub of the Supabase `auth` schema and roles, and checks every rule as two users, a visitor and the service role.
+- **Consequences:** `npm run test:db` runs anywhere Node 22+ runs, in about 15 seconds. The stub must follow Supabase if its defaults change; the real project should still be checked once after the migration is applied.

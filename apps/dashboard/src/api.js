@@ -1,0 +1,194 @@
+// Data layer: the only module that talks to Supabase. Pages call these functions and never the
+// client directly, so the backend can change without touching the UI.
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../config.js';
+
+// Pinned so a new release can never change the dashboard without a commit.
+const SUPABASE_JS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm';
+
+export const isConfigured = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
+
+let clientPromise = null;
+async function client() {
+  if (!isConfigured) throw new Error('Supabase is not configured');
+  clientPromise ??= import(SUPABASE_JS).then(({ createClient }) => createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+  }));
+  return clientPromise;
+}
+
+/** Turns a Supabase error into a message a user can act on. */
+function fail(error) {
+  if (!error) return;
+  const known = {
+    '23505': 'That name is already used. Choose another one.',
+    '23514': 'Some of the values are not allowed. Check the fields and try again.',
+    '42501': 'You do not have permission to do that.',
+  };
+  throw new Error(known[error.code] || error.message || 'Something went wrong. Try again.');
+}
+
+/* ------------------------------------------------------------ auth */
+
+export async function getSession() {
+  const sb = await client();
+  const { data, error } = await sb.auth.getSession();
+  fail(error);
+  return data.session;
+}
+
+export async function onAuthChange(callback) {
+  const sb = await client();
+  return sb.auth.onAuthStateChange((event, session) => callback(event, session));
+}
+
+export async function signIn(email, password) {
+  const sb = await client();
+  const { error } = await sb.auth.signInWithPassword({ email, password });
+  fail(error);
+}
+
+/** Returns true when Supabase asks the user to confirm their email first. */
+export async function signUp(email, password, displayName) {
+  const sb = await client();
+  const { data, error } = await sb.auth.signUp({
+    email, password,
+    options: { data: { display_name: displayName }, emailRedirectTo: new URL('./', location.href).href },
+  });
+  fail(error);
+  return !data.session;
+}
+
+export async function signOut() {
+  const sb = await client();
+  const { error } = await sb.auth.signOut();
+  fail(error);
+}
+
+export async function sendPasswordReset(email) {
+  const sb = await client();
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: new URL('auth.html#update-password', location.href).href });
+  fail(error);
+}
+
+export async function updatePassword(password) {
+  const sb = await client();
+  const { error } = await sb.auth.updateUser({ password });
+  fail(error);
+}
+
+/* ------------------------------------------------------------ profile */
+
+export async function getProfile() {
+  const sb = await client();
+  const [{ data: profile, error }, { data: userData }] = await Promise.all([
+    sb.from('profiles').select('id, display_name, created_at').single(),
+    sb.auth.getUser(),
+  ]);
+  fail(error);
+  return { ...profile, email: userData.user?.email ?? '' };
+}
+
+export async function updateDisplayName(displayName) {
+  const sb = await client();
+  const { data: userData } = await sb.auth.getUser();
+  const { error } = await sb.from('profiles').update({ display_name: displayName }).eq('id', userData.user.id);
+  fail(error);
+}
+
+/* ------------------------------------------------------------ projects and services */
+
+export async function listProjects() {
+  const sb = await client();
+  const { data, error } = await sb.from('projects')
+    .select('id, name, description, created_at, updated_at, services(id, kind, status)')
+    .order('created_at', { ascending: false });
+  fail(error);
+  return data;
+}
+
+export async function getProject(id) {
+  const sb = await client();
+  const { data, error } = await sb.from('projects')
+    .select('id, name, description, created_at, services(id, name, kind, repository, status, created_at)')
+    .eq('id', id)
+    .maybeSingle();
+  fail(error);
+  if (data) data.services.sort((a, b) => a.created_at.localeCompare(b.created_at));
+  return data;
+}
+
+export async function createProject({ name, description }) {
+  const sb = await client();
+  const { data, error } = await sb.from('projects').insert({ name, description }).select('id').single();
+  fail(error);
+  return data.id;
+}
+
+export async function updateProject(id, { name, description }) {
+  const sb = await client();
+  const { error } = await sb.from('projects').update({ name, description }).eq('id', id);
+  fail(error);
+}
+
+export async function deleteProject(id) {
+  const sb = await client();
+  const { error } = await sb.from('projects').delete().eq('id', id);
+  fail(error);
+}
+
+export async function createService(projectId, { name, kind, repository }) {
+  const sb = await client();
+  const { error } = await sb.from('services').insert({ project_id: projectId, name, kind, repository: repository || null });
+  fail(error);
+}
+
+export async function deleteService(id) {
+  const sb = await client();
+  const { error } = await sb.from('services').delete().eq('id', id);
+  fail(error);
+}
+
+/** Databases are services of kind postgres or redis, across all projects. */
+export async function listDatabases() {
+  const sb = await client();
+  const { data, error } = await sb.from('services')
+    .select('id, name, kind, status, created_at, project:projects(id, name)')
+    .in('kind', ['postgres', 'redis'])
+    .order('created_at', { ascending: false });
+  fail(error);
+  return data;
+}
+
+/* ------------------------------------------------------------ deployments and activity */
+
+export async function listDeployments(limit = 50) {
+  const sb = await client();
+  const { data, error } = await sb.from('deployments')
+    .select('id, status, commit_sha, commit_message, created_at, service:services(name, project:projects(id, name))')
+    .order('created_at', { ascending: false })
+    .limit(limit);
+  fail(error);
+  return data;
+}
+
+export async function listActivity(limit = 20) {
+  const sb = await client();
+  const { data, error } = await sb.from('activity')
+    .select('id, kind, action, subject, project_id, created_at')
+    .order('created_at', { ascending: false })
+    .limit(limit);
+  fail(error);
+  return data;
+}
+
+/** Counts for the overview metrics. */
+export async function getOverviewCounts() {
+  const sb = await client();
+  const count = async (query) => { const { count: n, error } = await query; fail(error); return n ?? 0; };
+  const [projects, deployments, activeServices] = await Promise.all([
+    count(sb.from('projects').select('id', { count: 'exact', head: true })),
+    count(sb.from('deployments').select('id', { count: 'exact', head: true })),
+    count(sb.from('services').select('id', { count: 'exact', head: true }).eq('status', 'running')),
+  ]);
+  return { projects, deployments, activeServices };
+}

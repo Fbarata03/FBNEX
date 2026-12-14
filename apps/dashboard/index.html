@@ -22,12 +22,12 @@
     <a class="brand" href="#/overview" aria-label="FBNEX overview">
       <svg class="brand__mark" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2.5 21.5V12a9.5 9.5 0 0 1 19 0v9.5h-6V12a3.5 3.5 0 0 0-7 0v9.5z"/></svg>
       <span class="brand__name">FBNEX</span>
-      <span class="brand__tag">Preview</span>
+      <span class="brand__tag" id="brand-tag">Preview</span>
     </a>
 
     <div class="workspace">
-      <span class="workspace__avatar" aria-hidden="true">W</span>
-      <span><span class="workspace__name">My workspace</span><span class="workspace__plan">Free plan</span></span>
+      <span class="workspace__avatar" id="workspace-avatar" aria-hidden="true">W</span>
+      <span><span class="workspace__name" id="workspace-name">My workspace</span><span class="workspace__plan">Free plan</span></span>
     </div>
 
     <p class="nav-section" id="nav-heading">Platform</p>
@@ -40,7 +40,7 @@
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg>
         <span>Documentation</span>
       </a>
-      <p class="status-line"><span class="status-dot" aria-hidden="true"></span>Preview: no backend connected</p>
+      <p class="status-line" id="status-line"><span class="status-dot" aria-hidden="true"></span>Preview: no backend connected</p>
     </div>
   </aside>
   <div class="scrim" id="scrim"></div>
@@ -51,7 +51,7 @@
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
       </button>
       <nav class="breadcrumb" aria-label="Breadcrumb">
-        <span class="crumb-root">My workspace</span><span class="crumb-sep" aria-hidden="true">/</span><strong id="crumb-current" aria-current="page">Overview</strong>
+        <span class="crumb-root" id="crumb-root">My workspace</span><span class="crumb-sep" aria-hidden="true">/</span><strong id="crumb-current" aria-current="page">Overview</strong>
       </nav>
 
       <div class="topbar__right">
@@ -79,18 +79,18 @@
         <div class="popover-anchor">
           <button class="profile-btn" type="button" data-popover aria-controls="profile-menu" aria-expanded="false" aria-label="Profile menu">
             <span class="avatar"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c.9-3.9 4-6 8-6s7.1 2.1 8 6"/></svg></span>
-            <span class="profile-btn__name">Guest</span>
+            <span class="profile-btn__name" id="profile-btn-name">Guest</span>
           </button>
           <div class="popover" id="profile-menu" role="region" aria-label="Profile" hidden>
             <div class="profile-card">
               <span class="avatar"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c.9-3.9 4-6 8-6s7.1 2.1 8 6"/></svg></span>
-              <span><strong>Guest</strong><span>Preview mode, not signed in</span></span>
+              <span><strong id="profile-name">Guest</strong><span id="profile-sub">Preview mode, not signed in</span></span>
             </div>
             <div class="menu-sep"></div>
             <a class="menu-item" href="#/settings">Settings</a>
             <a class="menu-item" href="#/docs">Documentation</a>
             <div class="menu-sep"></div>
-            <button class="menu-item" type="button" data-action="sign-in">Sign in <span class="badge badge--neutral">Soon</span></button>
+            <button class="menu-item" type="button" id="profile-action" data-action="sign-in">Sign in</button>
           </div>
         </div>
       </div>
@@ -112,6 +112,31 @@
     <button class="btn btn--primary" type="button" data-close-dialog>Got it</button>
   </div>
 </dialog>
+
+<!-- Create and edit forms (project, service). app.js fills the fields. -->
+<dialog class="dialog" id="form-dialog" aria-labelledby="form-dialog-title" aria-describedby="form-dialog-text">
+  <form id="form-dialog-form" novalidate>
+    <div class="dialog__head"><div><h2 id="form-dialog-title"></h2><p id="form-dialog-text"></p></div></div>
+    <div class="dialog__body form-grid" id="form-dialog-fields"></div>
+    <p class="form-error" id="form-dialog-error" role="alert" hidden></p>
+    <div class="dialog__foot">
+      <button class="btn btn--ghost" type="button" data-close-dialog>Cancel</button>
+      <button class="btn btn--primary" type="submit" id="form-dialog-submit">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Confirmation before deleting. -->
+<dialog class="dialog" id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+  <div class="dialog__head"><div><h2 id="confirm-title"></h2><p id="confirm-text"></p></div></div>
+  <p class="form-error" id="confirm-error" role="alert" hidden></p>
+  <div class="dialog__foot">
+    <button class="btn btn--ghost" type="button" data-close-dialog>Cancel</button>
+    <button class="btn btn--danger" type="button" id="confirm-submit">Delete</button>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
 <!-- Search: a command palette over pages and actions. -->
 <dialog class="dialog palette" id="palette" aria-label="Search">

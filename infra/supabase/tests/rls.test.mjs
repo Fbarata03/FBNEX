@@ -1,0 +1,151 @@
+// Row level security tests for the FBNEX schema.
+// Runs every migration in infra/supabase/migrations on PGlite (Postgres in WebAssembly) after a stub
+// of the parts of Supabase the schema relies on: the auth schema, auth.uid() and the API roles.
+// Run: npm run test:db
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { PGlite } from '@electric-sql/pglite';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const migrationsDir = join(here, '..', 'migrations');
+
+// The parts of a Supabase database the migration depends on.
+const SUPABASE_STUB = `
+  create role anon nologin;
+  create role authenticated nologin;
+  create role service_role nologin bypassrls;
+  create schema auth;
+  create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb default '{}'::jsonb);
+  create function auth.uid() returns uuid language sql stable as $$
+    select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
+  $$;
+  grant usage on schema public, auth to anon, authenticated, service_role;
+  grant execute on function auth.uid() to anon, authenticated, service_role;
+  -- Supabase grants table rights to the API roles by default and relies on RLS.
+  alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+  alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
+  alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
+`;
+
+const USER_A = '11111111-1111-4111-8111-111111111111';
+const USER_B = '22222222-2222-4222-8222-222222222222';
+
+async function setup() {
+  const db = new PGlite();
+  await db.exec(SUPABASE_STUB);
+  for (const file of readdirSync(migrationsDir).filter((f) => f.endsWith('.sql')).sort()) {
+    await db.exec(readFileSync(join(migrationsDir, file), 'utf8'));
+  }
+  await db.exec(`insert into auth.users (id, email, raw_user_meta_data) values
+    ('${USER_A}', 'a@test.dev', '{"display_name": "Ana"}'),
+    ('${USER_B}', 'b@test.dev', '{}')`);
+  return db;
+}
+
+/** Runs `fn` as an API role, optionally signed in as `userId`, then returns to the superuser. */
+async function as(db, role, userId, fn) {
+  await db.exec(`reset role; set request.jwt.claim.sub = '${userId ?? ''}'; set role ${role};`);
+  try { return await fn(); } finally { await db.exec('reset role;'); }
+}
+const asUser = (db, userId, fn) => as(db, 'authenticated', userId, fn);
+const rows = async (db, sql) => (await db.query(sql)).rows;
+
+const db = await setup();
+let projectA;
+let serviceA;
+
+test('a profile is created for each new user', async () => {
+  const profiles = await rows(db, 'select display_name from public.profiles order by display_name');
+  assert.deepEqual(profiles.map((p) => p.display_name), ['Ana', 'b']);
+});
+
+test('a user reads only their own profile and can rename it', async () => {
+  const seen = await asUser(db, USER_A, () => rows(db, 'select display_name from public.profiles'));
+  assert.deepEqual(seen, [{ display_name: 'Ana' }]);
+  await asUser(db, USER_A, () => db.query("update public.profiles set display_name = 'Ana S'"));
+  const updatedByB = await asUser(db, USER_B, () => db.query(`update public.profiles set display_name = 'x' where id = '${USER_A}'`));
+  assert.equal(updatedByB.affectedRows, 0);
+});
+
+test('a user creates a project owned by them', async () => {
+  const [project] = await asUser(db, USER_A, () => rows(db, "insert into public.projects (name, description) values ('shop', 'Online shop') returning id, owner_id"));
+  assert.equal(project.owner_id, USER_A);
+  projectA = project.id;
+});
+
+test('a user cannot create a project for someone else', async () => {
+  await assert.rejects(asUser(db, USER_B, () => db.query(`insert into public.projects (owner_id, name) values ('${USER_A}', 'sneaky')`)), /row-level security/);
+});
+
+test('another user cannot see, change or delete the project', async () => {
+  assert.equal((await asUser(db, USER_B, () => rows(db, 'select id from public.projects'))).length, 0);
+  const upd = await asUser(db, USER_B, () => db.query(`update public.projects set name = 'hacked' where id = '${projectA}'`));
+  assert.equal(upd.affectedRows, 0);
+  const del = await asUser(db, USER_B, () => db.query(`delete from public.projects where id = '${projectA}'`));
+  assert.equal(del.affectedRows, 0);
+});
+
+test('ownership of a project cannot be changed', async () => {
+  await assert.rejects(asUser(db, USER_A, () => db.query(`update public.projects set owner_id = '${USER_B}' where id = '${projectA}'`)), /permission denied/);
+});
+
+test('a user adds a service to their project and it starts as not_deployed', async () => {
+  const [service] = await asUser(db, USER_A, () => rows(db, `insert into public.services (project_id, name, kind, repository) values ('${projectA}', 'web', 'web', 'acme/shop') returning id, status`));
+  assert.equal(service.status, 'not_deployed');
+  serviceA = service.id;
+});
+
+test('a user cannot create a service that claims to be running', async () => {
+  await assert.rejects(asUser(db, USER_A, () => db.query(`insert into public.services (project_id, name, kind, status) values ('${projectA}', 'api', 'web', 'running')`)), /row-level security/);
+});
+
+test('a user cannot change the status of a service', async () => {
+  await assert.rejects(asUser(db, USER_A, () => db.query(`update public.services set status = 'running' where id = '${serviceA}'`)), /permission denied/);
+});
+
+test('another user cannot add services to the project or see them', async () => {
+  await assert.rejects(asUser(db, USER_B, () => db.query(`insert into public.services (project_id, name, kind) values ('${projectA}', 'evil', 'web')`)), /row-level security/);
+  assert.equal((await asUser(db, USER_B, () => rows(db, 'select id from public.services'))).length, 0);
+});
+
+test('input is validated by the database', async () => {
+  await assert.rejects(asUser(db, USER_A, () => db.query(`insert into public.services (project_id, name, kind) values ('${projectA}', 'Bad Name', 'web')`)), /check constraint/);
+  await assert.rejects(asUser(db, USER_A, () => db.query(`insert into public.services (project_id, name, kind) values ('${projectA}', 'x', 'mainframe')`)), /check constraint/);
+  await assert.rejects(asUser(db, USER_A, () => db.query("insert into public.projects (name) values ('   ')")), /check constraint/);
+});
+
+test('users cannot create deployments; the service role can', async () => {
+  await assert.rejects(asUser(db, USER_A, () => db.query(`insert into public.deployments (service_id) values ('${serviceA}')`)), /permission denied/);
+  await as(db, 'service_role', null, () => db.query(`insert into public.deployments (service_id, status, commit_sha) values ('${serviceA}', 'queued', 'abc1234')`));
+  assert.equal((await asUser(db, USER_A, () => rows(db, 'select status from public.deployments'))).length, 1);
+  assert.equal((await asUser(db, USER_B, () => rows(db, 'select status from public.deployments'))).length, 0);
+});
+
+test('visitors who are not signed in can read nothing', async () => {
+  for (const table of ['profiles', 'projects', 'services', 'deployments', 'activity']) {
+    await assert.rejects(as(db, 'anon', null, () => db.query(`select * from public.${table}`)), /permission denied/, table);
+  }
+});
+
+test('the activity feed records real changes and is private and read-only', async () => {
+  await asUser(db, USER_A, () => db.query(`update public.projects set description = 'Shop and blog' where id = '${projectA}'`));
+  const feed = await asUser(db, USER_A, () => rows(db, 'select kind, action, subject from public.activity order by id'));
+  assert.deepEqual(feed, [
+    { kind: 'project', action: 'created', subject: 'shop' },
+    { kind: 'service', action: 'created', subject: 'web' },
+    { kind: 'project', action: 'updated', subject: 'shop' },
+  ]);
+  assert.equal((await asUser(db, USER_B, () => rows(db, 'select id from public.activity'))).length, 0);
+  await assert.rejects(asUser(db, USER_A, () => db.query(`insert into public.activity (owner_id, kind, action, subject) values ('${USER_A}', 'system', 'created', 'fake')`)), /permission denied/);
+});
+
+test('deleting a project removes its services and logs one event', async () => {
+  await asUser(db, USER_A, () => db.query(`delete from public.projects where id = '${projectA}'`));
+  assert.equal((await rows(db, `select id from public.services where project_id = '${projectA}'`)).length, 0);
+  const last = await asUser(db, USER_A, () => rows(db, 'select kind, action, subject from public.activity order by id desc limit 2'));
+  assert.deepEqual(last[0], { kind: 'project', action: 'deleted', subject: 'shop' });
+  assert.notEqual(last[1].action, 'deleted');
+});

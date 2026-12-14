@@ -1,5 +1,55 @@
 # infra
 
-Reserved for infrastructure as code: GitHub Pages and Cloudflare Pages configuration, Supabase migrations and, later, the compute that runs the Cloud Engine.
+Infrastructure for FBNEX. Today: the Supabase schema (database, row level security, triggers) and its tests. Later: GitHub Pages and Cloudflare Pages configuration, and the compute that runs the Cloud Engine.
 
-**Status:** not started.
+```
+infra/
+└── supabase/
+    ├── migrations/20261213120000_foundation.sql   tables, triggers, RLS policies
+    └── tests/rls.test.mjs                         security tests (npm run test:db)
+```
+
+## What the schema holds
+
+| Table | Holds | Who can write |
+|---|---|---|
+| `profiles` | Display name of each user (one row per Supabase Auth user, created by a trigger) | The user, own row, `display_name` only |
+| `projects` | A user's projects: name, description | The owner |
+| `services` | Configuration of each service: name, kind (web, worker, cron, postgres, redis), GitHub repository | The project owner: name and repository; `status` never |
+| `deployments` | Builds and releases of a service | Only the Cloud Engine (service role); users read |
+| `activity` | Feed of real changes, written by triggers | Nobody through the API; users read their own |
+
+Security rules, all tested in `tests/rls.test.mjs`:
+
+- Visitors who are not signed in read nothing.
+- Each user sees and changes only their own rows; ownership cannot be transferred.
+- A service is always created as `not_deployed`, and users cannot change its status: only the Cloud Engine reports runtime state.
+- Users cannot create deployments or activity events, so the dashboard can never show work that did not happen.
+- The database validates names, kinds, repository format and lengths.
+
+## Set up Supabase (free plan)
+
+1. Create a project at https://supabase.com (Free plan). Pick the region closest to your users.
+2. **Database:** open SQL Editor, paste `supabase/migrations/20261213120000_foundation.sql` and run it once.
+3. **Auth settings** (Authentication > URL Configuration):
+   - Site URL: the dashboard address, for example `https://fbnex-dashboard.pages.dev` (or `http://localhost:8080/apps/dashboard/` while testing).
+   - Redirect URLs: add the same address followed by `/auth.html` and `/`.
+   - Email confirmation is on by default; keep it on.
+4. **Keys:** Project Settings > API. Copy the **Project URL** and the **anon public** key into `apps/dashboard/config.js`.
+   - The anon key is public by design; RLS protects the data.
+   - Never put the `service_role` key in the dashboard or the repository. It is for the Cloud Engine only, stored as a server secret.
+
+With the Supabase CLI instead of the SQL Editor: `supabase link --workdir infra` then `supabase db push --workdir infra`.
+
+## Run the tests
+
+```bash
+npm install
+npm run test:db
+```
+
+The tests load every migration into PGlite (Postgres compiled to WebAssembly, no Docker needed) after a small stub of what Supabase provides (the `auth` schema, `auth.uid()`, the `anon`, `authenticated` and `service_role` roles and their default grants), then check each security rule as two different users, as a visitor and as the service role.
+
+## Changing the schema
+
+Add a new file in `supabase/migrations/` named `YYYYMMDDHHMMSS_what_it_does.sql`; never edit a migration that has been applied. Add a test for every new rule, and run `npm run test:db` before committing.

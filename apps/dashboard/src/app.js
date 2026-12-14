@@ -1,19 +1,23 @@
-// FBNEX Dashboard: shell, hash router, popovers, command palette and the placeholder dialogs.
+// FBNEX Dashboard: session check, shell, hash router, dialogs, popovers and command palette.
 import { icon } from './icons.js';
 import { escapeHtml } from './components.js';
-import { NAV_ITEMS, NOT_FOUND, PAGES, activityPanel } from './pages.js';
+import * as api from './api.js';
+import { NAV_ITEMS, activityPanel, projectForm, resolveRoute, serviceForm } from './pages.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
+/** Shared state for pages: `live` is true when signed in to Supabase. */
+const ctx = { live: false, profile: null, activity: null, params: {}, title: '' };
+
 /* ------------------------------------------------------------ placeholder dialogs
-   Actions that need a backend open one of these instead of pretending to work. */
+   Actions that are not available yet open one of these instead of pretending to work. */
 const PLACEHOLDERS = {
   'create-project': {
     iconName: 'rocket',
-    title: 'Project creation is not available yet',
-    text: 'Creating a project needs accounts and a database, which arrive in the next phases.',
-    points: ['Name the project and choose a region', 'Connect a GitHub repository', 'Add services and databases to it'],
+    title: 'Connect the backend to create projects',
+    text: 'The dashboard runs in preview mode because Supabase is not configured. Add the project URL and anon key to apps/dashboard/config.js to sign in and create projects.',
+    points: [],
   },
   upgrade: {
     iconName: 'sparkle',
@@ -24,13 +28,13 @@ const PLACEHOLDERS = {
   'connect-github': {
     iconName: 'github',
     title: 'GitHub connection is not available yet',
-    text: 'Connecting repositories needs the FBNEX GitHub App, planned after accounts exist.',
+    text: 'Connecting repositories needs the FBNEX GitHub App and the Cloud Engine, planned after this phase.',
     points: ['Install the FBNEX app on your GitHub account', 'Pick the repositories to deploy', 'Every push to the main branch starts a deployment'],
   },
   'sign-in': {
     iconName: 'lock',
-    title: 'Sign-in is not available yet',
-    text: 'Accounts arrive in the next phase. Until then the dashboard runs in preview mode with no data stored.',
+    title: 'The backend is not configured',
+    text: 'Sign-in uses Supabase Auth. Add the project URL and anon key to apps/dashboard/config.js, apply the migration in infra/supabase, and reload.',
     points: [],
   },
 };
@@ -38,7 +42,6 @@ const PLACEHOLDERS = {
 function openPlaceholder(key) {
   const p = PLACEHOLDERS[key];
   if (!p) return;
-  const dialog = $('#placeholder-dialog');
   $('#placeholder-icon').innerHTML = icon(p.iconName, 'lg');
   $('#placeholder-title').textContent = p.title;
   $('#placeholder-text').textContent = p.text;
@@ -46,12 +49,172 @@ function openPlaceholder(key) {
   body.hidden = p.points.length === 0;
   body.innerHTML = p.points.length ? `<p style="margin:0 0 8px">When it is ready you will:</p><ul>${p.points.map((t) => `<li>${escapeHtml(t)}</li>`).join('')}</ul>` : '';
   closePopovers();
+  $('#placeholder-dialog').showModal();
+}
+
+/* ------------------------------------------------------------ toast */
+let toastTimer;
+function toast(message, tone = 'success') {
+  const el = $('#toast');
+  el.className = `toast toast--${tone}`;
+  el.textContent = message;
+  el.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.hidden = true; }, 4200);
+}
+
+/* ------------------------------------------------------------ form and confirm dialogs */
+
+/** Checks one field and shows or clears its error line; returns true when it is valid. */
+function checkField(field) {
+  const error = field.form?.querySelector(`#${field.id}-error`);
+  if (!error) return true;
+  const blank = field.required && field.value.trim() === '';
+  const ok = !blank && field.checkValidity();
+  field.toggleAttribute('aria-invalid', !ok);
+  error.hidden = ok;
+  error.textContent = ok ? '' : blank ? 'This field is required.' : field.validity.patternMismatch ? 'Use the format shown above.' : field.validationMessage;
+  return ok;
+}
+
+/** Validates every field of a form on submit; focuses the first one to fix. */
+function validate(form) {
+  const firstBad = $$('input, select', form).find((field) => !checkField(field)) ?? null;
+  $$('input, select', form).forEach(checkField);
+  firstBad?.focus();
+  return !firstBad;
+}
+
+// A field marked invalid is checked again as it is corrected, so its error clears.
+document.addEventListener('input', (e) => {
+  if (e.target.matches?.('[aria-invalid]')) checkField(e.target);
+});
+
+async function runBusy(button, task) {
+  button.disabled = true;
+  button.setAttribute('aria-busy', 'true');
+  try { return await task(); } finally { button.disabled = false; button.removeAttribute('aria-busy'); }
+}
+
+function openForm({ title, description, fields, submitLabel, onSubmit }) {
+  const dialog = $('#form-dialog');
+  const form = $('#form-dialog-form');
+  $('#form-dialog-title').textContent = title;
+  $('#form-dialog-text').textContent = description;
+  $('#form-dialog-fields').innerHTML = fields;
+  $('#form-dialog-error').hidden = true;
+  const submit = $('#form-dialog-submit');
+  submit.textContent = submitLabel;
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    if (!validate(form)) return;
+    const values = Object.fromEntries(new FormData(form).entries());
+    for (const key of Object.keys(values)) values[key] = String(values[key]).trim();
+    try {
+      await runBusy(submit, () => onSubmit(values));
+      dialog.close();
+    } catch (err) {
+      $('#form-dialog-error').textContent = err.message;
+      $('#form-dialog-error').hidden = false;
+    }
+  };
+  closePopovers();
+  dialog.showModal();
+  form.querySelector('input')?.focus();
+}
+
+function openConfirm({ title, text, confirmLabel, onConfirm }) {
+  const dialog = $('#confirm-dialog');
+  $('#confirm-title').textContent = title;
+  $('#confirm-text').textContent = text;
+  $('#confirm-error').hidden = true;
+  const button = $('#confirm-submit');
+  button.textContent = confirmLabel;
+  button.onclick = async () => {
+    try {
+      await runBusy(button, onConfirm);
+      dialog.close();
+    } catch (err) {
+      $('#confirm-error').textContent = err.message;
+      $('#confirm-error').hidden = false;
+    }
+  };
+  closePopovers();
   dialog.showModal();
 }
 
-/* ------------------------------------------------------------ sidebar */
+/* ------------------------------------------------------------ live actions */
+
+const currentProject = () => {
+  const el = $('[data-project-id]');
+  return el ? { id: el.dataset.projectId, name: el.dataset.projectName, description: el.dataset.projectDescription } : null;
+};
+
+const ACTIONS = {
+  'create-project': () => openForm({
+    title: 'Create a project', description: 'A project groups the services of one application.', fields: projectForm(), submitLabel: 'Create project',
+    onSubmit: async (v) => { const id = await api.createProject(v); toast(`Project ${v.name} created.`); location.hash = `#/projects/${id}`; },
+  }),
+  'edit-project': () => {
+    const p = currentProject();
+    openForm({
+      title: 'Edit project', description: 'Rename the project or change its description.', fields: projectForm(p), submitLabel: 'Save changes',
+      onSubmit: async (v) => { await api.updateProject(p.id, v); toast('Project updated.'); await render(); },
+    });
+  },
+  'delete-project': () => {
+    const p = currentProject();
+    openConfirm({
+      title: `Delete ${p.name}?`, text: 'The project and all of its services are deleted. This cannot be undone.', confirmLabel: 'Delete project',
+      onConfirm: async () => { await api.deleteProject(p.id); toast(`Project ${p.name} deleted.`); location.hash = '#/projects'; },
+    });
+  },
+  'add-service': () => {
+    const p = currentProject();
+    openForm({
+      title: 'Add a service', description: `The service is saved in ${p.name} as configuration. It runs once the FBNEX Cloud Engine is available.`, fields: serviceForm(), submitLabel: 'Add service',
+      onSubmit: async (v) => { await api.createService(p.id, v); toast(`Service ${v.name} added.`); await render(); },
+    });
+  },
+  'delete-service': (target) => openConfirm({
+    title: `Remove ${target.dataset.name}?`, text: 'The service configuration is removed from this project.', confirmLabel: 'Remove service',
+    onConfirm: async () => { await api.deleteService(target.dataset.id); toast(`Service ${target.dataset.name} removed.`); await render(); },
+  }),
+  'reset-password': async (target) => {
+    await runBusy(target, () => api.sendPasswordReset(ctx.profile.email));
+    toast(`A password reset link was sent to ${ctx.profile.email}.`);
+  },
+  'sign-out': async () => { await api.signOut(); goToSignIn(); },
+};
+
+/** Leaves for the sign-in page once, even when sign-out and the SIGNED_OUT event both ask. */
+let leaving = false;
+function goToSignIn() {
+  if (leaving) return;
+  leaving = true;
+  location.replace('auth.html');
+}
+
+/* ------------------------------------------------------------ shell */
+
 function renderNav() {
   $('#nav-main').innerHTML = NAV_ITEMS.map((item) => `<li><a class="nav__link" href="#/${item.path}" data-path="${item.path}">${icon(item.iconName)}<span>${escapeHtml(item.label)}</span></a></li>`).join('');
+}
+
+function renderAccount() {
+  if (!ctx.live) return;
+  const name = ctx.profile.display_name;
+  $('#profile-btn-name').textContent = name;
+  $('#profile-name').textContent = name;
+  $('#profile-sub').textContent = ctx.profile.email;
+  $('#workspace-name').textContent = `${name}'s workspace`;
+  $('#workspace-avatar').textContent = name.slice(0, 1).toUpperCase();
+  $('#crumb-root').textContent = `${name}'s workspace`;
+  $('#brand-tag').textContent = 'Beta';
+  $('#status-line').innerHTML = '<span class="status-dot status-dot--ok" aria-hidden="true"></span>Connected to Supabase';
+  const action = $('#profile-action');
+  action.dataset.action = 'sign-out';
+  action.innerHTML = 'Sign out';
 }
 
 const shell = $('#shell');
@@ -64,27 +227,37 @@ function setNavOpen(open) {
 
 /* ------------------------------------------------------------ router */
 const content = $('#content');
-function currentPath() {
-  const path = location.hash.replace(/^#\/?/, '').split('?')[0];
-  return path || 'overview';
-}
+const currentPath = () => location.hash.replace(/^#\/?/, '').split('?')[0] || 'overview';
 
-function render() {
-  const path = currentPath();
-  const page = PAGES[path] || NOT_FOUND;
-  content.innerHTML = page.render();
-  $('#crumb-current').textContent = page.title;
-  document.title = `${page.title} · FBNEX`;
-  $$('.nav__link').forEach((link) => {
-    if (link.dataset.path === path) link.setAttribute('aria-current', 'page');
-    else link.removeAttribute('aria-current');
-  });
+let renderId = 0;
+async function render() {
+  const id = ++renderId;
+  const route = resolveRoute(currentPath());
+  ctx.params = route.params;
+  ctx.title = route.title;
+  $$('.nav__link').forEach((link) => (link.dataset.path === route.nav ? link.setAttribute('aria-current', 'page') : link.removeAttribute('aria-current')));
   setNavOpen(false);
   closePopovers();
+  content.setAttribute('aria-busy', 'true');
+  if (!content.innerHTML) content.innerHTML = '<p class="loading">Loading…</p>';
+  let html;
+  try {
+    html = await route.render(ctx);
+  } catch (err) {
+    html = `<section class="card"><div class="empty">
+      <span class="empty__icon">${icon('info', 'lg')}</span><h3>This page could not load</h3>
+      <p>${escapeHtml(err.message)}</p>
+      <div class="empty__actions"><button class="btn btn--primary" type="button" data-action="retry">Try again</button></div></div></section>`;
+  }
+  if (id !== renderId) return; // a newer navigation started meanwhile
+  content.innerHTML = html;
+  content.removeAttribute('aria-busy');
+  $('#crumb-current').textContent = ctx.title;
+  document.title = `${ctx.title} · FBNEX`;
 }
 
-window.addEventListener('hashchange', () => {
-  render();
+window.addEventListener('hashchange', async () => {
+  await render();
   content.focus({ preventScroll: true });
   window.scrollTo(0, 0);
 });
@@ -114,8 +287,8 @@ const paletteList = $('#palette-list');
 const SEARCH_ENTRIES = [
   ...NAV_ITEMS.map((n) => ({ label: n.label, hint: 'Page', iconName: n.iconName, run: () => { location.hash = `#/${n.path}`; } })),
   { label: 'Documentation', hint: 'Page', iconName: 'book', run: () => { location.hash = '#/docs'; } },
-  { label: 'Create New Project', hint: 'Action', iconName: 'plus', run: () => openPlaceholder('create-project') },
-  { label: 'Upgrade plan', hint: 'Action', iconName: 'sparkle', run: () => openPlaceholder('upgrade') },
+  { label: 'Create New Project', hint: 'Action', iconName: 'plus', run: () => runAction('create-project') },
+  { label: 'Upgrade plan', hint: 'Action', iconName: 'sparkle', run: () => runAction('upgrade') },
 ];
 let paletteResults = SEARCH_ENTRIES;
 let paletteIndex = 0;
@@ -156,9 +329,21 @@ paletteList.addEventListener('click', (e) => {
   const item = e.target.closest('[data-index]');
   if (item) runPaletteEntry(Number(item.dataset.index));
 });
-palette.addEventListener('click', (e) => { if (e.target === palette) palette.close(); });
 
-/* ------------------------------------------------------------ one delegated click handler */
+/* ------------------------------------------------------------ events */
+
+/** Runs a data-action: real actions when signed in, placeholders otherwise. */
+async function runAction(action, target) {
+  if (action === 'open-search') return openPalette();
+  if (action === 'toggle-nav') return setNavOpen(!shell.classList.contains('is-nav-open'));
+  if (action === 'retry') return render();
+  if (ctx.live && ACTIONS[action]) {
+    try { await ACTIONS[action](target); } catch (err) { toast(err.message, 'error'); }
+    return;
+  }
+  openPlaceholder(action);
+}
+
 document.addEventListener('click', (e) => {
   const target = e.target.closest('[data-action], [data-popover], [data-tab], [data-close-dialog]');
   if (!target) {
@@ -171,24 +356,35 @@ document.addEventListener('click', (e) => {
     const group = target.dataset.tabGroup;
     $$(`[data-tab-group="${group}"]`).forEach((tab) => tab.setAttribute('aria-selected', String(tab === target)));
     const panel = $(`#${group}-panel`);
-    panel.innerHTML = activityPanel(target.dataset.tab);
+    panel.innerHTML = activityPanel(target.dataset.tab, ctx.live ? ctx.activity : null);
     panel.setAttribute('aria-labelledby', target.id);
     return;
   }
-  const action = target.dataset.action;
-  if (action === 'open-search') openPalette();
-  else if (action === 'toggle-nav') setNavOpen(!shell.classList.contains('is-nav-open'));
-  else openPlaceholder(action);
+  runAction(target.dataset.action, target);
+});
+
+// The profile form on the Settings page.
+document.addEventListener('submit', async (e) => {
+  const form = e.target.closest('[data-form="profile"]');
+  if (!form) return;
+  e.preventDefault();
+  if (!validate(form)) return;
+  const name = new FormData(form).get('display_name').trim();
+  try {
+    await runBusy(form.querySelector('[type="submit"]'), () => api.updateDisplayName(name));
+    ctx.profile.display_name = name;
+    renderAccount();
+    toast('Profile saved.');
+  } catch (err) { toast(err.message, 'error'); }
 });
 
 $('#scrim').addEventListener('click', () => setNavOpen(false));
-$('#placeholder-dialog').addEventListener('click', (e) => { if (e.target.id === 'placeholder-dialog') e.target.close(); });
+$$('dialog').forEach((d) => d.addEventListener('click', (e) => { if (e.target === d) d.close(); }));
 
 document.addEventListener('keydown', (e) => {
   const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '');
   if ((e.key === 'k' && (e.metaKey || e.ctrlKey)) || (e.key === '/' && !typing)) { e.preventDefault(); openPalette(); }
   if (e.key === 'Escape') { closePopovers(); setNavOpen(false); }
-  // keyboard support for the tab list: arrow keys move between tabs
   if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && document.activeElement?.matches('[role="tab"]')) {
     const tabs = $$(`[data-tab-group="${document.activeElement.dataset.tabGroup}"]`);
     const next = tabs[(tabs.indexOf(document.activeElement) + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length];
@@ -198,5 +394,18 @@ document.addEventListener('keydown', (e) => {
 });
 
 /* ------------------------------------------------------------ start */
-renderNav();
-render();
+async function start() {
+  renderNav();
+  if (api.isConfigured) {
+    let session = null;
+    try { session = await api.getSession(); } catch (err) { console.error(err); }
+    if (!session) { location.replace(`auth.html${location.hash ? `?next=${encodeURIComponent(location.hash)}` : ''}`); return; }
+    ctx.live = true;
+    ctx.profile = await api.getProfile();
+    await api.onAuthChange((event) => { if (event === 'SIGNED_OUT') goToSignIn(); });
+    renderAccount();
+  }
+  await render();
+}
+
+start();
