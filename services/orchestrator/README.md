@@ -1,5 +1,3 @@
 # services/orchestrator
 
-Reserved for the FBNEX Cloud Engine orchestrator: run containers, health checks, traffic switch, rollbacks, custom domains.
-
-**Status:** not started. Needs real compute.
+Running containers, health checks, the traffic switch, rollbacks and logs are implemented in [services/engine](../engine/README.md) (`src/engine.mjs`, `src/proxy.mjs`), one process for now (TD-16). Custom domains with HTTPS come later.

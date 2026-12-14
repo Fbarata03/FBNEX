@@ -8,7 +8,9 @@ const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
 /** Shared state for pages: `live` is true when signed in to Supabase. */
-const ctx = { live: false, profile: null, activity: null, params: {}, title: '' };
+const ctx = { live: false, profile: null, activity: null, params: {}, title: '', refreshWhile: false };
+const REFRESH_MS = 4000;
+let refreshTimer = null;
 
 /* ------------------------------------------------------------ placeholder dialogs
    Actions that are not available yet open one of these instead of pretending to work. */
@@ -28,7 +30,7 @@ const PLACEHOLDERS = {
   'connect-github': {
     iconName: 'github',
     title: 'GitHub connection is not available yet',
-    text: 'Connecting repositories needs the FBNEX GitHub App and the Cloud Engine, planned after this phase.',
+    text: 'Connecting repositories needs a signed-in account. In preview mode nothing is stored.',
     points: ['Install the FBNEX app on your GitHub account', 'Pick the repositories to deploy', 'Every push to the main branch starts a deployment'],
   },
   'sign-in': {
@@ -196,10 +198,19 @@ const ACTIONS = {
   'add-service': () => {
     const p = currentProject();
     openForm({
-      title: 'Add a service', description: `The service is saved in ${p.name} as configuration. It runs once the FBNEX Cloud Engine is available.`, fields: serviceForm(), submitLabel: 'Add service',
+      title: 'Add a service', description: `Web services and workers in ${p.name} are built and run in containers by the FBNEX Cloud Engine.`, fields: serviceForm(), submitLabel: 'Add service',
       onSubmit: async (v) => { await api.createService(p.id, v); toast(`Service ${v.name} added.`); await render(); },
     });
   },
+  'deploy-service': async (target) => {
+    await runBusy(target, () => api.requestDeploy(target.dataset.id));
+    toast(`Deployment of ${target.dataset.name} queued.`);
+    location.hash = '#/deployments';
+  },
+  rollback: (target) => openConfirm({
+    title: `Roll back to ${target.dataset.commit}?`, text: 'A new deployment of that commit is built and replaces the current one once it is healthy.', confirmLabel: 'Roll back',
+    onConfirm: async () => { await api.requestRollback(target.dataset.id); toast(`Rollback to ${target.dataset.commit} queued.`); await render(); },
+  }),
   'delete-service': (target) => openConfirm({
     title: `Remove ${target.dataset.name}?`, text: 'The service configuration is removed from this project.', confirmLabel: 'Remove service',
     onConfirm: async () => { await api.deleteService(target.dataset.id); toast(`Service ${target.dataset.name} removed.`); await render(); },
@@ -259,6 +270,8 @@ async function render() {
   const route = resolveRoute(currentPath());
   ctx.params = route.params;
   ctx.title = route.title;
+  ctx.refreshWhile = false;
+  clearTimeout(refreshTimer);
   $$('.nav__link').forEach((link) => (link.dataset.path === route.nav ? link.setAttribute('aria-current', 'page') : link.removeAttribute('aria-current')));
   setNavOpen(false);
   closePopovers();
@@ -274,10 +287,20 @@ async function render() {
       <div class="empty__actions"><button class="btn btn--primary" type="button" data-action="retry">Try again</button></div></div></section>`;
   }
   if (id !== renderId) return; // a newer navigation started meanwhile
+  const logView = $('.log-view');
+  const followLog = !logView || logView.scrollTop + logView.clientHeight >= logView.scrollHeight - 8;
   content.innerHTML = html;
   content.removeAttribute('aria-busy');
   $('#crumb-current').textContent = ctx.title;
   document.title = `${ctx.title} · FBNEX`;
+  const newLogView = $('.log-view');
+  if (newLogView && followLog) newLogView.scrollTop = newLogView.scrollHeight;
+  // Deployments in progress and live logs refresh on their own, unless a dialog is open.
+  if (ctx.refreshWhile) {
+    refreshTimer = setTimeout(() => {
+      if (id === renderId && !document.querySelector('dialog[open]')) render();
+    }, REFRESH_MS);
+  }
 }
 
 window.addEventListener('hashchange', async () => {

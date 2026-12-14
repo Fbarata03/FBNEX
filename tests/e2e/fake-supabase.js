@@ -1,7 +1,7 @@
 // In-memory stand-in for @supabase/supabase-js, used only by the headless UI test.
 // It mimics the calls api.js makes; data lives in sessionStorage so it survives page loads.
 const KEY = 'fake-supabase-db';
-const load = () => JSON.parse(sessionStorage.getItem(KEY) || '{"users":[],"session":null,"profiles":[],"projects":[],"services":[],"deployments":[],"activity":[]}');
+const load = () => JSON.parse(sessionStorage.getItem(KEY) || '{"users":[],"session":null,"profiles":[],"projects":[],"services":[],"deployments":[],"deployment_logs":[],"activity":[]}');
 const save = (db) => sessionStorage.setItem(KEY, JSON.stringify(db));
 const uid = () => crypto.randomUUID();
 const now = () => new Date().toISOString();
@@ -36,6 +36,7 @@ class Query {
       services: db.services.filter((s) => myProjects.includes(s.project_id)),
       deployments: db.deployments.filter((d) => db.services.some((s) => s.id === d.service_id && myProjects.includes(s.project_id))),
       activity: db.activity.filter((a) => a.owner_id === me),
+      deployment_logs: (db.deployment_logs ?? []).filter((l) => db.deployments.some((d) => d.id === l.deployment_id && db.services.some((s) => s.id === d.service_id && myProjects.includes(s.project_id)))),
     }[this.table];
     if (this.op === 'insert') {
       if (this.table === 'projects') {
@@ -73,6 +74,10 @@ class Query {
     }
     let out = rows.map((r) => ({ ...r }));
     if (this.table === 'projects') out.forEach((p) => { p.services = db.services.filter((s) => s.project_id === p.id).map((s) => ({ ...s })); });
+    if (this.table === 'deployments') out.forEach((d) => {
+      const s = db.services.find((x) => x.id === d.service_id); const p = s && db.projects.find((x) => x.id === s.project_id);
+      d.service = s ? { id: s.id, name: s.name, project: p ? { id: p.id, name: p.name } : null } : null;
+    });
     if (this.table === 'services') out.forEach((s) => { const p = db.projects.find((x) => x.id === s.project_id); s.project = p ? { id: p.id, name: p.name } : null; });
     if (this.orderBy) { const [c, asc] = this.orderBy; out.sort((a, b) => (a[c] < b[c] ? -1 : a[c] > b[c] ? 1 : 0) * (asc ? 1 : -1)); }
     if (this.max) out = out.slice(0, this.max);
@@ -107,5 +112,27 @@ export function createClient() {
       async getUser() { return ok({ user: load().session?.user ?? null }); },
     },
     from: (table) => new Query(table),
+    // The two functions users may call to ask the Cloud Engine for a deployment.
+    async rpc(fn, args) {
+      const db = load(); const me = db.session?.user.id;
+      const mine = (serviceId) => db.services.find((s) => s.id === serviceId && db.projects.some((p) => p.id === s.project_id && p.owner_id === me));
+      if (fn === 'request_deploy') {
+        const service = mine(args.p_service);
+        if (!service) return err('Service not found', '42501');
+        if (!['web', 'worker'].includes(service.kind)) return err('Only web services and workers can be deployed for now', 'P0001');
+        const id = uid();
+        db.deployments.push({ id, service_id: service.id, status: 'queued', commit_sha: null, commit_message: 'Manual deployment', url: null, error: null, created_at: now() });
+        if (service.status !== 'running') service.status = 'queued';
+        save(db); return ok(id);
+      }
+      if (fn === 'request_rollback') {
+        const old = db.deployments.find((d) => d.id === args.p_deployment && mine(d.service_id));
+        if (!old) return err('Deployment not found', '42501');
+        const id = uid();
+        db.deployments.push({ ...old, id, status: 'queued', rollback_of: old.id, commit_message: `Rollback to ${old.commit_sha.slice(0, 7)}`, created_at: now() });
+        save(db); return ok(id);
+      }
+      return err(`unknown function ${fn}`, '42883');
+    },
   };
 }

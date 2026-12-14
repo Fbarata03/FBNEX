@@ -1,0 +1,218 @@
+// The FBNEX Cloud Engine: claims queued deployments, builds each one into a container image,
+// starts it, checks its health, switches traffic to it and only then stops the previous one.
+// A deployment that fails leaves the previous one serving (zero-downtime, automatic rollback).
+import { mkdtempSync, rmSync, readFileSync, statSync, writeFileSync, mkdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { detectBuild, APP_PORT } from './detect.mjs';
+import { createLogWriter } from './logs.mjs';
+
+const execFileP = promisify(execFile);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// Windows ships bsdtar here; a GNU tar from Git Bash would read "C:\..." as a remote host.
+const TAR = process.platform === 'win32' ? join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe') : 'tar';
+
+export const routeFor = (service) => `${service.name}-${service.project_id.slice(0, 8)}`.toLowerCase();
+export const containerFor = (service, deploymentId) => `fbnex-${routeFor(service)}-${deploymentId.slice(0, 8)}`;
+
+export function createEngine({ sb, docker, dockerStream, followLogs, github, proxy, config }) {
+  const runtimeLogs = new Map(); // service id -> { stop }
+
+  const publicUrl = (route) => config.urlTemplate.replace('{route}', route);
+
+  async function setDeployment(id, patch) {
+    await sb.update('deployments', `id=eq.${id}`, patch);
+  }
+
+  async function setService(id, status) {
+    await sb.update('services', `id=eq.${id}`, { status });
+  }
+
+  /** The repository a service builds from: its own field, or the repository selected for its project. */
+  async function repositoryFor(service) {
+    const selected = await sb.select('github_repositories', `project_id=eq.${service.project_id}&selected=eq.true&select=full_name,default_branch,installation_id,private`);
+    if (service.repository) {
+      const match = selected.find((r) => r.full_name.toLowerCase() === service.repository.toLowerCase());
+      return match ?? { full_name: service.repository, default_branch: null, installation_id: null, private: false };
+    }
+    if (selected.length === 1) return selected[0];
+    if (!selected.length) throw new Error('This service has no repository. Set one on the service, or select a repository for the project in Settings.');
+    throw new Error('The project has several repositories; set the repository on the service.');
+  }
+
+  async function hostPort(container) {
+    const out = await docker(['port', container, String(APP_PORT)]);
+    const port = Number(out.split('\n')[0].split(':').pop());
+    if (!port) throw new Error('The container did not publish its port.');
+    return port;
+  }
+
+  async function running(container) {
+    try { return (await docker(['inspect', '-f', '{{.State.Running}}', container])) === 'true'; } catch { return false; }
+  }
+
+  async function waitHealthy(service, container, log) {
+    if (service.kind !== 'web') {
+      await sleep(config.workerSettleMs);
+      if (!(await running(container))) throw new Error('The worker stopped right after starting.');
+      return null;
+    }
+    const port = await hostPort(container);
+    const deadline = Date.now() + config.healthTimeoutMs;
+    log.system(`Waiting for the service to answer on port ${APP_PORT} (PORT environment variable)...`);
+    while (Date.now() < deadline) {
+      if (!(await running(container))) throw new Error('The container stopped before it answered. Check the runtime logs above.');
+      try {
+        const response = await fetch(`http://127.0.0.1:${port}/`, { signal: AbortSignal.timeout(5000), redirect: 'manual' });
+        if (response.status < 500) { log.system(`Health check passed (HTTP ${response.status}).`); return port; }
+      } catch { /* not listening yet */ }
+      await sleep(config.healthIntervalMs);
+    }
+    throw new Error(`The service did not answer on port ${APP_PORT} within ${Math.round(config.healthTimeoutMs / 1000)} s. It must listen on 0.0.0.0 and the port in the PORT environment variable.`);
+  }
+
+  function attachRuntimeLogs(service, deploymentId, container) {
+    runtimeLogs.get(service.id)?.stop();
+    const writer = createLogWriter(sb, deploymentId, { limit: config.runtimeLogLimit });
+    const follower = followLogs(container, (line) => writer.write('runtime', line));
+    runtimeLogs.set(service.id, { stop: () => { follower.stop(); writer.flush(); } });
+  }
+
+  async function fetchSource(deployment, service, workDir, log) {
+    const repo = await repositoryFor(service);
+    const token = await github.installationToken(repo.installation_id);
+    const sha = deployment.commit_sha ?? await github.resolveCommit(repo.full_name, repo.default_branch ?? 'HEAD', token);
+    if (!deployment.commit_sha) await setDeployment(deployment.id, { commit_sha: sha });
+    log.system(`Source: ${repo.full_name} at ${sha.slice(0, 7)}`);
+    const tarball = join(workDir, 'source.tar.gz');
+    const context = join(workDir, 'src');
+    mkdirSync(context);
+    await github.downloadTarball(repo.full_name, sha, token, tarball);
+    await execFileP(TAR, ['-xzf', tarball, '-C', context, '--strip-components=1'], { windowsHide: true });
+    return { sha, context };
+  }
+
+  function readFrom(dir) {
+    return (path) => {
+      try { return statSync(join(dir, path)).isFile() ? readFileSync(join(dir, path), 'utf8') : null; } catch { return null; }
+    };
+  }
+
+  async function deploy(deployment) {
+    const log = createLogWriter(sb, deployment.id);
+    const [service] = await sb.select('services', `id=eq.${deployment.service_id}&select=id,name,kind,repository,project_id,status`);
+    if (!service) return;
+    const route = routeFor(service);
+    const container = containerFor(service, deployment.id);
+    const workDir = mkdtempSync(join(tmpdir(), 'fbnex-build-'));
+    let started = false;
+    try {
+      log.system(`Deployment ${deployment.id.slice(0, 8)} of ${service.name} started.`);
+      if (service.status !== 'running') await setService(service.id, 'building');
+      const { sha, context } = await fetchSource(deployment, service, workDir, log);
+
+      const plan = detectBuild(readFrom(context));
+      log.system(plan.dockerfile ? `Detected a ${plan.runtime} application; using a generated Dockerfile.` : 'Using the Dockerfile in the repository.');
+      const dockerfile = plan.dockerfile ? join(workDir, 'Dockerfile.fbnex') : join(context, 'Dockerfile');
+      if (plan.dockerfile) writeFileSync(dockerfile, plan.dockerfile);
+
+      const image = `fbnex/${route}:${sha.slice(0, 12)}`;
+      const code = await dockerStream(['build', '--progress=plain', '-t', image, '--label', `fbnex.service=${service.id}`, '-f', dockerfile, context], (line) => log.write('build', line));
+      if (code !== 0) throw new Error(`The build failed (exit code ${code}). See the build logs.`);
+
+      await setDeployment(deployment.id, { status: 'deploying' });
+      log.system('Starting the new container next to the current one...');
+      const publish = service.kind === 'web' ? ['-p', `127.0.0.1::${APP_PORT}`] : [];
+      await docker(['run', '-d', '--name', container,
+        '--label', `fbnex.service=${service.id}`, '--label', `fbnex.deployment=${deployment.id}`,
+        '-e', `PORT=${APP_PORT}`, '--memory', config.memory, '--cpus', config.cpus,
+        '--restart', 'unless-stopped', ...publish, image]);
+      started = true;
+      attachRuntimeLogs(service, deployment.id, container);
+
+      const port = await waitHealthy(service, container, log);
+      if (port) proxy.set(route, port);
+      const url = port ? publicUrl(route) : null;
+
+      // Traffic now goes to the new container; retire the previous deployments of this service.
+      const previous = await sb.select('deployments', `service_id=eq.${service.id}&status=eq.live&id=neq.${deployment.id}&select=id`);
+      for (const old of previous) {
+        await setDeployment(old.id, { status: 'superseded' });
+        await docker(['rm', '-f', containerFor(service, old.id)]).catch(() => {});
+      }
+      await setDeployment(deployment.id, { status: 'live', url, finished_at: new Date().toISOString(), error: null });
+      await setService(service.id, 'running');
+      log.system(url ? `Live at ${url}` : 'Worker is running.');
+      await pruneImages(service, image);
+    } catch (error) {
+      log.system(`Deployment failed: ${error.message}`);
+      if (started) {
+        runtimeLogs.get(service.id)?.stop();
+        runtimeLogs.delete(service.id);
+        await docker(['rm', '-f', container]).catch(() => {});
+        await reattachLive(service);
+      }
+      await setDeployment(deployment.id, { status: 'failed', error: error.message.slice(0, 1000), finished_at: new Date().toISOString() });
+      const live = await sb.select('deployments', `service_id=eq.${service.id}&status=eq.live&select=id`);
+      await setService(service.id, live.length ? 'running' : 'failed');
+      if (live.length) log.system('The previous deployment keeps serving traffic.');
+    } finally {
+      await log.flush();
+      rmSync(workDir, { recursive: true, force: true });
+    }
+  }
+
+  /** Follows the logs of the live deployment again after a failed attempt replaced the follower. */
+  async function reattachLive(service) {
+    const [live] = await sb.select('deployments', `service_id=eq.${service.id}&status=eq.live&select=id`);
+    if (live) attachRuntimeLogs(service, live.id, containerFor(service, live.id));
+  }
+
+  /** Keeps the current image and the one before it (for a fast rollback); removes older ones. */
+  async function pruneImages(service, current) {
+    const out = await docker(['images', '--filter', `label=fbnex.service=${service.id}`, '--format', '{{.Repository}}:{{.Tag}}']).catch(() => '');
+    const images = out.split('\n').filter(Boolean).filter((i) => i !== current);
+    for (const image of images.slice(1)) await docker(['rmi', image]).catch(() => {});
+  }
+
+  /** After a restart: fail interrupted deployments and route traffic to the live containers again. */
+  async function reconcile() {
+    const interrupted = await sb.select('deployments', 'status=in.(building,deploying)&select=id,service_id');
+    for (const d of interrupted) {
+      await setDeployment(d.id, { status: 'failed', error: 'The engine stopped during this deployment.', finished_at: new Date().toISOString() });
+      const leftovers = await docker(['ps', '-aq', '--filter', `label=fbnex.deployment=${d.id}`]).catch(() => '');
+      for (const id of leftovers.split('\n').filter(Boolean)) await docker(['rm', '-f', id]).catch(() => {});
+    }
+    const live = await sb.select('deployments', 'status=eq.live&select=id,service:services(id,name,kind,project_id)');
+    for (const d of live) {
+      if (!d.service) continue;
+      const container = containerFor(d.service, d.id);
+      if (!(await running(container))) await docker(['start', container]).catch(() => {});
+      if (!(await running(container))) {
+        await setDeployment(d.id, { status: 'failed', error: 'The container was gone when the engine started.' });
+        await setService(d.service.id, 'failed');
+        continue;
+      }
+      if (d.service.kind === 'web') proxy.set(routeFor(d.service), await hostPort(container));
+      attachRuntimeLogs(d.service, d.id, container);
+    }
+    return { interrupted: interrupted.length, live: live.length };
+  }
+
+  /** Claims and deploys one queued deployment; returns false when the queue is empty. */
+  async function tick() {
+    const [deployment] = await sb.rpc('claim_next_deployment');
+    if (!deployment) return false;
+    await deploy(deployment);
+    return true;
+  }
+
+  function stop() {
+    for (const follower of runtimeLogs.values()) follower.stop();
+    runtimeLogs.clear();
+  }
+
+  return { tick, reconcile, deploy, stop };
+}

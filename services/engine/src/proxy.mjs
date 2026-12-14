@@ -1,0 +1,51 @@
+// Routes HTTP traffic to the live container of each service by host name:
+// <route>.<anything> goes to the container registered under <route>. Switching a route is one
+// map update, so traffic moves to a new deployment only after it passed its health check.
+import { createServer, request } from 'node:http';
+import { connect } from 'node:net';
+
+export function routeName(host = '') {
+  return host.split(':')[0].split('.')[0].toLowerCase();
+}
+
+export function createProxy() {
+  const routes = new Map(); // route -> { port }
+
+  const page = (res, status, title, text) => {
+    res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.end(`<!doctype html><meta charset="utf-8"><title>${title}</title><body style="font:16px system-ui;background:#0c0d0f;color:#f1f1ef;display:grid;place-items:center;min-height:90vh"><main><h1>${title}</h1><p>${text}</p></main>`);
+  };
+
+  const server = createServer((req, res) => {
+    const target = routes.get(routeName(req.headers.host));
+    if (!target) return page(res, 404, 'No service here', 'No FBNEX service is live at this address.');
+    const upstream = request({ host: '127.0.0.1', port: target.port, method: req.method, path: req.url, headers: { ...req.headers, 'x-forwarded-host': req.headers.host ?? '', 'x-forwarded-proto': 'http' } }, (up) => {
+      res.writeHead(up.statusCode ?? 502, up.headers);
+      up.pipe(res);
+    });
+    upstream.on('error', () => { if (!res.headersSent) page(res, 502, 'Service not responding', 'The service is live but did not answer. Check its logs in the FBNEX dashboard.'); else res.destroy(); });
+    req.pipe(upstream);
+  });
+
+  // WebSockets and other upgrades: a plain TCP pipe to the container.
+  server.on('upgrade', (req, socket, head) => {
+    const target = routes.get(routeName(req.headers.host));
+    if (!target) return socket.destroy();
+    const upstream = connect(target.port, '127.0.0.1', () => {
+      upstream.write(`${req.method} ${req.url} HTTP/${req.httpVersion}\r\n${Object.entries(req.headers).map(([k, v]) => `${k}: ${v}`).join('\r\n')}\r\n\r\n`);
+      upstream.write(head);
+      socket.pipe(upstream).pipe(socket);
+    });
+    upstream.on('error', () => socket.destroy());
+    socket.on('error', () => upstream.destroy());
+  });
+
+  return {
+    server,
+    set: (route, port) => routes.set(route, { port }),
+    remove: (route) => routes.delete(route),
+    get: (route) => routes.get(route),
+    listen: (port, host) => new Promise((resolve) => server.listen(port, host, resolve)),
+    close: () => new Promise((resolve) => server.close(resolve)),
+  };
+}

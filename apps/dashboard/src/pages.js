@@ -1,8 +1,8 @@
 // Pages of the dashboard. Each renders in one of two modes:
 // - preview: Supabase is not configured; honest empty states, nothing is stored.
 // - live: signed in; real data read through api.js, protected by row level security.
-// Runtime state (deployments, running services) is written only by the future Cloud Engine,
-// so the dashboard never claims a service is running.
+// Runtime state (deployments, running services, logs) is written only by the FBNEX Cloud Engine
+// (services/engine), so the dashboard never claims a service is running when it is not.
 import { icon } from './icons.js';
 import { Badge, Button, Card, EmptyState, Field, PageHeader, PreviewBanner, Tabs, escapeHtml } from './components.js';
 import * as api from './api.js';
@@ -32,8 +32,11 @@ const SERVICE_STATUS = {
   running: ['Running', 'success'], failed: ['Failed', 'danger'], stopped: ['Stopped', 'neutral'],
 };
 const DEPLOY_STATUS = {
-  queued: ['Queued', 'warning'], building: ['Building', 'warning'], live: ['Live', 'success'], failed: ['Failed', 'danger'], cancelled: ['Cancelled', 'neutral'],
+  queued: ['Queued', 'warning'], building: ['Building', 'warning'], deploying: ['Deploying', 'warning'], live: ['Live', 'success'],
+  failed: ['Failed', 'danger'], cancelled: ['Cancelled', 'neutral'], superseded: ['Replaced', 'neutral'],
 };
+const IN_PROGRESS = ['queued', 'building', 'deploying'];
+const DEPLOYABLE = ['web', 'worker'];
 const statusBadge = (map, status) => { const [label, tone] = map[status] ?? [status, 'neutral']; return Badge(label, tone); };
 
 /** "3 min ago", "2 h ago", "4 Dec": short relative time for lists. */
@@ -49,7 +52,7 @@ const timeTag = (iso) => `<time datetime="${escapeHtml(iso)}" title="${escapeHtm
 
 const createProjectButton = (size = '') => Button({ label: 'Create New Project', variant: 'primary', iconName: 'plus', action: 'create-project', size });
 const docsLink = `<a class="link" href="#/docs">${icon('book', 'sm')}Documentation</a>`;
-const ENGINE_NOTE = 'Services are saved as configuration. They start running once the FBNEX Cloud Engine is available.';
+const ENGINE_NOTE = 'Web services and workers are built and run in containers by the FBNEX Cloud Engine: push to the repository, or press Deploy. Databases arrive later.';
 
 /* ------------------------------------------------------------ activity */
 
@@ -92,7 +95,7 @@ function stats({ projects, services, deployments, activeServices }) {
     ${item('Projects', projects)}
     ${item('Services', services, services ? 'configured' : '')}
     ${item('Deployments', deployments)}
-    ${item('Running now', activeServices, activeServices ? '' : 'needs the Cloud Engine')}
+    ${item('Running now', activeServices, activeServices ? '' : 'none yet')}
   </dl>`;
 }
 
@@ -100,12 +103,12 @@ function stats({ projects, services, deployments, activeServices }) {
  * The route to a first deploy, set as a wayfinding sign: done steps struck through,
  * the current step on the orange plate with its action, later steps marked as coming.
  */
-function route({ projects, firstProjectId, services }) {
+function route({ projects, firstProjectId, services, deployments = 0 }) {
   const steps = [
     { name: 'Create a project', hint: 'One per application', done: projects > 0, action: Button({ label: 'Create project', action: 'create-project', size: 'sm', extraClass: 'route__go' }) },
     { name: 'Add its services', hint: 'Web, worker, cron or database', done: services > 0, action: firstProjectId ? Button({ label: 'Open project', href: `#/projects/${firstProjectId}`, size: 'sm', extraClass: 'route__go' }) : '' },
-    { name: 'Connect GitHub', hint: 'Arrives in a later phase', soon: true },
-    { name: 'Deploy', hint: 'Needs the FBNEX Cloud Engine', soon: true },
+    { name: 'Connect GitHub', hint: 'Install the app, pick a repository', done: deployments > 0, action: Button({ label: 'Open Settings', href: '#/settings', size: 'sm', extraClass: 'route__go' }) },
+    { name: 'Deploy', hint: 'Push, or press Deploy on a service', done: deployments > 0, action: firstProjectId ? Button({ label: 'Open project', href: `#/projects/${firstProjectId}`, size: 'sm', extraClass: 'route__go' }) : '' },
   ];
   const current = steps.findIndex((s) => !s.done && !s.soon);
   return `<section class="route" aria-labelledby="route-title">
@@ -185,7 +188,7 @@ async function overview(ctx) {
     body: projects.length ? projectRows(projects.slice(0, 5)) : projectsEmpty(),
     bodyClass: '',
   });
-  return `${overviewHead(ctx.profile?.display_name)}${stats({ ...counts, services })}${route({ projects: projects.length, firstProjectId: projects[0]?.id ?? null, services })}
+  return `${overviewHead(ctx.profile?.display_name)}${stats({ ...counts, services })}${route({ projects: projects.length, firstProjectId: projects[0]?.id ?? null, services, deployments: counts.deployments })}
     <div class="grid-main"><div class="stack">${projectsCard}${activityCard(events)}</div><div class="stack">${planCard()}</div></div>`;
 }
 
@@ -215,7 +218,7 @@ async function projectDetail(ctx) {
           <td>${escapeHtml(kindLabel(s.kind))}</td>
           <td>${s.repository ? `<span class="mono">${escapeHtml(s.repository)}</span>` : '<span class="muted">None</span>'}</td>
           <td>${statusBadge(SERVICE_STATUS, s.status)}</td>
-          <td class="table__actions"><button class="btn btn--ghost btn--sm" type="button" data-action="delete-service" data-id="${escapeHtml(s.id)}" data-name="${escapeHtml(s.name)}">Remove</button></td>
+          <td class="table__actions"><div class="btn-row btn-row--end">${DEPLOYABLE.includes(s.kind) ? `<button class="btn btn--sm" type="button" data-action="deploy-service" data-id="${escapeHtml(s.id)}" data-name="${escapeHtml(s.name)}">Deploy</button>` : ''}<button class="btn btn--ghost btn--sm" type="button" data-action="delete-service" data-id="${escapeHtml(s.id)}" data-name="${escapeHtml(s.name)}">Remove</button></div></td>
         </tr>`).join('')}</tbody></table></div>`
     : EmptyState({ iconName: 'services', title: 'No services yet', text: 'Add the parts of this application: a web service, a worker, a cron job or a database.', actions: Button({ label: 'Add service', variant: 'primary', iconName: 'plus', action: 'add-service' }) });
   return `<p class="back"><a class="link" href="#/projects">${icon('arrowRight', 'sm')}All projects</a></p>
@@ -226,19 +229,27 @@ async function projectDetail(ctx) {
     </div>`;
 }
 
+function deploymentStatus(d) {
+  const link = d.status === 'live' && d.url ? `<br><a class="link mono" href="${escapeHtml(d.url)}" target="_blank" rel="noopener">${escapeHtml(d.url.replace(/^https?:\/\//, ''))}</a>` : '';
+  const error = d.status === 'failed' && d.error ? `<br><span class="muted">${escapeHtml(d.error)}</span>` : '';
+  return statusBadge(DEPLOY_STATUS, d.status) + link + error;
+}
+
 async function deployments(ctx) {
   const header = PageHeader({ title: 'Deployments', description: 'Every build and release of your services, newest first.' });
-  const empty = EmptyState({ iconName: 'deployments', title: 'No deployments yet', text: 'Deployments start from a GitHub push once a repository is connected and the FBNEX Cloud Engine is available. Both arrive in later phases.', actions: Button({ label: 'Connect GitHub', iconName: 'github', action: 'connect-github' }) });
+  const empty = EmptyState({ iconName: 'deployments', title: 'No deployments yet', text: 'A deployment starts when you push to a connected repository, or when you press Deploy on a web service or worker in a project.', actions: Button({ label: 'Go to Projects', iconName: 'projects', href: '#/projects' }) });
   if (!ctx.live) return header + Card({ body: empty, bodyClass: '' });
   const list = await api.listDeployments();
   if (!list.length) return header + Card({ body: empty, bodyClass: '' });
+  ctx.refreshWhile = list.some((d) => IN_PROGRESS.includes(d.status));
   return header + Card({ body: `<div class="table-wrap"><table class="table">
-      <thead><tr><th scope="col">Commit</th><th scope="col">Service</th><th scope="col">Status</th><th scope="col">Started</th></tr></thead>
+      <thead><tr><th scope="col">Commit</th><th scope="col">Service</th><th scope="col">Status</th><th scope="col">Started</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
       <tbody>${list.map((d) => `<tr>
         <td><strong>${escapeHtml(d.commit_message || 'Manual deployment')}</strong>${d.commit_sha ? `<br><span class="mono muted">${escapeHtml(d.commit_sha.slice(0, 7))}</span>` : ''}</td>
         <td>${escapeHtml(d.service?.name ?? '')}<br><span class="muted">${escapeHtml(d.service?.project?.name ?? '')}</span></td>
-        <td>${statusBadge(DEPLOY_STATUS, d.status)}</td>
-        <td>${timeTag(d.created_at)}</td></tr>`).join('')}</tbody></table></div>`, bodyClass: '' });
+        <td>${deploymentStatus(d)}</td>
+        <td>${timeTag(d.created_at)}</td>
+        <td class="table__actions"><div class="btn-row btn-row--end"><a class="btn btn--ghost btn--sm" href="#/logs/${escapeHtml(d.id)}">Logs</a>${d.status === 'superseded' && d.commit_sha ? `<button class="btn btn--sm" type="button" data-action="rollback" data-id="${escapeHtml(d.id)}" data-commit="${escapeHtml(d.commit_sha.slice(0, 7))}">Roll back</button>` : ''}</div></td></tr>`).join('')}</tbody></table></div>`, bodyClass: '' });
 }
 
 async function databases(ctx) {
@@ -259,9 +270,21 @@ async function domains() {
     + Card({ body: EmptyState({ iconName: 'domains', title: 'No domains yet', text: 'Custom domains arrive with the FBNEX Cloud Engine: point a CNAME record at a running service and it is listed here with its certificate status.' }), bodyClass: '' });
 }
 
-async function logs() {
-  return PageHeader({ title: 'Logs', description: 'Output of your builds and running services, searchable in one place.' })
-    + Card({ title: 'Live logs', headerRight: Badge('No sources', 'neutral'), body: `<div class="log-frame" role="status">No log lines yet. Logs stream here once a service is deployed by the FBNEX Cloud Engine.</div>` });
+async function logs(ctx) {
+  const header = PageHeader({ title: 'Logs', description: 'Build output and the output of your running services, per deployment.' });
+  const empty = (text) => header + Card({ title: 'Logs', headerRight: Badge('No sources', 'neutral'), body: `<div class="log-frame" role="status">${text}</div>` });
+  if (!ctx.live) return empty('No log lines yet. Logs appear here once a service is deployed by the FBNEX Cloud Engine.');
+  let deployment;
+  if (ctx.params?.id) deployment = await api.getDeployment(ctx.params.id);
+  else [deployment] = await api.listDeployments(1);
+  if (!deployment) return empty(ctx.params?.id ? 'This deployment does not exist or belongs to another account.' : 'No deployments yet, so no logs. Deploy a service from its project.');
+  const lines = await api.listDeploymentLogs(deployment.id);
+  ctx.refreshWhile = IN_PROGRESS.includes(deployment.status) || deployment.status === 'live';
+  const body = lines.length
+    ? `<pre class="log-view" tabindex="0" aria-label="Log lines">${lines.map((l) => `<span class="log-line log-line--${escapeHtml(l.stream)}"><time>${escapeHtml(new Date(l.created_at).toLocaleTimeString('en-GB'))}</time>${escapeHtml(l.line)}</span>`).join('\n')}</pre>`
+    : `<div class="log-frame" role="status">${deployment.status === 'queued' ? 'Waiting for the FBNEX Cloud Engine to pick up this deployment.' : 'No log lines yet.'}</div>`;
+  const title = `${deployment.service?.name ?? 'Service'} · ${deployment.commit_sha ? deployment.commit_sha.slice(0, 7) : 'latest commit'}`;
+  return header + Card({ title, description: deployment.commit_message || 'Manual deployment', headerRight: deploymentStatus(deployment), body, bodyClass: '' });
 }
 
 async function settings(ctx) {
@@ -366,6 +389,7 @@ export function serviceForm() {
 export function resolveRoute(path) {
   const [first, second] = path.split('/');
   if (first === 'projects' && second) return { title: 'Project', render: projectDetail, params: { id: second }, nav: 'projects' };
+  if (first === 'logs' && second) return { title: 'Logs', render: logs, params: { id: second }, nav: 'logs' };
   const pages = {
     overview: { title: 'Overview', render: overview },
     projects: { title: 'Projects', render: projectsPage },

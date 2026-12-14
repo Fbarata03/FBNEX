@@ -1,0 +1,176 @@
+// The engine's deployment flow with Docker, GitHub and Supabase replaced by in-memory fakes.
+// A real HTTP server stands in for the container, so the health check and proxy are exercised.
+import { test, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { createServer, get } from 'node:http';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { createEngine, containerFor } from '../src/engine.mjs';
+import { createProxy } from '../src/proxy.mjs';
+
+const TAR = process.platform === 'win32' ? join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe') : 'tar';
+const work = mkdtempSync(join(tmpdir(), 'fbnex-engine-test-'));
+after(() => rmSync(work, { recursive: true, force: true }));
+
+// A repository tarball as GitHub serves it: everything inside one top-level folder.
+function makeTarball(files) {
+  const dir = mkdtempSync(join(work, 'repo-'));
+  mkdirSync(join(dir, 'acme-shop-abc1234'));
+  for (const [name, text] of Object.entries(files)) writeFileSync(join(dir, 'acme-shop-abc1234', name), text);
+  const file = join(dir, 'repo.tar.gz');
+  execFileSync(TAR, ['-czf', file, '-C', dir, 'acme-shop-abc1234']);
+  return file;
+}
+const goodRepo = makeTarball({ 'package.json': JSON.stringify({ scripts: { start: 'node server.js' } }), 'server.js': '' });
+
+// The "container": a real HTTP server.
+const app = createServer((req, res) => res.end('hello from the container'));
+await new Promise((r) => app.listen(0, '127.0.0.1', r));
+const appPort = app.address().port;
+after(() => app.close());
+
+function fakeSupabase() {
+  const tables = {
+    services: [{ id: 'svc-1', name: 'web', kind: 'web', repository: 'acme/shop', project_id: '61df4bb3-aaaa', status: 'not_deployed' }],
+    deployments: [],
+    github_repositories: [],
+    deployment_logs: [],
+  };
+  const match = (row, query) => query.split('&').filter((p) => !p.startsWith('select=')).every((p) => {
+    const [col, cond] = p.split('=');
+    const [op, ...rest] = cond.split('.');
+    const value = rest.join('.');
+    if (op === 'eq') return String(row[col]) === value;
+    if (op === 'neq') return String(row[col]) !== value;
+    if (op === 'in') return value.slice(1, -1).split(',').includes(row[col]);
+    return true;
+  });
+  return {
+    tables,
+    select: async (t, q) => tables[t].filter((r) => match(r, q)).map((r) => ({ ...r })),
+    insert: async (t, rows) => { tables[t].push(...rows); },
+    update: async (t, q, patch) => { tables[t].filter((r) => match(r, q)).forEach((r) => Object.assign(r, patch)); },
+    rpc: async () => {
+      const next = tables.deployments.find((d) => d.status === 'queued');
+      if (!next) return [];
+      next.status = 'building';
+      return [{ ...next }];
+    },
+  };
+}
+
+function fakeDocker({ buildExit = 0, healthy = true } = {}) {
+  const containers = new Map();
+  const calls = [];
+  const docker = async (args) => {
+    calls.push(args);
+    const [cmd] = args;
+    if (cmd === 'run') { const name = args[args.indexOf('--name') + 1]; containers.set(name, true); return 'id'; }
+    if (cmd === 'port') return `127.0.0.1:${healthy ? appPort : 1}`;
+    if (cmd === 'inspect') return containers.get(args.at(-1)) ? 'true' : 'false';
+    if (cmd === 'rm') { containers.delete(args.at(-1)); return ''; }
+    return '';
+  };
+  const dockerStream = async (args, onLine) => { calls.push(args); onLine('#1 building'); return buildExit; };
+  return { docker, dockerStream, followLogs: () => ({ stop() {} }), containers, calls };
+}
+
+const github = {
+  installationToken: async () => null,
+  resolveCommit: async () => 'abc1234def5678abc1234def5678abc1234def56',
+  downloadTarball: async (_repo, _sha, _token, file) => { writeFileSync(file, (await import('node:fs')).readFileSync(goodRepo)); },
+};
+
+const config = { memory: '256m', cpus: '0.5', healthTimeoutMs: 1500, healthIntervalMs: 100, workerSettleMs: 10, runtimeLogLimit: 100, urlTemplate: 'http://{route}.localhost:8088' };
+
+function setup(dockerOptions) {
+  const sb = fakeSupabase();
+  const d = fakeDocker(dockerOptions);
+  const proxy = createProxy();
+  const engine = createEngine({ sb, ...d, github, proxy, config });
+  return { sb, d, proxy, engine };
+}
+
+const queue = (sb, id, extra = {}) => sb.tables.deployments.push({ id, service_id: 'svc-1', status: 'queued', commit_sha: null, ...extra });
+
+test('a deployment is built, health-checked, routed and goes live', async () => {
+  const { sb, d, proxy, engine } = setup();
+  queue(sb, 'dep-1111-aaaa');
+  assert.equal(await engine.tick(), true);
+  const dep = sb.tables.deployments[0];
+  assert.equal(dep.status, 'live', dep.error);
+  assert.equal(dep.commit_sha, 'abc1234def5678abc1234def5678abc1234def56');
+  assert.equal(dep.url, 'http://web-61df4bb3.localhost:8088');
+  assert.equal(sb.tables.services[0].status, 'running');
+  assert.equal(proxy.get('web-61df4bb3').port, appPort);
+  const build = d.calls.find((c) => c[0] === 'build');
+  assert.ok(build.includes('fbnex/web-61df4bb3:abc1234def56'));
+  const run = d.calls.find((c) => c[0] === 'run');
+  assert.ok(run.includes('PORT=8080') && run.includes('256m'));
+  assert.ok(sb.tables.deployment_logs.some((l) => l.stream === 'build' && l.line === '#1 building'));
+  assert.ok(sb.tables.deployment_logs.some((l) => l.line.startsWith('Live at')));
+  assert.equal(await engine.tick(), false);
+});
+
+test('a new deployment replaces the previous one only after it is healthy', async () => {
+  const { sb, d, engine } = setup();
+  queue(sb, 'dep-1111-aaaa');
+  await engine.tick();
+  queue(sb, 'dep-2222-bbbb');
+  await engine.tick();
+  const [first, second] = sb.tables.deployments;
+  assert.equal(second.status, 'live');
+  assert.equal(first.status, 'superseded');
+  const service = sb.tables.services[0];
+  assert.equal(d.containers.has(containerFor(service, 'dep-1111-aaaa')), false);
+  assert.equal(d.containers.has(containerFor(service, 'dep-2222-bbbb')), true);
+});
+
+test('a failed build leaves the previous deployment serving', async () => {
+  const { sb, d, proxy, engine } = setup();
+  queue(sb, 'dep-1111-aaaa');
+  await engine.tick();
+  d.calls.length = 0;
+  const failing = setup({ buildExit: 1 });
+  // Same state, failing docker: reuse the first engine's tables and proxy.
+  const engine2 = createEngine({ sb, ...failing.d, github, proxy, config });
+  queue(sb, 'dep-3333-cccc');
+  await engine2.tick();
+  const [live, failed] = sb.tables.deployments;
+  assert.equal(failed.status, 'failed');
+  assert.match(failed.error, /build failed/);
+  assert.equal(live.status, 'live');
+  assert.equal(sb.tables.services[0].status, 'running');
+  assert.equal(proxy.get('web-61df4bb3').port, appPort);
+  assert.ok(sb.tables.deployment_logs.some((l) => l.line === 'The previous deployment keeps serving traffic.'));
+});
+
+test('a container that never answers fails its health check and is removed', async () => {
+  const { sb, d, engine } = setup({ healthy: false });
+  queue(sb, 'dep-4444-dddd');
+  await engine.tick();
+  const [dep] = sb.tables.deployments;
+  assert.equal(dep.status, 'failed');
+  assert.match(dep.error, /did not answer on port 8080/);
+  assert.equal(d.containers.size, 0);
+  assert.equal(sb.tables.services[0].status, 'failed');
+});
+
+test('the proxy forwards requests to the live container', async () => {
+  const proxy = createProxy();
+  proxy.set('web-61df4bb3', appPort);
+  await proxy.listen(0, '127.0.0.1');
+  const port = proxy.server.address().port;
+  const fetchHost = (host) => new Promise((resolve, reject) => {
+    get({ host: '127.0.0.1', port, path: '/', headers: { host } }, (res) => {
+      let body = '';
+      res.on('data', (c) => { body += c; });
+      res.on('end', () => resolve({ status: res.statusCode, body }));
+    }).on('error', reject);
+  });
+  assert.deepEqual(await fetchHost(`web-61df4bb3.localhost:${port}`), { status: 200, body: 'hello from the container' });
+  assert.equal((await fetchHost(`other.localhost:${port}`)).status, 404);
+  await proxy.close();
+});

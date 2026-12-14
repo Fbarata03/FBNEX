@@ -1,5 +1,3 @@
 # services/builder
 
-Reserved for the FBNEX Cloud Engine build service: clone a repository, detect the language or use its Dockerfile, build an image.
-
-**Status:** not started. Needs real compute; nothing here runs on a free static host.
+The build step of the FBNEX Cloud Engine (clone, detect the stack or use the Dockerfile, build an image) is implemented in [services/engine](../engine/README.md) (`src/detect.mjs`, `src/engine.mjs`), one process for now (TD-16).

@@ -4,7 +4,7 @@
 
 Cloud hosting and deployment SaaS: connect a GitHub repository and every push becomes a deploy, with databases, private networking, logs, environment variables, health checks, rollbacks and custom domains.
 
-> **Status: online and connected to Supabase.** Website: https://fbarata03.github.io/FBNEX/ · Dashboard: https://fbarata03.github.io/FBNEX/apps/dashboard/. Accounts use Supabase Auth; projects, services and early access requests are stored in Postgres protected by row level security (20 security tests, and checked on the live project: visitors are refused on all 10 tables). GitHub App `fbnex` is live: users connect GitHub in Settings and pick repositories; each push to a selected repository's default branch queues a deployment (verified live). No customer code runs yet: that needs the FBNEX Cloud Engine. See [docs/ROADMAP.md](docs/ROADMAP.md).
+> **Status: online and connected to Supabase.** Website: https://fbarata03.github.io/FBNEX/ · Dashboard: https://fbarata03.github.io/FBNEX/apps/dashboard/. Accounts use Supabase Auth; projects, services and early access requests are stored in Postgres protected by row level security (24 security tests, and checked on the live project: visitors are refused on all 10 tables). GitHub App `fbnex` is live: users connect GitHub in Settings and pick repositories; each push to a selected repository's default branch queues a deployment (verified live). The FBNEX Cloud Engine (`services/engine`) builds services into containers and runs them with health checks, zero-downtime switches and rollbacks; it runs wherever Docker runs and is started with `npm run engine`. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## What is here
 
@@ -23,12 +23,13 @@ Cloud hosting and deployment SaaS: connect a GitHub repository and every push be
 | `apps/dashboard/` | Dashboard: sign in, projects, services, deployments, databases, domains, logs, settings (English). Design: wayfinding-sign look, charcoal with turquoise for actions and "you are here" and orange for highlights, Atkinson Hyperlegible self-hosted (no Google Fonts) | Connected to Supabase when `config.js` has the keys; preview mode otherwise ([README](apps/dashboard/README.md)) |
 | `PRODUCT.md` | Product truth for design work: users, stage, constraints, brand commitments | Current |
 | `apps/api/` | Future API, only if Supabase is not enough | Not started |
-| `services/builder/`, `services/orchestrator/` | Future FBNEX Cloud Engine | Not started |
+| `services/engine/` | FBNEX Cloud Engine: claims queued deployments, builds images (Dockerfile or detected Node, Python, Go, static), runs containers, health checks, traffic switch, rollback, logs ([README](services/engine/README.md)) | Implemented and tested; runs on a machine with Docker |
+| `services/builder/`, `services/orchestrator/` | Pointers to `services/engine` (TD-16) | Current |
 | `packages/ui/`, `packages/shared/` | Future shared tokens, components and types | Not started |
 | `infra/supabase/` | Database schema, RLS policies, triggers and their tests | Ready to apply ([README](infra/README.md)) |
 | `infra/supabase/functions/` | GitHub App installation, repository selection and signed webhook Edge Functions | Live on the Supabase project, GitHub App `fbnex` configured |
 | `infra/scripts/create-github-app.mjs` | Creates the GitHub App in one click from a manifest and stores its keys as Supabase secrets (never in the repository) | Used on 14 Dec 2026; needs `npx supabase login` first |
-| `package.json` | Dev tooling only: `npm run test:db` (PGlite, free) | Current |
+| `package.json` | Dev tooling and scripts: tests, and `npm run engine` | Current |
 | `docs/` | Architecture, roadmap, decisions, asset audit | Current |
 
 ## Run locally
@@ -49,8 +50,9 @@ Connect Supabase (free plan): follow [infra/README.md](infra/README.md), then cr
 ```bash
 npm install
 npm run test:db    # row level security tests for the Supabase schema (PGlite)
+npm run test:engine  # Cloud Engine: build detection, deploy flow, proxy (no Docker needed)
 npm run test:e2e   # browser tests: dashboard and early access form (headless Chrome, fake Supabase)
-npm test           # both
+npm test           # all of them
 ```
 
 The GitHub App key handling has its own Deno test (`infra/supabase/functions/_shared/github.test.ts`), run in CI.
@@ -71,7 +73,7 @@ The browser tests live in `tests/e2e/` and need Chrome (`CHROME_PATH` overrides 
 | Dashboard: projects, services, deployments, account | Cloudflare Pages |
 | Backend and database: auth, data, API | Supabase Free |
 | Customer databases (later, the Databases product) | Neon, considered for the Cloud Engine (TD-13) |
-| FBNEX Cloud Engine: builds, containers, servers | Paid compute, later |
+| FBNEX Cloud Engine: builds, containers, servers | Any machine with Docker now (`npm run engine`); paid compute later |
 
 Details: [docs/PROJECT_ARCHITECTURE.md](docs/PROJECT_ARCHITECTURE.md) and [docs/TECHNICAL_DECISIONS.md](docs/TECHNICAL_DECISIONS.md).
 
@@ -82,7 +84,7 @@ Details: [docs/PROJECT_ARCHITECTURE.md](docs/PROJECT_ARCHITECTURE.md) and [docs/
 - No canonical URL until the domain is chosen.
 - The dashboard needs a Supabase project: add its URL and anon key to `apps/dashboard/config.js` (see [infra/README.md](infra/README.md)).
 - Dashboard forms trim pasted spaces before checking a field, so `Fbarata03/FBNEX` copied with a space is accepted.
-- Services are stored as configuration only; deployments, logs, domains and running services need the FBNEX Cloud Engine.
+- Services run only while the Cloud Engine is running, on the machine it runs on: addresses are `http://<service>-<project>.localhost:8088` until a domain or tunnel is put in front of it. No environment variables, custom domains or managed databases yet.
 - Supabase project: `lcvhxiluuyaqangvpddj` (Free plan). Auth Site URL is the published dashboard, with redirect URLs for it and for `localhost:8080` (see [infra/README.md](infra/README.md)). Free projects pause after a week without activity.
 - New accounts must confirm their email before signing in. The sign-in page says so and offers "Resend confirmation email"; the free Supabase mail service sends only a few emails per hour.
 

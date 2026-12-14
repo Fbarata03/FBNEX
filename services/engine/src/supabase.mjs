@@ -1,0 +1,27 @@
+// Minimal Supabase REST client for the engine, using the service role (secret) key.
+// The key never leaves this process: it is read from the environment and sent only to Supabase.
+
+export function createSupabase(url, key) {
+  if (!url || !key) throw new Error('SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set (see services/engine/.env.example).');
+  // New secret keys (sb_secret_...) are not JWTs and go in the apikey header only.
+  const headers = { apikey: key, 'Content-Type': 'application/json' };
+  if (!key.startsWith('sb_secret_')) headers.Authorization = `Bearer ${key}`;
+
+  async function request(path, { method = 'GET', body, prefer } = {}) {
+    const response = await fetch(`${url}/rest/v1/${path}`, {
+      method,
+      headers: prefer ? { ...headers, Prefer: prefer } : headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const text = await response.text();
+    if (!response.ok) throw new Error(`Supabase ${method} ${path.split('?')[0]}: ${response.status} ${text.slice(0, 300)}`);
+    return text ? JSON.parse(text) : null;
+  }
+
+  return {
+    select: (table, query) => request(`${table}?${query}`),
+    insert: (table, rows) => request(table, { method: 'POST', body: rows, prefer: 'return=minimal' }),
+    update: (table, query, patch) => request(`${table}?${query}`, { method: 'PATCH', body: patch, prefer: 'return=minimal' }),
+    rpc: (fn, args = {}) => request(`rpc/${fn}`, { method: 'POST', body: args }),
+  };
+}

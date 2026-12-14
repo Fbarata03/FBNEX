@@ -92,3 +92,11 @@ Each decision: context, decision, consequences. New decisions are appended with 
 - **Context:** repository access needs installation-level permissions and push events, while personal tokens and OAuth passwords should not be stored for every FBNEX account.
 - **Decision:** use a GitHub App. Installation state and selected repositories are stored in Postgres; the App private key and webhook secret live only in Supabase Edge Function secrets. Installation tokens are minted briefly for API calls and are never persisted.
 - **Consequences:** users install the App, select repositories and link each repository to an FBNEX project. Signed push webhooks create queued deployments only for selected repositories on their default branch. GitHub App setup and credentials remain external configuration.
+
+## TD-16: The Cloud Engine is one process next to Docker, fed by the deployments table
+
+- **Context:** builds and containers need real compute, which is not free (TD-02). The engine must run on whatever machine is available now (the owner's PC with Docker Desktop) and move to a paid server later without a rewrite.
+- **Decision:** `services/engine` is one Node.js process with no dependencies. It talks to Supabase with the service role key over REST, claims work through `claim_next_deployment()` (row locks, so a second engine never takes the same deployment), drives Docker through its CLI, and routes traffic through its own small proxy by host name. Users ask for deployments only through `request_deploy()` and `request_rollback()`; they still cannot write deployments (TD-11). Build and runtime output go to `deployment_logs`, readable only by the owner.
+- **Zero downtime:** the new container starts next to the old one and gets traffic only after its health check passes; a failure leaves the previous deployment serving.
+- **Consequences:** moving to a VPS is copying the `.env` and running `npm run engine` there with Docker. Public addresses, HTTPS and custom domains need a domain or a tunnel in front of the proxy. The builder and orchestrator folders point to this package until they need to be separate processes.
+

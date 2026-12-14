@@ -202,3 +202,54 @@ test('a selected GitHub repository cannot have no project', async () => {
     /github_repositories_selected_project_check/
   );
 });
+
+/* ---------------------------------------------------------------- Cloud Engine */
+
+test('a user asks for a deployment of their service, never of another user', async () => {
+  const [project] = await asUser(db, USER_A, () => rows(db, "insert into public.projects (name) values ('engine') returning id"));
+  const [service] = await asUser(db, USER_A, () => rows(db, `insert into public.services (project_id, name, kind, repository) values ('${project.id}', 'api', 'web', 'acme/api') returning id`));
+  const [{ request_deploy: id }] = await asUser(db, USER_A, () => rows(db, `select public.request_deploy('${service.id}')`));
+  const [deployment] = await rows(db, `select status, created_by from public.deployments where id = '${id}'`);
+  assert.deepEqual(deployment, { status: 'queued', created_by: USER_A });
+  await assert.rejects(asUser(db, USER_B, () => db.query(`select public.request_deploy('${service.id}')`)), /Service not found/);
+  await assert.rejects(as(db, 'anon', null, () => db.query(`select public.request_deploy('${service.id}')`)), /permission denied/);
+  const [db1] = await asUser(db, USER_A, () => rows(db, `insert into public.services (project_id, name, kind) values ('${project.id}', 'db', 'postgres') returning id`));
+  await assert.rejects(asUser(db, USER_A, () => db.query(`select public.request_deploy('${db1.id}')`)), /Only web services and workers/);
+});
+
+test('only the service role claims deployments, newest first, cancelling older queued ones', async () => {
+  await assert.rejects(asUser(db, USER_A, () => db.query('select * from public.claim_next_deployment()')), /permission denied/);
+  const [service] = await rows(db, "select id from public.services where name = 'api'");
+  await rows(db, `insert into public.deployments (service_id, commit_sha) values ('${service.id}', 'aaaaaaa')`);
+  const claimed = await as(db, 'service_role', null, () => rows(db, 'select id, status, commit_sha from public.claim_next_deployment()'));
+  assert.equal(claimed.length, 1);
+  assert.equal(claimed[0].status, 'building');
+  assert.equal(claimed[0].commit_sha, 'aaaaaaa');
+  const states = await rows(db, `select status, count(*)::int n from public.deployments where service_id = '${service.id}' group by status order by status`);
+  assert.deepEqual(states, [{ status: 'building', n: 1 }, { status: 'cancelled', n: 1 }]);
+  const none = await as(db, 'service_role', null, () => rows(db, 'select * from public.claim_next_deployment()'));
+  assert.equal(none.length, 0);
+});
+
+test('deployment logs are written by the engine and read only by the owner', async () => {
+  const [d] = await rows(db, "select id from public.deployments where status = 'building'");
+  await as(db, 'service_role', null, () => db.query(`insert into public.deployment_logs (deployment_id, stream, line) values ('${d.id}', 'build', 'Step 1/4')`));
+  await assert.rejects(asUser(db, USER_A, () => db.query(`insert into public.deployment_logs (deployment_id, stream, line) values ('${d.id}', 'build', 'fake')`)), /permission denied/);
+  assert.deepEqual(await asUser(db, USER_A, () => rows(db, 'select line from public.deployment_logs')), [{ line: 'Step 1/4' }]);
+  assert.deepEqual(await asUser(db, USER_B, () => rows(db, 'select line from public.deployment_logs')), []);
+  await assert.rejects(as(db, 'anon', null, () => db.query('select * from public.deployment_logs')), /permission denied/);
+});
+
+test('a rollback redeploys the commit of a deployment that went live', async () => {
+  const [d] = await rows(db, "select id from public.deployments where status = 'building'");
+  await assert.rejects(asUser(db, USER_A, () => db.query(`select public.request_rollback('${d.id}')`)), /went live/);
+  await rows(db, `update public.deployments set status = 'superseded' where id = '${d.id}'`);
+  await assert.rejects(asUser(db, USER_B, () => db.query(`select public.request_rollback('${d.id}')`)), /Deployment not found/);
+  const [{ request_rollback: id }] = await asUser(db, USER_A, () => rows(db, `select public.request_rollback('${d.id}')`));
+  const [rollback] = await rows(db, `select status, commit_sha, rollback_of, commit_message from public.deployments where id = '${id}'`);
+  assert.equal(rollback.status, 'queued');
+  assert.equal(rollback.commit_sha, 'aaaaaaa');
+  assert.equal(rollback.rollback_of, d.id);
+  assert.match(rollback.commit_message, /^Rollback to aaaaaaa/);
+  await assert.rejects(asUser(db, USER_A, () => db.query(`update public.deployments set status = 'live' where id = '${id}'`)), /permission denied/);
+});

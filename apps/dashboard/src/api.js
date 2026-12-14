@@ -211,9 +211,47 @@ export async function listDatabases() {
 export async function listDeployments(limit = 50) {
   const sb = await client();
   const { data, error } = await sb.from('deployments')
-    .select('id, status, commit_sha, commit_message, created_at, service:services(name, project:projects(id, name))')
+    .select('id, status, commit_sha, commit_message, url, error, created_at, finished_at, service:services(id, name, project:projects(id, name))')
     .order('created_at', { ascending: false })
     .limit(limit);
+  fail(error);
+  return data;
+}
+
+export async function getDeployment(id) {
+  const sb = await client();
+  const { data, error } = await sb.from('deployments')
+    .select('id, status, commit_sha, commit_message, url, error, created_at, finished_at, service:services(id, name, project:projects(id, name))')
+    .eq('id', id)
+    .maybeSingle();
+  fail(error);
+  return data;
+}
+
+/** Log lines of one deployment, oldest first (the newest `limit` lines). */
+export async function listDeploymentLogs(deploymentId, limit = 1000) {
+  const sb = await client();
+  const { data, error } = await sb.from('deployment_logs')
+    .select('id, stream, line, created_at')
+    .eq('deployment_id', deploymentId)
+    .order('id', { ascending: false })
+    .limit(limit);
+  fail(error);
+  return data.reverse();
+}
+
+/** Queues a deployment of the service from the latest commit of its repository. */
+export async function requestDeploy(serviceId) {
+  const sb = await client();
+  const { data, error } = await sb.rpc('request_deploy', { p_service: serviceId });
+  fail(error);
+  return data;
+}
+
+/** Queues a new deployment of the commit an earlier deployment ran. */
+export async function requestRollback(deploymentId) {
+  const sb = await client();
+  const { data, error } = await sb.rpc('request_rollback', { p_deployment: deploymentId });
   fail(error);
   return data;
 }

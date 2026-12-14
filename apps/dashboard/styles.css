@@ -467,3 +467,14 @@ img, svg { display: block; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ------------------------------------------------------------ deployment logs */
+.btn-row--end { justify-content: flex-end; flex-wrap: nowrap; }
+.log-view {
+  margin: 0; max-height: 65vh; overflow: auto; padding: 14px 16px;
+  background: var(--shell); border-top: 1px solid var(--line);
+  font: 12.5px/1.65 var(--mono); color: var(--text-2); white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.log-line time { color: var(--dim); margin-right: 12px; }
+.log-line--system { color: var(--signal); }
+.log-line--runtime { color: var(--text); }

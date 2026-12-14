@@ -110,12 +110,23 @@ try {
   await click('#form-dialog-submit');
   await waitFor(`document.querySelectorAll('#content tbody tr').length === 2`, 'two services');
   check('second service added', true);
+  check('only the web service offers Deploy', (await ev(`document.querySelectorAll('[data-action="deploy-service"]').length`)) === 1);
   await shot('live-project-detail');
+  // 6b. Deploy queues a deployment for the Cloud Engine and its logs page waits for it.
+  const projectHash = await ev('location.hash');
+  await click('[data-action="deploy-service"]');
+  await waitFor(`location.hash === '#/deployments' && document.querySelector('#content tbody tr .badge')`, 'deployments after deploy');
+  check('deploy queues a deployment', (await text('#content tbody tr .badge')) === 'Queued' && (await text('#content tbody tr strong')) === 'Manual deployment');
+  await click('#content tbody tr a[href^="#/logs/"]');
+  await waitFor(`document.querySelector('#content .log-frame')`, 'deployment logs');
+  check('logs of a queued deployment wait for the engine', (await text('#content .log-frame')) === 'Waiting for the FBNEX Cloud Engine to pick up this deployment.');
+  await ev(`location.hash = ${JSON.stringify(projectHash)}`);
+  await waitFor(`document.querySelectorAll('#content tbody tr').length === 2`, 'back to project');
   // 7. Overview shows real data.
   await ev(`location.hash = '#/overview'`);
   await waitFor(`document.querySelector('#welcome-title')`, 'overview');
   check('welcome uses the display name', (await text('#welcome-title')) === 'Welcome back, Felipe');
-  check('projects count is 1 and the route moved past step 1', (await text('.stats dd')) === '1' && (await ev("document.querySelector('.route__step--current .route__name')?.textContent ?? null")) === null && (await ev("document.querySelectorAll('.route__step--done').length")) === 2);
+  check('projects count is 1 and, after a deploy, every route step is done', (await text('.stats dd')) === '1' && (await ev("document.querySelector('.route__step--current')")) === null && (await ev("document.querySelectorAll('.route__step--done').length")) === 4);
   check('activity lists the real events', (await ev(`document.querySelectorAll('#activity-panel .feed__item').length`)) === 4);
   await shot('live-overview');
   // 8. Databases page lists the postgres service.
