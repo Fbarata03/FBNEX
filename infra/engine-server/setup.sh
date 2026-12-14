@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+# Installs the FBNEX Cloud Engine on a fresh Ubuntu 22.04/24.04 server (x86 or ARM, such as an
+# Oracle Cloud Always Free VM.Standard.A1.Flex). Run as a user with sudo:
+#
+#   curl -fsSL https://raw.githubusercontent.com/Fbarata03/FBNEX/main/infra/engine-server/setup.sh | sudo bash
+#
+# Then put the secret key in /etc/fbnex/engine.env (see services/engine/.env.example) and run
+#   sudo systemctl restart fbnex-engine
+# Safe to run again: it updates the code and keeps the secrets.
+set -euo pipefail
+
+REPO=https://github.com/Fbarata03/FBNEX.git
+APP_DIR=/opt/fbnex
+ENV_FILE=/etc/fbnex/engine.env
+
+[ "$(id -u)" -eq 0 ] || { echo "Run with sudo." >&2; exit 1; }
+export DEBIAN_FRONTEND=noninteractive
+
+echo "==> Packages"
+apt-get update -q
+apt-get install -y -q ca-certificates curl git gnupg debian-keyring debian-archive-keyring apt-transport-https iptables-persistent
+
+echo "==> Docker"
+command -v docker >/dev/null || curl -fsSL https://get.docker.com | sh
+systemctl enable --now docker
+
+echo "==> Node.js 22"
+if ! command -v node >/dev/null || [ "$(node -p 'process.versions.node.split(".")[0]')" -lt 22 ]; then
+  curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
+  apt-get install -y -q nodejs
+fi
+
+echo "==> Caddy (HTTPS)"
+if ! command -v caddy >/dev/null; then
+  curl -1sLf https://dl.cloudsmith.io/public/caddy/stable/gpg.key | gpg --dearmor --yes -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
+  curl -1sLf https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt > /etc/apt/sources.list.d/caddy-stable.list
+  apt-get update -q && apt-get install -y -q caddy
+fi
+
+echo "==> Engine user and code"
+id fbnex >/dev/null 2>&1 || useradd --system --create-home --shell /usr/sbin/nologin fbnex
+usermod -aG docker fbnex
+if [ -d "$APP_DIR/.git" ]; then git -C "$APP_DIR" pull --ff-only -q; else git clone -q --depth 1 "$REPO" "$APP_DIR"; fi
+chown -R fbnex:fbnex "$APP_DIR"
+
+echo "==> Configuration"
+mkdir -p /etc/fbnex
+PUBLIC_IP=$(curl -fsS https://api.ipify.org || curl -fsS https://ifconfig.me)
+if [ ! -f "$ENV_FILE" ]; then
+  cat > "$ENV_FILE" <<EOF
+SUPABASE_URL=https://lcvhxiluuyaqangvpddj.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=
+ENGINE_PROXY_HOST=127.0.0.1
+ENGINE_PROXY_PORT=8088
+ENGINE_URL_TEMPLATE=https://{route}.${PUBLIC_IP//./-}.sslip.io
+ENGINE_MEMORY=1g
+ENGINE_CPUS=1
+EOF
+fi
+chown root:fbnex "$ENV_FILE"
+chmod 640 "$ENV_FILE"
+
+install -m 644 "$APP_DIR/infra/engine-server/fbnex-engine.service" /etc/systemd/system/fbnex-engine.service
+install -m 644 "$APP_DIR/infra/engine-server/Caddyfile" /etc/caddy/Caddyfile
+
+echo "==> Firewall: open HTTP and HTTPS"
+# Oracle's Ubuntu images reject everything but SSH in iptables; open 80 and 443 before that rule.
+for port in 80 443; do
+  iptables -C INPUT -p tcp --dport "$port" -m state --state NEW -j ACCEPT 2>/dev/null \
+    || iptables -I INPUT 1 -p tcp --dport "$port" -m state --state NEW -j ACCEPT
+done
+netfilter-persistent save >/dev/null 2>&1 || true
+
+echo "==> Services"
+systemctl daemon-reload
+systemctl enable --now caddy
+systemctl reload caddy
+systemctl enable fbnex-engine
+if grep -q '^SUPABASE_SERVICE_ROLE_KEY=.\+' "$ENV_FILE"; then
+  systemctl restart fbnex-engine
+  echo "Engine started. Follow it with: journalctl -u fbnex-engine -f"
+else
+  echo "Add SUPABASE_SERVICE_ROLE_KEY to $ENV_FILE, then: sudo systemctl restart fbnex-engine"
+fi
+echo "Services will be published at https://<service>-<project>.${PUBLIC_IP//./-}.sslip.io"

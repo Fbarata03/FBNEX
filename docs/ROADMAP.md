@@ -67,10 +67,11 @@ Phases are done in order. A phase is finished only when its checks pass and the 
 - [x] Orchestrator: run containers with limits, health checks, traffic switch through the engine proxy, automatic rollback on failure, image pruning, restart recovery
 - [x] Logs: build and runtime output per deployment on the dashboard Logs page; Deploy and Roll back buttons in the dashboard
 - [x] 15 engine tests (detection, deploy flow with fakes, proxy) in CI
-- [ ] Apply the migration to the live project and run the engine with Docker (needs approval)
-- [ ] Public addresses: a domain or Cloudflare Tunnel in front of the proxy, then custom domains with HTTPS
+- [x] Apply the migration to the live project (14 Dec 2026)
+- [x] Cloud server setup: `infra/engine-server` (Docker, Node.js, Caddy with on-demand HTTPS on sslip.io, systemd, firewall)
+- [ ] Create the Oracle Cloud Always Free VM and start the engine there
+- [ ] An own domain for service addresses, then custom domains with HTTPS
 - [ ] Environment variables per service
-- [ ] Choose paid compute (VPS or a container platform) for an always-on engine
 
 ## Later
 

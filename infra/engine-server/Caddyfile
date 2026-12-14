@@ -1,0 +1,19 @@
+# HTTPS in front of the FBNEX Cloud Engine proxy; installed by infra/engine-server/setup.sh.
+# Certificates are issued on the first visit to a service address, and only for addresses the
+# engine confirms are live (the ask endpoint), so nobody can make it request arbitrary ones.
+{
+	on_demand_tls {
+		ask http://127.0.0.1:8088/__fbnex/tls-allowed
+	}
+}
+
+https:// {
+	tls {
+		on_demand
+	}
+	reverse_proxy 127.0.0.1:8088
+}
+
+http:// {
+	redir https://{host}{uri} permanent
+}

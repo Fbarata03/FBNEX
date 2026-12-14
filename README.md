@@ -4,7 +4,7 @@
 
 Cloud hosting and deployment SaaS: connect a GitHub repository and every push becomes a deploy, with databases, private networking, logs, environment variables, health checks, rollbacks and custom domains.
 
-> **Status: online and connected to Supabase.** Website: https://fbarata03.github.io/FBNEX/ · Dashboard: https://fbarata03.github.io/FBNEX/apps/dashboard/. Accounts use Supabase Auth; projects, services and early access requests are stored in Postgres protected by row level security (24 security tests, and checked on the live project: visitors are refused on all 10 tables). GitHub App `fbnex` is live: users connect GitHub in Settings and pick repositories; each push to a selected repository's default branch queues a deployment (verified live). The FBNEX Cloud Engine (`services/engine`) builds services into containers and runs them with health checks, zero-downtime switches and rollbacks; it runs wherever Docker runs and is started with `npm run engine`. See [docs/ROADMAP.md](docs/ROADMAP.md).
+> **Status: online and connected to Supabase.** Website: https://fbarata03.github.io/FBNEX/ · Dashboard: https://fbarata03.github.io/FBNEX/apps/dashboard/. Accounts use Supabase Auth; projects, services and early access requests are stored in Postgres protected by row level security (24 security tests, and checked on the live project: visitors are refused on all 10 tables). GitHub App `fbnex` is live: users connect GitHub in Settings and pick repositories; each push to a selected repository's default branch queues a deployment (verified live). The FBNEX Cloud Engine (`services/engine`) builds services into containers and runs them with health checks, zero-downtime switches and rollbacks; it runs on a cloud server set up by `infra/engine-server/setup.sh` (Oracle Cloud Always Free). See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## What is here
 
@@ -25,6 +25,7 @@ Cloud hosting and deployment SaaS: connect a GitHub repository and every push be
 | `apps/api/` | Future API, only if Supabase is not enough | Not started |
 | `services/engine/` | FBNEX Cloud Engine: claims queued deployments, builds images (Dockerfile or detected Node, Python, Go, static), runs containers, health checks, traffic switch, rollback, logs ([README](services/engine/README.md)) | Implemented and tested; runs on a machine with Docker |
 | `services/builder/`, `services/orchestrator/` | Pointers to `services/engine` (TD-16) | Current |
+| `infra/engine-server/` | Cloud server setup for the engine: install script (Docker, Node.js, Caddy, firewall), systemd service, HTTPS on demand | Ready for an Oracle Cloud Always Free VM |
 | `packages/ui/`, `packages/shared/` | Future shared tokens, components and types | Not started |
 | `infra/supabase/` | Database schema, RLS policies, triggers and their tests | Ready to apply ([README](infra/README.md)) |
 | `infra/supabase/functions/` | GitHub App installation, repository selection and signed webhook Edge Functions | Live on the Supabase project, GitHub App `fbnex` configured |
@@ -73,7 +74,7 @@ The browser tests live in `tests/e2e/` and need Chrome (`CHROME_PATH` overrides 
 | Dashboard: projects, services, deployments, account | Cloudflare Pages |
 | Backend and database: auth, data, API | Supabase Free |
 | Customer databases (later, the Databases product) | Neon, considered for the Cloud Engine (TD-13) |
-| FBNEX Cloud Engine: builds, containers, servers | Any machine with Docker now (`npm run engine`); paid compute later |
+| FBNEX Cloud Engine: builds, containers, servers | Oracle Cloud Always Free ARM VM (`infra/engine-server`) |
 
 Details: [docs/PROJECT_ARCHITECTURE.md](docs/PROJECT_ARCHITECTURE.md) and [docs/TECHNICAL_DECISIONS.md](docs/TECHNICAL_DECISIONS.md).
 
@@ -84,7 +85,7 @@ Details: [docs/PROJECT_ARCHITECTURE.md](docs/PROJECT_ARCHITECTURE.md) and [docs/
 - No canonical URL until the domain is chosen.
 - The dashboard needs a Supabase project: add its URL and anon key to `apps/dashboard/config.js` (see [infra/README.md](infra/README.md)).
 - Dashboard forms trim pasted spaces before checking a field, so `Fbarata03/FBNEX` copied with a space is accepted.
-- Services run only while the Cloud Engine is running, on the machine it runs on: addresses are `http://<service>-<project>.localhost:8088` until a domain or tunnel is put in front of it. No environment variables, custom domains or managed databases yet.
+- Services run on the engine's cloud server at `https://<service>-<project>.<ip>.sslip.io` until FBNEX has its own domain. No environment variables, custom domains or managed databases yet.
 - Supabase project: `lcvhxiluuyaqangvpddj` (Free plan). Auth Site URL is the published dashboard, with redirect URLs for it and for `localhost:8080` (see [infra/README.md](infra/README.md)). Free projects pause after a week without activity.
 - New accounts must confirm their email before signing in. The sign-in page says so and offers "Resend confirmation email"; the free Supabase mail service sends only a few emails per hour.
 

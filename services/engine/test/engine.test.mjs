@@ -174,3 +174,14 @@ test('the proxy forwards requests to the live container', async () => {
   assert.equal((await fetchHost(`other.localhost:${port}`)).status, 404);
   await proxy.close();
 });
+
+test('the proxy allows on-demand certificates only for live routes', async () => {
+  const proxy = createProxy();
+  proxy.set('web-61df4bb3', appPort);
+  await proxy.listen(0, '127.0.0.1');
+  const port = proxy.server.address().port;
+  const ask = (domain) => fetch(`http://127.0.0.1:${port}/__fbnex/tls-allowed?domain=${domain}`).then((r) => r.status);
+  assert.equal(await ask('web-61df4bb3.1-2-3-4.sslip.io'), 200);
+  assert.equal(await ask('evil.1-2-3-4.sslip.io'), 404);
+  await proxy.close();
+});

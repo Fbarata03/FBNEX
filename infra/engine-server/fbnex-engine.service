@@ -1,0 +1,21 @@
+# systemd unit for the FBNEX Cloud Engine; installed by infra/engine-server/setup.sh.
+[Unit]
+Description=FBNEX Cloud Engine
+After=network-online.target docker.service
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+User=fbnex
+Group=fbnex
+WorkingDirectory=/opt/fbnex
+EnvironmentFile=/etc/fbnex/engine.env
+ExecStart=/usr/bin/node /opt/fbnex/services/engine/src/main.mjs
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=full
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

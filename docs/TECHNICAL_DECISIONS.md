@@ -100,3 +100,9 @@ Each decision: context, decision, consequences. New decisions are appended with 
 - **Zero downtime:** the new container starts next to the old one and gets traffic only after its health check passes; a failure leaves the previous deployment serving.
 - **Consequences:** moving to a VPS is copying the `.env` and running `npm run engine` there with Docker. Public addresses, HTTPS and custom domains need a domain or a tunnel in front of the proxy. The builder and orchestrator folders point to this package until they need to be separate processes.
 
+## TD-17: The engine runs on an Oracle Cloud Always Free VM, published through sslip.io and Caddy
+
+- **Context:** the owner wants everything in the cloud and nothing on their PC, at no cost. Free platforms that run containers do not let a service run its own Docker builds.
+- **Decision:** an Oracle Cloud Always Free ARM VM (up to 4 cores and 24 GB) runs Docker, the engine (systemd) and Caddy. Services get `https://<route>.<ip>.sslip.io`: sslip.io maps the name to the server's IP, and Caddy issues certificates on demand, asking the engine first so only live routes get one.
+- **Consequences:** €0 and always on. Images are built for ARM (official Node, Python and Go images are multi-architecture). Oracle may reclaim idle free VMs; the engine is stateless apart from Docker, so recreating the VM and running the setup script again restores it (live deployments are redeployed by pushing or pressing Deploy). An own domain replaces sslip.io later by changing `ENGINE_URL_TEMPLATE`.
+

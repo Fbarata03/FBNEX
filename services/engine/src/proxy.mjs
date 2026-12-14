@@ -4,6 +4,8 @@
 import { createServer, request } from 'node:http';
 import { connect } from 'node:net';
 
+const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
+
 export function routeName(host = '') {
   return host.split(':')[0].split('.')[0].toLowerCase();
 }
@@ -17,9 +19,16 @@ export function createProxy() {
   };
 
   const server = createServer((req, res) => {
+    // Caddy asks here before issuing an HTTPS certificate on demand: only for live routes,
+    // so nobody can make the server request certificates for arbitrary names.
+    if (req.url.startsWith('/__fbnex/tls-allowed') && LOOPBACK.has(req.socket.remoteAddress)) {
+      const domain = new URL(req.url, 'http://x').searchParams.get('domain') ?? '';
+      res.writeHead(routes.has(routeName(domain)) ? 200 : 404).end();
+      return;
+    }
     const target = routes.get(routeName(req.headers.host));
     if (!target) return page(res, 404, 'No service here', 'No FBNEX service is live at this address.');
-    const upstream = request({ host: '127.0.0.1', port: target.port, method: req.method, path: req.url, headers: { ...req.headers, 'x-forwarded-host': req.headers.host ?? '', 'x-forwarded-proto': 'http' } }, (up) => {
+    const upstream = request({ host: '127.0.0.1', port: target.port, method: req.method, path: req.url, headers: { ...req.headers, 'x-forwarded-host': req.headers['x-forwarded-host'] ?? req.headers.host ?? '', 'x-forwarded-proto': req.headers['x-forwarded-proto'] ?? 'http' } }, (up) => {
       res.writeHead(up.statusCode ?? 502, up.headers);
       up.pipe(res);
     });

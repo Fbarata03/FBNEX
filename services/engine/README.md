@@ -27,9 +27,19 @@ Rollback by hand: on the dashboard Deployments page, **Roll back** on a replaced
 
 ## Addresses
 
-Each web service gets `http://<service>-<project id, 8 chars>.localhost:8088` (browsers resolve `*.localhost` to this machine). To publish services on the internet, put a domain or a Cloudflare Tunnel in front of the proxy and set `ENGINE_URL_TEMPLATE`, for example `https://{route}.apps.example.com`.
+Each web service gets one address from `ENGINE_URL_TEMPLATE`, where `{route}` is `<service>-<project id, 8 chars>`. On the cloud server that is `https://{route}.<ip>.sslip.io`; on a development machine the default is `http://{route}.localhost:8088` (browsers resolve `*.localhost` to that machine).
 
-## Run it
+## Run it in the cloud
+
+On a fresh Ubuntu server (for example an Oracle Cloud Always Free ARM VM), as a user with sudo:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Fbarata03/FBNEX/main/infra/engine-server/setup.sh | sudo bash
+```
+
+[`infra/engine-server/setup.sh`](../../infra/engine-server/setup.sh) installs Docker, Node.js 22 and Caddy, clones the repository to `/opt/fbnex`, opens ports 80 and 443, and runs the engine as the `fbnex-engine` systemd service (restarted on failure and on boot). Put the service role key in `/etc/fbnex/engine.env` (readable only by root and the engine) and restart the service. Services are then published at `https://<service>-<project>.<server ip with dashes>.sslip.io`: sslip.io resolves those names to the server without buying a domain, and Caddy issues a certificate on the first visit, only for addresses the engine confirms are live. Running the script again updates the code.
+
+## Run it on any machine
 
 Needs Node.js 22+ and Docker (Docker Desktop on Windows or macOS).
 
