@@ -41,7 +41,7 @@ Phases are done in order. A phase is finished only when its checks pass and the 
 - [x] Supabase Auth in the dashboard: sign up, sign in, password reset, new password, sign out, session check
 - [x] Real data in the dashboard: projects (create, edit, delete), services (add, remove), overview counts, activity feed, databases, profile name
 - [x] Preview mode kept when `config.js` is empty
-- [ ] Create the Supabase project and fill `apps/dashboard/config.js` (needs the owner account)
+- [x] Supabase project `fbnex` (Free plan): both migrations applied, Auth Site URL and redirect URLs set to the published dashboard, publishable key in `apps/dashboard/config.js` (14 Dec 2026)
 - [ ] Publish the dashboard on Cloudflare Pages (needs approval)
 
 ## Phase 03b: Shared identity
