@@ -70,12 +70,12 @@ Details: [docs/PROJECT_ARCHITECTURE.md](docs/PROJECT_ARCHITECTURE.md) and [docs/
 - No canonical URL until the domain is chosen.
 - The dashboard needs a Supabase project: add its URL and anon key to `apps/dashboard/config.js` (see [infra/README.md](infra/README.md)).
 - Services are stored as configuration only; deployments, logs, domains and running services need the FBNEX Cloud Engine.
-- Publishing needs a one-time switch: repository Settings > Pages > Source: GitHub Actions (see below).
+- The code is on GitHub and CI passes, but the site is not online yet: GitHub Pages must be switched on once (Settings > Pages > Source: GitHub Actions, see below). Until then the Pages workflow stops at `configure-pages`.
 
 ## Conventions
 
 - Code, comments and docs in English. Interface: the website in Portuguese (pt-PT), the dashboard in English for now.
-- Commits are authored as `FBARATA03` (repository-local Git config).
+- Commits are authored as `Fbarata03`, the GitHub account (repository-local Git config).
 - Every change updates this README.
 - No secrets in the repository: `.env*` files, keys and browser profiles are ignored (see `.gitignore`). The Supabase anon key may be committed (it is public and only works within RLS); the `service_role` key never.
 - Database changes are new migration files, each new rule with a test.
