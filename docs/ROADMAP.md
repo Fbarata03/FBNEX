@@ -56,6 +56,7 @@ Phases are done in order. A phase is finished only when its checks pass and the 
 - [x] Dashboard GitHub connection and repository selection UI
 - [x] Create and configure the real GitHub App (`fbnex`, id 6220633) and Supabase secrets (14 Dec 2026)
 - [x] Deploy and verify the Edge Functions: GitHub migrations applied, 5 functions live, unauthenticated calls and unsigned webhooks refused, visitors refused on the 4 GitHub tables (14 Dec 2026)
+- [x] Signed push webhooks from GitHub received and verified on the live project (14 Dec 2026)
 - [ ] Push webhook creates queued deployments (requires a real configured repository)
 - `deployments` table remains the queue (TD-04)
 
