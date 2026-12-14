@@ -4,7 +4,7 @@
 // Runtime state (deployments, running services) is written only by the future Cloud Engine,
 // so the dashboard never claims a service is running.
 import { icon } from './icons.js';
-import { Badge, Button, Card, EmptyState, Field, MetricCard, PageHeader, PreviewBanner, Tabs, escapeHtml } from './components.js';
+import { Badge, Button, Card, EmptyState, Field, PageHeader, PreviewBanner, Tabs, escapeHtml } from './components.js';
 import * as api from './api.js';
 
 /** Sidebar entries, in order. `path` is the hash route. */
@@ -76,24 +76,49 @@ export function activityPanel(tabId, events = null) {
 
 /* ------------------------------------------------------------ shared pieces */
 
-function welcome(name) {
-  return `<section class="welcome" aria-labelledby="welcome-title">
-    <div class="welcome__text">
-      <p class="welcome__eyebrow">Cloud Infrastructure &amp; Application Deployment</p>
-      <h1 id="welcome-title">Welcome to FBNEX${name ? `, ${escapeHtml(name)}` : ''}</h1>
-      <p class="welcome__slogan">Deploy. Scale. <span>Grow.</span></p>
-      <div class="welcome__actions">${createProjectButton('lg')}${docsLink}</div>
-    </div>
-    <svg class="welcome__mark" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2.5 21.5V12a9.5 9.5 0 0 1 19 0v9.5h-6V12a3.5 3.5 0 0 0-7 0v9.5z"/></svg>
-  </section>`;
+/** The page title of the overview: who is here and the one main action. */
+function overviewHead(name) {
+  return `<header class="page-head">
+    <div><h1 id="welcome-title">${name ? `Welcome back, ${escapeHtml(name)}` : 'Welcome to FBNEX'}</h1>
+      <p>Deploy. Scale. Grow.</p></div>
+    <div class="page-head__actions">${docsLink}${createProjectButton()}</div>
+  </header>`;
 }
 
-function metrics({ projects, deployments, activeServices }) {
-  return `<section class="metrics" aria-label="Overview metrics">
-    ${MetricCard({ label: 'Projects', value: String(projects), note: projects ? `${projects === 1 ? 'Project' : 'Projects'} in your workspace` : 'Create a project to get started', iconName: 'projects' })}
-    ${MetricCard({ label: 'Deployments', value: String(deployments), note: deployments ? 'Across all services' : 'None yet in this workspace', iconName: 'deployments' })}
-    ${MetricCard({ label: 'Uptime', value: '—', note: 'Measured once a service is running', iconName: 'uptime' })}
-    ${MetricCard({ label: 'Active Services', value: String(activeServices), note: activeServices ? 'Running now' : 'No services are running', iconName: 'services' })}
+/** One quiet line of counts, read left to right like a departures board. */
+function stats({ projects, services, deployments, activeServices }) {
+  const item = (label, value, note = '') => `<div><dt>${label}</dt><dd>${value}${note ? `<small>${note}</small>` : ''}</dd></div>`;
+  return `<dl class="stats" aria-label="Workspace counts">
+    ${item('Projects', projects)}
+    ${item('Services', services, services ? 'configured' : '')}
+    ${item('Deployments', deployments)}
+    ${item('Running now', activeServices, activeServices ? '' : 'needs the Cloud Engine')}
+  </dl>`;
+}
+
+/**
+ * The route to a first deploy, set as a wayfinding sign: done steps struck through,
+ * the current step on the yellow plate with its action, later steps marked as coming.
+ */
+function route({ projects, firstProjectId, services }) {
+  const steps = [
+    { name: 'Create a project', hint: 'One per application', done: projects > 0, action: Button({ label: 'Create project', action: 'create-project', size: 'sm', extraClass: 'route__go' }) },
+    { name: 'Add its services', hint: 'Web, worker, cron or database', done: services > 0, action: firstProjectId ? Button({ label: 'Open project', href: `#/projects/${firstProjectId}`, size: 'sm', extraClass: 'route__go' }) : '' },
+    { name: 'Connect GitHub', hint: 'Arrives in a later phase', soon: true },
+    { name: 'Deploy', hint: 'Needs the FBNEX Cloud Engine', soon: true },
+  ];
+  const current = steps.findIndex((s) => !s.done && !s.soon);
+  return `<section class="route" aria-labelledby="route-title">
+    <h2 class="route__title" id="route-title">Your route to a first deploy</h2>
+    <ol class="route__steps">${steps.map((s, i) => {
+      const state = s.done ? 'done' : i === current ? 'current' : 'next';
+      return `<li class="route__step route__step--${state}"${i === current ? ' aria-current="step"' : ''}>
+        <span class="route__num" aria-hidden="true">${s.done ? icon('check', 'sm') : i + 1}</span>
+        <span class="route__name">${s.name}${s.done ? '<span class="sr-only"> (done)</span>' : ''}</span>
+        <span class="route__hint">${s.hint}</span>
+        ${i === current ? s.action : ''}
+      </li>`;
+    }).join('')}</ol>
   </section>`;
 }
 
@@ -101,7 +126,8 @@ const projectsEmpty = () => EmptyState({
   iconName: 'rocket',
   title: 'Create your first project',
   text: 'A project holds the services of one application: its web app, workers and databases, with their deployments and domains.',
-  actions: createProjectButton() + Button({ label: 'Read the docs', variant: 'ghost', iconName: 'book', href: '#/docs' }),
+  // Secondary here: the page header already carries the one yellow Create action.
+  actions: Button({ label: 'Create project', iconName: 'plus', action: 'create-project' }) + Button({ label: 'Read the docs', variant: 'ghost', iconName: 'book', href: '#/docs' }),
 });
 
 function projectRows(projects) {
@@ -127,7 +153,7 @@ function planCard() {
         <li>${icon('check', 'sm')}<span>Plan limits are published before launch</span></li>
         <li>${icon('check', 'sm')}<span>Paid plans will add more resources and team seats</span></li>
       </ul>
-      ${Button({ label: 'Upgrade plan', variant: 'primary', iconName: 'sparkle', action: 'upgrade', extraClass: 'btn--block' })}`,
+      ${Button({ label: 'See paid plans', action: 'upgrade', extraClass: 'btn--block' })}`,
   });
 }
 
@@ -144,12 +170,14 @@ function activityCard(events) {
 
 async function overview(ctx) {
   if (!ctx.live) {
-    const projects = Card({ title: 'Projects', description: 'Your applications, databases and services, grouped by project.', headerRight: `<a class="link" href="#/projects">View all${icon('arrowRight', 'sm')}</a>`, body: projectsEmpty(), bodyClass: '' });
-    return `${PreviewBanner()}${welcome('')}${metrics({ projects: 0, deployments: 0, activeServices: 0 })}
+    const projects = Card({ title: 'Projects', description: 'Your applications, databases and services, grouped by project.', body: projectsEmpty(), bodyClass: '' });
+    const zero = { projects: 0, services: 0, deployments: 0, activeServices: 0 };
+    return `${PreviewBanner()}${overviewHead('')}${stats(zero)}${route({ ...zero, firstProjectId: null })}
       <div class="grid-main"><div class="stack">${projects}${activityCard(null)}</div><div class="stack">${planCard()}</div></div>`;
   }
   const [counts, projects, events] = await Promise.all([api.getOverviewCounts(), api.listProjects(), api.listActivity(20)]);
   ctx.activity = events;
+  const services = projects.reduce((n, p) => n + p.services.length, 0);
   const projectsCard = Card({
     title: 'Projects',
     description: 'Your applications, databases and services, grouped by project.',
@@ -157,7 +185,7 @@ async function overview(ctx) {
     body: projects.length ? projectRows(projects.slice(0, 5)) : projectsEmpty(),
     bodyClass: '',
   });
-  return `${welcome(ctx.profile?.display_name)}${metrics(counts)}
+  return `${overviewHead(ctx.profile?.display_name)}${stats({ ...counts, services })}${route({ projects: projects.length, firstProjectId: projects[0]?.id ?? null, services })}
     <div class="grid-main"><div class="stack">${projectsCard}${activityCard(events)}</div><div class="stack">${planCard()}</div></div>`;
 }
 
