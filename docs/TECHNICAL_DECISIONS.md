@@ -41,7 +41,7 @@ Each decision: context, decision, consequences. New decisions are appended with 
 
 ## TD-07: Commit identity
 
-- **Decision:** commits are authored as `FBARATA03`, set in the repository-local Git config (the machine-wide identity is a placeholder and is not used).
+- **Decision:** commits are authored as `Fbarata03`, the GitHub account, set in the repository-local Git config (the machine-wide identity is a placeholder and is not used). The first four commits used the spelling `FBARATA03`.
 
 ## TD-08: Dashboard as a static app with reusable string components
 

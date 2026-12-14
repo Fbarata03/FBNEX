@@ -1,5 +1,7 @@
 # FBNEX
 
+[![CI](https://github.com/Fbarata03/FBNEX/actions/workflows/ci.yml/badge.svg)](https://github.com/Fbarata03/FBNEX/actions/workflows/ci.yml)
+
 Cloud hosting and deployment SaaS: connect a GitHub repository and every push becomes a deploy, with databases, private networking, logs, environment variables, health checks, rollbacks and custom domains.
 
 > **Status: Phase 03 done (Supabase backend foundation).** The dashboard has accounts (Supabase Auth) and stores projects and services in Postgres protected by row level security, with 15 security tests. Without Supabase keys it runs in preview mode. Nothing is deployed yet and no customer code runs: that needs the FBNEX Cloud Engine. See [docs/ROADMAP.md](docs/ROADMAP.md).
