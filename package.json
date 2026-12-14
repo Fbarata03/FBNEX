@@ -4,8 +4,9 @@
   "type": "module",
   "description": "FBNEX monorepo: website, dashboard and Supabase schema",
   "scripts": {
-    "test": "npm run test:db",
-    "test:db": "node --test infra/supabase/tests/*.test.mjs"
+    "test": "npm run test:db && npm run test:e2e",
+    "test:db": "node --test infra/supabase/tests/*.test.mjs",
+    "test:e2e": "node tests/e2e/dashboard.e2e.mjs && node tests/e2e/early-access-form.e2e.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.3"

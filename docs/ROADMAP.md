@@ -31,7 +31,8 @@ Phases are done in order. A phase is finished only when its checks pass and the 
 - [x] Move the website copy to `apps/site/` following TD-03, keeping only used assets
 - [ ] Self-host the fonts; set the canonical URL once the domain is chosen
 - [ ] An own contact email for privacy requests
-- [ ] Browser tests and a Lighthouse run in CI
+- [x] Browser tests in CI (`tests/e2e`, 40 steps)
+- [ ] A Lighthouse run in CI
 
 ## Phase 03: Supabase backend foundation (done)
 

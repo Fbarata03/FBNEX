@@ -1,0 +1,182 @@
+// Browser test of the dashboard in live mode: config.js and supabase-js are replaced at the network
+// layer (DevTools Fetch domain) by test values and the in-memory fake in fake-supabase.js, so no real
+// Supabase project is touched. Run: npm run test:e2e (needs Chrome; CHROME_PATH overrides its path).
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { startServer, chromePath } from './server.mjs';
+const here = path.dirname(fileURLToPath(import.meta.url));
+const chrome = chromePath();
+const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'fbnex-e2e-'));
+const fakePath = path.join(here, 'fake-supabase.js');
+const server = await startServer(path.join(here, '..', '..'), 8765);
+
+const BASE = 'http://127.0.0.1:8765/apps/dashboard/';
+const FAKE = fs.readFileSync(fakePath, 'utf8');
+const CONFIG = "export const SUPABASE_URL = 'https://test.supabase.co';\nexport const SUPABASE_ANON_KEY = 'test-anon-key';\n";
+const proc = spawn(chrome, [...(process.env.CI ? ['--no-sandbox'] : []), '--headless=new', '--remote-debugging-port=9334', '--no-first-run', '--disable-gpu', `--user-data-dir=${outDir}/chrome-live`, 'about:blank'], { stdio: 'ignore' });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let ws, id = 0; const pending = new Map(); const problems = []; const steps = [];
+async function connect() {
+  for (let i = 0; i < 40; i++) { try { const l = await (await fetch('http://127.0.0.1:9334/json')).json(); const p = l.find((t) => t.type === 'page'); if (p) return p.webSocketDebuggerUrl; } catch {} await sleep(250); }
+  throw new Error('Chrome did not start');
+}
+const send = (method, params = {}) => new Promise((resolve) => { const n = ++id; pending.set(n, resolve); ws.send(JSON.stringify({ id: n, method, params })); });
+const ev = async (expr) => { const r = await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text); return r.result?.value; };
+const shot = async (name) => { const r = await send('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(`${outDir}/${name}.png`, Buffer.from(r.data, 'base64')); };
+const size = (w, h, mobile) => send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile });
+async function waitFor(expr, label, ms = 6000) { const t = Date.now(); while (Date.now() - t < ms) { if (await ev(expr).catch(() => false)) return true; await sleep(100); } throw new Error(`timed out: ${label}`); }
+function check(label, cond) { steps.push(`${cond ? 'PASS' : 'FAIL'} ${label}`); }
+const fill = (sel, value) => ev(`(() => { const el = document.querySelector(${JSON.stringify(sel)}); el.value = ${JSON.stringify(value)}; el.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+const click = (sel) => ev(`(() => { const el = document.querySelector(${JSON.stringify(sel)}); if (!el) throw new Error('missing ' + ${JSON.stringify(sel)}); el.click(); return true; })()`);
+const text = (sel) => ev(`document.querySelector(${JSON.stringify(sel)})?.textContent.trim() ?? null`);
+
+ws = new WebSocket(await connect());
+await new Promise((r) => ws.addEventListener('open', r));
+ws.addEventListener('message', async (e) => {
+  const m = JSON.parse(e.data);
+  if (m.id && pending.has(m.id)) { pending.get(m.id)(m.result || m); pending.delete(m.id); return; }
+  if (m.method === 'Fetch.requestPaused') {
+    const url = m.params.request.url;
+    const body = url.includes('supabase-js') ? FAKE : CONFIG;
+    send('Fetch.fulfillRequest', { requestId: m.params.requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'text/javascript' }, { name: 'Access-Control-Allow-Origin', value: '*' }], body: Buffer.from(body).toString('base64') });
+  }
+  if (m.method === 'Runtime.consoleAPICalled' && ['error', 'warning'].includes(m.params.type)) problems.push(`console.${m.params.type}: ${m.params.args.map((a) => a.value ?? a.description).join(' ')}`);
+  if (m.method === 'Runtime.exceptionThrown') problems.push(`exception: ${m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text}`);
+  if (m.method === 'Network.responseReceived' && m.params.response.status >= 400) problems.push(`HTTP ${m.params.response.status}: ${m.params.response.url}`);
+});
+await send('Runtime.enable'); await send('Network.enable'); await send('Page.enable');
+await send('Fetch.enable', { patterns: [{ urlPattern: '*apps/dashboard/config.js*' }, { urlPattern: '*cdn.jsdelivr.net/npm/@supabase/supabase-js*' }] });
+await size(1440, 900, false);
+
+try {
+  // 1. Signed out: the dashboard sends you to sign in and remembers the page.
+  await send('Page.navigate', { url: BASE + 'index.html#/projects' });
+  await waitFor(`location.pathname.endsWith('auth.html')`, 'redirect to auth');
+  check('signed-out visit redirects to auth.html with next', (await ev('location.search')).includes('next=%23%2Fprojects'));
+  await waitFor(`document.querySelector('#auth-title')?.textContent === 'Sign in' && !document.querySelector('#auth-submit').disabled`, 'auth ready');
+  await shot('live-auth-signin');
+  // 2. Validation on empty submit.
+  await click('#auth-submit');
+  check('empty sign-in shows field errors', !(await ev(`document.querySelector('#email-error').hidden`)));
+  // 3. Sign up.
+  await click('[data-view="sign-up"]');
+  check('sign-up view shows the name field', !(await ev(`document.querySelector('[data-for="sign-up"]').hidden`)));
+  await fill('#display-name', 'Felipe'); await fill('#email', 'felipe@test.dev'); await fill('#password', 'short');
+  await click('#auth-submit');
+  check('short password rejected', (await text('#password-error')) === 'Use at least 8 characters.');
+  await fill('#password', 'correct-horse-1');
+  await click('#auth-submit');
+  await waitFor(`location.pathname.endsWith('index.html') && document.querySelector('#content h1')`, 'dashboard after sign up');
+  check('after sign-up, back on the requested page', (await ev('location.hash')) === '#/projects');
+  check('account name shown in the top bar', (await text('#profile-btn-name')) === 'Felipe');
+  check('projects page shows the empty state', (await text('#content .empty h3')) === 'No projects yet');
+  // 4. Create a project (validation, then success).
+  await click('[data-action="create-project"]');
+  await waitFor(`document.querySelector('#form-dialog').open`, 'project dialog');
+  await click('#form-dialog-submit');
+  check('empty project name shows an error', (await text('#project-name-error')) === 'This field is required.');
+  await fill('#project-name', 'shop'); await fill('#project-description', 'Online shop and its API');
+  check('the error clears once the name is filled in', await ev(`document.querySelector('#project-name-error').hidden && !document.querySelector('#project-name').hasAttribute('aria-invalid')`));
+  await shot('live-create-project');
+  await click('#form-dialog-submit');
+  await waitFor(`location.hash.startsWith('#/projects/') && document.querySelector('#content h1')?.textContent === 'shop'`, 'project page');
+  check('project page opens after creation', true);
+  check('toast confirms the project', (await text('#toast')) === 'Project shop created.');
+  // 5. Edit the project.
+  await click('[data-action="edit-project"]');
+  await waitFor(`document.querySelector('#form-dialog').open`, 'edit dialog');
+  check('edit dialog is prefilled', (await ev(`document.querySelector('#project-name').value`)) === 'shop');
+  await fill('#project-description', 'Shop, API and workers');
+  await click('#form-dialog-submit');
+  await waitFor(`document.querySelector('#content .page-head p')?.textContent === 'Shop, API and workers'`, 'edit saved');
+  check('project description updated', true);
+  // 6. Add services.
+  await click('[data-action="add-service"]');
+  await waitFor(`document.querySelector('#form-dialog').open`, 'service dialog');
+  await fill('#service-name', 'Bad Name');
+  await click('#form-dialog-submit');
+  check('invalid service name shows the format error', (await text('#service-name-error')) === 'Use the format shown above.');
+  await fill('#service-name', 'web'); await fill('#service-repo', 'acme/shop');
+  await click('#form-dialog-submit');
+  await waitFor(`document.querySelector('#content tbody tr')`, 'service row');
+  check('service listed as Not deployed', (await text('#content tbody tr .badge')) === 'Not deployed');
+  await click('[data-action="add-service"]');
+  await waitFor(`document.querySelector('#form-dialog').open`, 'service dialog 2');
+  await fill('#service-name', 'db');
+  await ev(`document.querySelector('#service-kind').value = 'postgres'`);
+  await click('#form-dialog-submit');
+  await waitFor(`document.querySelectorAll('#content tbody tr').length === 2`, 'two services');
+  check('second service added', true);
+  await shot('live-project-detail');
+  // 7. Overview shows real data.
+  await ev(`location.hash = '#/overview'`);
+  await waitFor(`document.querySelector('#welcome-title')`, 'overview');
+  check('welcome uses the display name', (await text('#welcome-title')) === 'Welcome back, Felipe');
+  check('projects count is 1 and the route moved past step 1', (await text('.stats dd')) === '1' && (await ev("document.querySelector('.route__step--current .route__name')?.textContent ?? null")) === null && (await ev("document.querySelectorAll('.route__step--done').length")) === 2);
+  check('activity lists the real events', (await ev(`document.querySelectorAll('#activity-panel .feed__item').length`)) === 4);
+  await shot('live-overview');
+  // 8. Databases page lists the postgres service.
+  await ev(`location.hash = '#/databases'`);
+  await waitFor(`document.querySelector('#content h1')?.textContent === 'Databases' && document.querySelector('#content tbody')`, 'databases');
+  check('databases page lists the postgres service', (await text('#content tbody td strong')) === 'db');
+  // 9. Settings: rename.
+  await ev(`location.hash = '#/settings'`);
+  await waitFor(`document.querySelector('#display-name')`, 'settings');
+  await fill('#display-name', 'Felipe B');
+  await click('[data-form="profile"] [type="submit"]');
+  await waitFor(`document.querySelector('#profile-btn-name').textContent === 'Felipe B'`, 'rename');
+  check('display name saved and shown in the shell', true);
+  // 10. Remove a service, delete the project.
+  await ev(`location.hash = '#/projects'`);
+  await waitFor(`document.querySelector('.row-link')`, 'project row');
+  await click('.row-link');
+  await waitFor(`document.querySelector('[data-action="delete-service"]')`, 'detail');
+  await click('[data-action="delete-service"]');
+  await waitFor(`document.querySelector('#confirm-dialog').open`, 'confirm');
+  await click('#confirm-submit');
+  await waitFor(`document.querySelectorAll('#content tbody tr').length === 1`, 'service removed');
+  check('service removed after confirmation', true);
+  await click('[data-action="delete-project"]');
+  await waitFor(`document.querySelector('#confirm-dialog').open`, 'confirm project');
+  check('delete confirmation names the project', (await text('#confirm-title')) === 'Delete shop?');
+  await click('#confirm-submit');
+  await waitFor(`location.hash === '#/projects' && document.querySelector('#content .empty h3')`, 'project deleted');
+  check('project deleted, list empty again', (await text('#content .empty h3')) === 'No projects yet');
+  // 11. Unknown project id.
+  await ev(`location.hash = '#/projects/00000000-0000-4000-8000-000000000000'`);
+  await waitFor(`document.querySelector('#content .empty h3')?.textContent === 'Page not found'`, 'missing project');
+  check('unknown project shows not found', true);
+  // 12. Mobile layout.
+  await size(390, 844, true);
+  await ev(`location.hash = '#/overview'`);
+  await waitFor(`document.querySelector('#welcome-title')`, 'mobile overview');
+  check('no horizontal scroll on mobile', !(await ev('document.documentElement.scrollWidth > innerWidth')));
+  await shot('live-mobile-overview');
+  await size(1440, 900, false);
+  // 13. Sign out, then sign in with the same account.
+  await click('[aria-controls="profile-menu"]');
+  await click('#profile-action');
+  await waitFor(`location.pathname.endsWith('auth.html')`, 'signed out');
+  check('sign out returns to auth.html', true);
+  await waitFor(`document.querySelector('#auth-title')?.textContent === 'Sign in' && !document.querySelector('#auth-submit').disabled`, 'auth again');
+  await fill('#email', 'felipe@test.dev'); await fill('#password', 'wrong-password');
+  await click('#auth-submit');
+  await waitFor(`!document.querySelector('#auth-notice').hidden`, 'wrong password notice');
+  check('wrong password shows the error', (await text('#auth-notice')) === 'Wrong email or password.');
+  await fill('#password', 'correct-horse-1');
+  await click('#auth-submit');
+  await waitFor(`location.pathname.endsWith('index.html') && document.querySelector('#welcome-title')`, 'signed in');
+  check('sign in returns to the dashboard', (await text('#welcome-title')) === 'Welcome back, Felipe B');
+} catch (e) {
+  steps.push(`FAIL aborted: ${e.message}`);
+  steps.push('STATE ' + JSON.stringify(await ev(`({ url: location.href, email: document.querySelector('#email')?.value, pwd: document.querySelector('#password')?.value.length, notice: document.querySelector('#auth-notice')?.textContent, hidden: document.querySelector('#auth-notice')?.hidden, btn: document.querySelector('#auth-submit')?.disabled, view: document.querySelector('#auth-title')?.textContent, db: sessionStorage.getItem('fake-supabase-db')?.slice(0, 300) })`).catch((x) => x.message)));
+  await shot('live-failure');
+}
+console.log(steps.join('\n'));
+console.log(`\n${steps.filter((s) => s.startsWith('PASS')).length} passed, ${steps.filter((s) => s.startsWith('FAIL')).length} failed`);
+console.log('PROBLEMS (' + problems.length + ')'); for (const p of problems) console.log(' - ' + p);
+ws.close(); proc.kill(); server.close();
+process.exit(steps.some((s) => s.startsWith('FAIL')) || problems.length ? 1 : 0);

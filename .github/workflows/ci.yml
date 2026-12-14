@@ -1,4 +1,5 @@
-# Runs on every push and pull request: database security tests and a syntax check of the browser code.
+# Runs on every push and pull request: database security tests, a syntax check of the browser code,
+# Edge Function type checks and the browser tests.
 name: CI
 
 on:
@@ -27,3 +28,7 @@ jobs:
         run: for f in apps/dashboard/src/*.js apps/dashboard/config.js js/*.js apps/site/js/*.js; do node --check "$f"; done
       - name: Type-check GitHub Edge Functions
         run: deno check --node-modules-dir=auto infra/supabase/functions/github-app-start/index.ts infra/supabase/functions/github-app-callback/index.ts infra/supabase/functions/github-app-repositories/index.ts infra/supabase/functions/github-app-select/index.ts infra/supabase/functions/github-webhook/index.ts
+      - name: Browser tests (dashboard and early access form, headless Chrome, fake Supabase)
+        run: npm run test:e2e
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
