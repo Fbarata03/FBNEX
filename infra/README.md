@@ -43,6 +43,47 @@ Security rules, all tested in `tests/rls.test.mjs`:
 
 With the Supabase CLI instead of the SQL Editor: `supabase link --workdir infra` then `supabase db push --workdir infra`.
 
+## GitHub App integration
+
+The GitHub integration uses a GitHub App, not an OAuth password or personal access token.
+
+Create the app under **GitHub Settings > Developer settings > GitHub Apps** with:
+
+| Setting | Value |
+|---|---|
+| Homepage URL | `https://fbarata03.github.io/FBNEX/` |
+| Setup URL | `https://<project-ref>.supabase.co/functions/v1/github-app-callback` |
+| Callback URL | `https://<project-ref>.supabase.co/functions/v1/github-app-callback` |
+| Webhook URL | `https://<project-ref>.supabase.co/functions/v1/github-webhook` |
+| Repository permissions | Metadata: read-only; Contents: read-only |
+| Webhook events | Push |
+
+Generate and download a private key. Configure these Supabase secrets, never commit them:
+
+```bash
+supabase secrets set \
+  GITHUB_APP_ID="<numeric app id>" \
+  GITHUB_APP_SLUG="<app slug>" \
+  GITHUB_APP_PRIVATE_KEY="$(cat path/to/private-key.pem)" \
+  GITHUB_WEBHOOK_SECRET="<random webhook secret>" \
+  GITHUB_APP_DASHBOARD_URL="https://fbarata03.github.io/FBNEX/apps/dashboard/"
+```
+
+Deploy the migrations and functions:
+
+```bash
+supabase db push --workdir infra
+supabase functions deploy github-app-start --workdir infra
+supabase functions deploy github-app-callback --workdir infra
+supabase functions deploy github-app-repositories --workdir infra
+supabase functions deploy github-app-select --workdir infra
+supabase functions deploy github-webhook --workdir infra
+```
+
+The dashboard starts installation through `github-app-start`. GitHub redirects installation to `github-app-callback`; repository access is synchronized through `github-app-repositories`; repository-to-project selection uses `github-app-select`; signed push events enqueue deployments through `github-webhook`.
+
+The public Supabase publishable key never grants GitHub App access. Installation IDs, repository access and webhook processing are server-side operations.
+
 ## Run the tests
 
 ```bash
