@@ -14,6 +14,7 @@ Cloud hosting and deployment SaaS: connect a GitHub repository and every push be
 | `privacidade.html`, `termos.html`, `legal.css` | Privacy policy and terms (pt-PT, pre-launch versions) | Current |
 | `js/access-form.js` | Sends the early access form to Supabase (`access_requests`); keeps the mailto fallback while not configured | Current |
 | `assets/` | Design system and kit used by the page | 42 files used, the rest is kit (see [asset audit](docs/ASSET_AUDIT.md)) |
+| `apps/site/` | Migrated website package: landing, legal pages and audited production assets | Ready for verification; GitHub Pages publishes this folder |
 | `favicon.svg`, `share.jpg` | Logo mark and social preview image | Live |
 | `.gitignore`, `.gitattributes` | Ignored paths (browser profiles, screenshots, secrets) and LF line endings | Current |
 | `.github/workflows/` | CI (tests on every push), GitHub Pages publishing, Cloudflare Pages publishing (runs only with its secrets) | Current |
