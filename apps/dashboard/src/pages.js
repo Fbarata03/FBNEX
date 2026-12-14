@@ -277,6 +277,45 @@ async function settings(ctx) {
     return PageHeader({ title: 'Settings', description: 'Workspace, account and plan.' }) + `<div class="stack">${general}${account}${billing}</div>`;
   }
   const p = ctx.profile;
+  let github;
+  try {
+    github = await api.listGitHubRepositories();
+  } catch (error) {
+    github = { installations: [], repositories: [], error: error.message };
+  }
+  const projects = await api.listProjects();
+  const projectOptions = projects.map((project) =>
+    `<option value="${escapeHtml(project.id)}">${escapeHtml(project.name)}</option>`
+  ).join('');
+  const githubRepositories = github.repositories.length
+    ? `<div class="table-wrap"><table class="table"><thead><tr><th>Repository</th><th>FBNEX project</th><th><span class="sr-only">Action</span></th></tr></thead><tbody>${github.repositories.map((repo) => `
+      <tr>
+        <td><strong>${escapeHtml(repo.full_name)}</strong><br><span class="muted">${repo.private ? 'Private' : 'Public'} · ${escapeHtml(repo.default_branch)}</span></td>
+        <td><select data-github-project="${escapeHtml(String(repo.repo_id))}" aria-label="FBNEX project for ${escapeHtml(repo.full_name)}">
+          <option value="">Not selected</option>${projectOptions.replace(
+            `<option value="${repo.project_id}">`,
+            `<option value="${repo.project_id}" selected>`
+          )}
+        </select></td>
+        <td><button class="btn btn--ghost btn--sm" type="button" data-action="save-github-repository" data-repo-id="${escapeHtml(String(repo.repo_id))}">Save</button></td>
+      </tr>`).join('')}</tbody></table></div>`
+    : `<p class="muted" style="margin:0">No repositories synchronized yet.</p>`;
+  const githubCard = Card({
+    title: 'GitHub',
+    description: github.installations.length
+      ? `Connected account: ${escapeHtml(github.installations.map((item) => item.account_login).join(', '))}`
+      : 'Install the FBNEX GitHub App and choose repositories.',
+    headerRight: Button({
+      label: github.installations.length ? 'Sync repositories' : 'Connect GitHub',
+      variant: 'primary',
+      iconName: 'github',
+      action: github.installations.length ? 'sync-github' : 'connect-github',
+    }),
+    body: github.error
+      ? `<p class="muted" style="margin:0">${escapeHtml(github.error)}</p>`
+      : githubRepositories,
+    bodyClass: '',
+  });
   const profile = Card({ title: 'Profile', description: 'How your name appears in the dashboard.', body: `<form class="form-grid" data-form="profile" novalidate>
       <div class="field"><label for="display-name">Display name</label>
         <input id="display-name" name="display_name" type="text" required maxlength="80" autocomplete="name" value="${escapeHtml(p.display_name)}" aria-describedby="display-name-error">
@@ -286,7 +325,7 @@ async function settings(ctx) {
     </form>` });
   const account = Card({ title: 'Account', headerRight: Badge('Signed in', 'success'), body: `<p class="muted" style="margin:0 0 16px">Signed in as ${escapeHtml(p.email)}.</p>
       <div class="btn-row">${Button({ label: 'Send password reset email', iconName: 'lock', action: 'reset-password' })}${Button({ label: 'Sign out', action: 'sign-out', variant: 'ghost' })}</div>` });
-  return PageHeader({ title: 'Settings', description: 'Profile, account and plan.' }) + `<div class="stack">${profile}${account}${billing}</div>`;
+  return PageHeader({ title: 'Settings', description: 'Profile, account, GitHub and plan.' }) + `<div class="stack">${profile}${githubCard}${account}${billing}</div>`;
 }
 
 async function docs() {

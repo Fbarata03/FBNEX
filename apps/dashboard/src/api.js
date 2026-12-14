@@ -104,6 +104,44 @@ export async function updateDisplayName(displayName) {
   fail(error);
 }
 
+/* ------------------------------------------------------------ GitHub App */
+
+export async function startGitHubApp() {
+  const sb = await client();
+  const { data, error } = await sb.functions.invoke('github-app-start', { body: {} });
+  fail(error);
+  if (!data?.url) throw new Error('GitHub App installation URL was not returned.');
+  return data.url;
+}
+
+export async function syncGitHubRepositories() {
+  const sb = await client();
+  const { data, error } = await sb.functions.invoke('github-app-repositories', { body: {} });
+  fail(error);
+  return data;
+}
+
+export async function listGitHubRepositories() {
+  const sb = await client();
+  const [{ data: installations, error: installationError }, { data: repositories, error: repositoryError }] =
+    await Promise.all([
+      sb.from('github_installations').select('installation_id, account_login, account_type, status').eq('status', 'active'),
+      sb.from('github_repositories').select('repo_id, project_id, full_name, default_branch, private, selected').order('full_name'),
+    ]);
+  fail(installationError);
+  fail(repositoryError);
+  return { installations: installations ?? [], repositories: repositories ?? [] };
+}
+
+export async function selectGitHubRepository(repoId, selected, projectId = null) {
+  const sb = await client();
+  const { data, error } = await sb.functions.invoke('github-app-select', {
+    body: { repo_id: repoId, selected, project_id: projectId },
+  });
+  fail(error);
+  return data;
+}
+
 /* ------------------------------------------------------------ projects and services */
 
 export async function listProjects() {

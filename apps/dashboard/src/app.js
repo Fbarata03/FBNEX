@@ -151,6 +151,28 @@ const currentProject = () => {
 };
 
 const ACTIONS = {
+  'connect-github': async () => {
+    const url = await api.startGitHubApp();
+    location.assign(url);
+  },
+  'sync-github': async () => {
+    await api.syncGitHubRepositories();
+    toast('GitHub repositories synchronized.');
+    await render();
+  },
+  'save-github-repository': async (target) => {
+    const repoId = Number(target.dataset.repoId);
+    const select = $(`[data-github-project="${repoId}"]`);
+    const projectId = select?.value || null;
+    if (!projectId) {
+      await api.selectGitHubRepository(repoId, false, null);
+      toast('Repository removed from the FBNEX project.');
+    } else {
+      await api.selectGitHubRepository(repoId, true, projectId);
+      toast('Repository selected.');
+    }
+    await render();
+  },
   'create-project': () => openForm({
     title: 'Create a project', description: 'A project groups the services of one application.', fields: projectForm(), submitLabel: 'Create project',
     onSubmit: async (v) => { const id = await api.createProject(v); toast(`Project ${v.name} created.`); location.hash = `#/projects/${id}`; },
