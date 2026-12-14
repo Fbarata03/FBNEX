@@ -193,3 +193,12 @@ test('a user can select a GitHub repository only in their own project', async ()
     /row-level security/
   );
 });
+
+test('a selected GitHub repository cannot have no project', async () => {
+  await assert.rejects(
+    as(db, 'service_role', null, () => db.query(
+      "update public.github_repositories set selected = true, project_id = null where repo_id = 5678"
+    )),
+    /github_repositories_selected_project_check/
+  );
+});
