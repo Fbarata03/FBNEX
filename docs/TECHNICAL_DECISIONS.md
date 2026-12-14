@@ -24,6 +24,8 @@ Each decision: context, decision, consequences. New decisions are appended with 
   3. Point the GitHub Pages workflow at `apps/site/`.
   4. Only after the deployed site is verified, remove the root copies in a separate commit.
 
+**Migration status (14 Dec 2026):** `apps/site/` now contains a copy of the landing page, legal pages and audited production assets. The GitHub Pages workflow publishes this folder; the repository-root copy remains intentionally preserved until the deployed site is verified.
+
 ## TD-04: The deploy queue is the seam between product and compute
 
 - **Context:** real deploys need compute that is not free; the dashboard should not wait for it.
