@@ -356,7 +356,7 @@ export function serviceForm() {
       <select id="service-kind" name="kind">${SERVICE_KINDS.map((k) => `<option value="${k.id}">${escapeHtml(k.label)}</option>`).join('')}</select></div>
     <div class="field"><label for="service-repo">GitHub repository <span class="muted">(optional)</span></label>
       <input id="service-repo" name="repository" type="text" maxlength="201" pattern="[A-Za-z0-9_.\\-]+/[A-Za-z0-9_.\\-]+" placeholder="owner/repository" aria-describedby="service-repo-hint service-repo-error">
-      <small id="service-repo-hint">Saved now, connected when GitHub integration arrives.</small>
+      <small id="service-repo-hint">For example Fbarata03/FBNEX. Pushes to it queue deployments once the repository is selected in Settings.</small>
       <small class="field__error" id="service-repo-error" hidden></small></div>`;
 }
 

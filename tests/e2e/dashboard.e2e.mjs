@@ -99,7 +99,7 @@ try {
   await fill('#service-name', 'Bad Name');
   await click('#form-dialog-submit');
   check('invalid service name shows the format error', (await text('#service-name-error')) === 'Use the format shown above.');
-  await fill('#service-name', 'web'); await fill('#service-repo', 'acme/shop');
+  await fill('#service-name', 'web'); await fill('#service-repo', '  acme/shop ');
   await click('#form-dialog-submit');
   await waitFor(`document.querySelector('#content tbody tr')`, 'service row');
   check('service listed as Not deployed', (await text('#content tbody tr .badge')) === 'Not deployed');

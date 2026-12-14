@@ -79,6 +79,8 @@ function checkField(field) {
 
 /** Validates every field of a form on submit; focuses the first one to fix. */
 function validate(form) {
+  // Pasted values often carry a leading or trailing space, which would fail a pattern.
+  $$('input:not([type=password])', form).forEach((field) => { field.value = field.value.trim(); });
   const firstBad = $$('input, select', form).find((field) => !checkField(field)) ?? null;
   $$('input, select', form).forEach(checkField);
   firstBad?.focus();
