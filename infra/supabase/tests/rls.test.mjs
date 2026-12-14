@@ -163,3 +163,33 @@ test('deleting a project removes its services and logs one event', async () => {
   assert.deepEqual(last[0], { kind: 'project', action: 'deleted', subject: 'shop' });
   assert.notEqual(last[1].action, 'deleted');
 });
+
+test('only the service role creates GitHub installations and repositories', async () => {
+  await as(db, 'service_role', null, () => db.query(
+    "insert into public.github_installations (installation_id, owner_id, account_login, account_type) values (1234, '11111111-1111-4111-8111-111111111111', 'acme', 'Organization')"
+  ));
+  await as(db, 'service_role', null, () => db.query(
+    "insert into public.github_repositories (repo_id, installation_id, owner_id, full_name, default_branch, private) values (5678, 1234, '11111111-1111-4111-8111-111111111111', 'acme/shop', 'main', false)"
+  ));
+  assert.equal((await asUser(db, USER_A, () => rows(db, 'select repo_id from public.github_repositories'))).length, 1);
+  assert.equal((await asUser(db, USER_B, () => rows(db, 'select repo_id from public.github_repositories'))).length, 0);
+  await assert.rejects(
+    asUser(db, USER_A, () => db.query("insert into public.github_installations (installation_id, owner_id, account_login, account_type) values (9999, '11111111-1111-4111-8111-111111111111', 'evil', 'User')")),
+    /permission denied/
+  );
+});
+
+test('a user can select a GitHub repository only in their own project', async () => {
+  const [project] = await asUser(db, USER_A, () => rows(db, "insert into public.projects (name, description) values ('github-shop', 'GitHub project') returning id"));
+  const selected = await asUser(db, USER_A, () => db.query(
+    `update public.github_repositories set project_id = '${project.id}', selected = true where repo_id = 5678`
+  ));
+  assert.equal(selected.affectedRows, 1);
+  const byB = await asUser(db, USER_B, () => db.query(`update public.github_repositories set project_id = '${project.id}', selected = true where repo_id = 5678`));
+  assert.equal(byB.affectedRows, 0);
+  const [otherProject] = await asUser(db, USER_B, () => rows(db, "insert into public.projects (name) values ('other') returning id"));
+  await assert.rejects(
+    asUser(db, USER_A, () => db.query(`update public.github_repositories set project_id = '${otherProject.id}' where repo_id = 5678`)),
+    /row-level security/
+  );
+});
