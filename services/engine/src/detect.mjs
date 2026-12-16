@@ -109,13 +109,20 @@ CMD ["/app"]
 `;
 }
 
+// nginx, like any static host, redirects /folder to /folder/ so relative links inside it work.
+// The official image turns the template into its config, filling in ${PORT} at start.
 function staticDockerfile() {
-  return `FROM node:22-alpine
-WORKDIR /site
-RUN ${STATIC_SERVER}
-COPY . .
+  return `FROM nginx:1.27-alpine
+COPY . /usr/share/nginx/html
+COPY <<'CONF' /etc/nginx/templates/default.conf.template
+server {
+  listen \${PORT};
+  root /usr/share/nginx/html;
+  absolute_redirect off;
+  location / { try_files $uri $uri/ =404; }
+}
+CONF
 ENV PORT=${APP_PORT}
 EXPOSE ${APP_PORT}
-CMD ["sh", "-c", "exec serve . -l tcp://0.0.0.0:$PORT"]
 `;
 }

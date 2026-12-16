@@ -15,7 +15,7 @@ Builds and runs FBNEX services in containers. One Node.js process (no dependenci
    | `package.json` with only `build` | Node 22: build, then serve `dist`, `build`, `out` or `public` as static files |
    | `requirements.txt` or `pyproject.toml` | Python 3.12: the `web:` line of the `Procfile`, else `main.py`, `app.py` or `server.py` |
    | `go.mod` | Go 1.23, compiled into a small Alpine image |
-   | `index.html` (and no app `package.json`) | Static site |
+   | `index.html` (and no app `package.json`) | Static site served by nginx (a folder address without the final `/` redirects to it, as on any static host) |
 
 4. **Run.** It starts the new container next to the current one, with `PORT=8080`, a memory and CPU limit, and `--restart unless-stopped`. The app must listen on `0.0.0.0:$PORT`.
 5. **Health check.** A web service must answer HTTP (any status below 500) within 90 s; a worker must still be running after 10 s.

@@ -50,7 +50,11 @@ test('a package.json with only tooling next to an index.html is a static site', 
 
 test('Go, static sites and unknown repositories', () => {
   assert.equal(detectBuild(repo({ 'go.mod': 'module x' })).runtime, 'go');
-  assert.equal(detectBuild(repo({ 'index.html': '<h1>hi</h1>' })).runtime, 'static');
+  const site = detectBuild(repo({ 'index.html': '<h1>hi</h1>' }));
+  assert.equal(site.runtime, 'static');
+  assert.match(site.dockerfile, /FROM nginx/);
+  assert.match(site.dockerfile, /listen \$\{PORT\};/);
+  assert.match(site.dockerfile, /absolute_redirect off/);
   assert.throws(() => detectBuild(repo({ 'README.md': '' })), /Could not tell how to build/);
 });
 
