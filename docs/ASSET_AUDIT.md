@@ -2,6 +2,8 @@
 
 Date: 2026-12-13. Nothing was deleted in Phase 01; this report is the evidence for a later clean-up.
 
+**Clean-up done on 2026-12-16:** the website lives only in `apps/site/` (with its used assets and icon credits). The root copies (`index.html`, legal pages, `js/`, `favicon.svg`, `share.jpg`), `_old/` and the 1605-file kit under `assets/` were removed; they remain in the git history. The paths below describe the layout at the time of the audit.
+
 ## How it was measured
 
 1. The site was served locally (a static Node server that logged every request) and loaded in headless Chrome at 1440x900 and 390x844, scrolling the whole page so every lazy part ran.
