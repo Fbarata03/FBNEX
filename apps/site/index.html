@@ -104,8 +104,8 @@
       <div class="nav__item"><a class="nav__link" href="#perguntas">Perguntas</a></div>
     </nav>
     <div class="nav__actions">
-      <a class="nav__link" href="apps/dashboard/">Entrar</a>
-      <a class="btn btn--primary" href="#acesso">Pedir acesso</a>
+      <a class="nav__link" href="apps/dashboard/auth.html">Entrar</a>
+      <a class="btn btn--primary" href="apps/dashboard/auth.html#sign-up">Criar conta</a>
     </div>
     <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
       <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
@@ -121,7 +121,7 @@
         <h1 id="hero-h">Deploy de apps a partir do GitHub</h1>
         <p class="hero__lead">Arrasta a pasta do teu site ou liga um repositório do GitHub: o FBNEX põe-no na internet com HTTPS num endereço teu.fbnex.com. Cada push passa a ser uma nova versão, sem tirar o site do ar. Postgres e Redis ficam no mesmo projeto.</p>
         <div class="btn-row">
-          <a class="btn btn--primary" href="#acesso">Pedir acesso<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+          <a class="btn btn--primary" href="apps/dashboard/auth.html#sign-up">Começar grátis<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
           <a class="btn btn--secondary" href="#produto">Ver um deploy</a>
         </div>
       </div>
@@ -322,14 +322,14 @@
           <p>Cria a tua conta grátis e publica em minutos. Revemos cada conta nova antes da primeira publicação, normalmente no próprio dia.</p>
           <p><a class="btn btn--primary" href="apps/dashboard/auth.html#sign-up">Criar conta grátis</a></p>
           <p>Preferes receber novidades primeiro? Deixa o teu email:</p>
-          <form class="form" action="mailto:acesso@fbnex.example" method="post" enctype="text/plain" data-endpoint="" data-sent="O teu pedido de acesso chegou. Respondemos por email." novalidate>
+          <form class="form" action="mailto:acesso@fbnex.example" method="post" enctype="text/plain" data-endpoint="" data-sent="Guardámos o teu email. Enviamos-te as novidades." novalidate>
             <div class="field"><label for="f-email">Email</label>
               <input id="f-email" name="email" type="email" autocomplete="email" inputmode="email" required aria-describedby="f-email-err">
               <p class="field__error" id="f-email-err" hidden>Escreve um email com @, como nome@empresa.pt.</p></div>
             <div class="field"><label for="f-app">O que queres alojar</label>
               <input id="f-app" name="app" type="text" autocomplete="off" required aria-describedby="f-app-err">
               <p class="field__error" id="f-app-err" hidden>Escreve a linguagem ou o projeto, por exemplo uma api em Node.</p></div>
-            <div class="btn-row"><button class="btn btn--primary" type="submit">Pedir acesso</button></div>
+            <div class="btn-row"><button class="btn btn--secondary" type="submit">Receber novidades</button></div>
             <p class="form__status" role="status" data-form-status></p>
             <p class="t-small muted">Guardamos o email e a resposta só para te convidar. Lê a <a class="link" href="privacidade.html">política de privacidade</a>.</p>
           </form>
@@ -338,7 +338,7 @@
           <div class="faq">
             <div class="faq__item"><h3>Quanto vai custar?</h3><p>Ainda não temos preços. Vamos cobrar pelo CPU, memória e tráfego que cada serviço usa, e publicamos a tabela antes de cobrar a primeira conta.</p></div>
             <div class="faq__item"><h3>Que linguagens funcionam?</h3><p>Node, Python e Go são detetados sozinhos. Qualquer outra linguagem funciona com um Dockerfile no repositório.</p></div>
-            <div class="faq__item"><h3>Preciso de usar o GitHub?</h3><p>Para o deploy automático, sim. Sem GitHub, o comando fbnex up envia a pasta do projeto a partir do teu computador.</p></div>
+            <div class="faq__item"><h3>Preciso de usar o GitHub?</h3><p>Não. Podes arrastar a pasta do teu site no painel e fica no ar. Com o GitHub ganhas o deploy automático: cada push publica uma versão nova.</p></div>
             <div class="faq__item"><h3>Posso usar o meu domínio?</h3><p>Sim. Apontas um registo CNAME para o serviço e o certificado HTTPS é emitido e renovado sozinho.</p></div>
             <div class="faq__item"><h3>Posso sair quando quiser?</h3><p>Sim. O código fica no teu repositório e o Postgres exporta-se com pg_dump, como em qualquer outro sítio.</p></div>
           </div>
@@ -352,10 +352,10 @@
   <div class="wrap">
     <div class="closing__cta close--type">
       <div class="section-head">
-        <h2 id="close-h">Entra na lista de acesso à FBNEX</h2>
-        <p>Só pedimos o email e o que queres alojar.</p>
+        <h2 id="close-h">Publica o teu primeiro site hoje</h2>
+        <p>Cria a conta grátis, sem dados de pagamento.</p>
       </div>
-      <a class="btn btn--primary btn--xl btn--wide" href="#acesso">Pedir acesso<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+      <a class="btn btn--primary btn--xl btn--wide" href="apps/dashboard/auth.html#sign-up">Criar conta grátis<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
     </div>
     <div class="closing__links">
       <div class="grid">

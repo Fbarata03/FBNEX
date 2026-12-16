@@ -10,7 +10,8 @@ import { startServer, chromePath } from './server.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const chrome = chromePath();
 const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'fbnex-e2e-'));
-const base = 'http://127.0.0.1:8767/';
+// The published website is apps/site (the Pages workflow copies it to the root of fbnex.com).
+const base = 'http://127.0.0.1:8767/apps/site/';
 const server = await startServer(path.join(here, '..', '..'), 8767);
 
 const CONFIG = "export const SUPABASE_URL = 'https://test.supabase.co';\nexport const SUPABASE_ANON_KEY = 'test-anon-key';\n";
@@ -57,7 +58,7 @@ try {
   await send('Page.navigate', { url: base });
   await waitFor(`document.querySelector('#acesso form')`, 'page');
   await sleep(1200);
-  check('nav has the Entrar link to the dashboard', await ev(`document.querySelector('.nav__actions a.nav__link')?.getAttribute('href') === 'apps/dashboard/'`));
+  check('nav has the Entrar link to the dashboard', await ev(`document.querySelector('.nav__actions a.nav__link')?.getAttribute('href') === 'apps/dashboard/auth.html'`));
   check('footer links privacy and terms', await ev(`!!document.querySelector('.footer__legal a[href="privacidade.html"]') && !!document.querySelector('.footer__legal a[href="termos.html"]')`));
   // Invalid: nothing is sent.
   await submit();
@@ -66,11 +67,11 @@ try {
   // Valid: stored.
   await fill('#f-email', 'ana@test.dev'); await fill('#f-app', 'uma api em Node');
   await submit();
-  await waitFor(`document.querySelector('#acesso [data-form-status]').textContent.includes('chegou')`, 'success');
+  await waitFor(`document.querySelector('#acesso [data-form-status]').textContent.includes('Guardámos')`, 'success');
   check('valid request is posted to access_requests', posts.length === 1 && posts[0].url === 'https://test.supabase.co/rest/v1/access_requests');
   check('request sends the key as apikey, and no Bearer for a non-JWT key', posts[0].headers.apikey === 'test-anon-key' && !('Authorization' in posts[0].headers));
   check('request body is the email and the app', posts[0].body === JSON.stringify({ email: 'ana@test.dev', app: 'uma api em Node' }));
-  check('success message shown and form cleared', (await status()).startsWith('O teu pedido de acesso chegou') && (await ev(`document.querySelector('#f-email').value`)) === '');
+  check('success message shown and form cleared', (await status()).startsWith('Guardámos o teu email') && (await ev(`document.querySelector('#f-email').value`)) === '');
   check('no navigation to mailto happened', (await ev('location.href')).startsWith(base));
   // Duplicate: friendly message.
   nextStatus = 409;

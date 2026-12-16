@@ -192,6 +192,10 @@ const PT = {
   'No sites yet. Publish your first one above: it takes about a minute.': 'Ainda não tens sites. Publica o primeiro aqui em cima: demora cerca de um minuto.',
 
   // sign in with GitHub or Google
+  'Welcome back to your FBNEX workspace.': 'Bem-vindo de volta ao FBNEX.',
+  'Start on the Free plan. No payment details needed.': 'Começa no plano grátis. Não pedimos dados de pagamento.',
+  'We will email you a link to choose a new password.': 'Enviamos-te um email com um link para escolheres uma palavra-passe nova.',
+  'Enter the new password for your account.': 'Escreve a palavra-passe nova da tua conta.',
   'Or continue with': 'Ou continua com',
   'Sign-in was cancelled. Try again, or use your email and password.': 'O início de sessão foi cancelado. Tenta outra vez, ou usa o teu email e palavra-passe.',
   'Sign-in with that account did not work. Try again.': 'Não foi possível entrar com essa conta. Tenta outra vez.',
