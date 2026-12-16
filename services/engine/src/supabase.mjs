@@ -37,6 +37,14 @@ export function createSupabase(url, key) {
       if (!response.ok) throw new Error(`Storage download ${bucket}/${path}: ${response.status}`);
       return Buffer.from(await response.arrayBuffer());
     },
+    /** Names in a folder of a bucket (one level; folders come back without an id). */
+    async storageList(bucket, prefix = '') {
+      const response = await fetch(`${url}/storage/v1/object/list/${bucket}`, {
+        method: 'POST', headers, body: JSON.stringify({ prefix, limit: 1000, sortBy: { column: 'name', order: 'desc' } }),
+      });
+      if (!response.ok) throw new Error(`Storage list ${bucket}/${prefix}: ${response.status}`);
+      return response.json();
+    },
     async storageRemove(bucket, paths) {
       if (!paths.length) return;
       const response = await fetch(`${url}/storage/v1/object/${bucket}`, {

@@ -24,8 +24,8 @@ const SUPABASE_STUB = `
   $$;
   -- Supabase Storage, reduced to what the backups migration uses.
   create schema storage;
-  create table storage.buckets (id text primary key, name text not null, public boolean default false);
-  create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text references storage.buckets (id), name text not null);
+  create table storage.buckets (id text primary key, name text not null, public boolean default false, file_size_limit bigint);
+  create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text references storage.buckets (id), name text not null, metadata jsonb);
   alter table storage.objects enable row level security;
   create function storage.foldername(name text) returns text[] language sql immutable as $$
     select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1]
@@ -377,6 +377,40 @@ test('a site can be published from uploaded files, by its owner only', async () 
   assert.deepEqual(d, { status: 'queued', source_path: path, commit_message: 'Uploaded files' });
   await assert.rejects(asUser(db, USER_A, () => db.query(`select public.request_upload_deploy('${web.id}', '${pg.id}/other.zip')`)), /does not belong to this site/);
   await assert.rejects(asUser(db, USER_B, () => db.query(`select public.request_upload_deploy('${web.id}', '${path}')`)), /Service not found/);
+});
+
+test('only administrators list accounts and grant deploy access', async () => {
+  await assert.rejects(asUser(db, USER_B, () => db.query('select * from public.admin_accounts()')), /Administrators only/);
+  await assert.rejects(asUser(db, USER_B, () => db.query(`select public.admin_set_deploy_access('${USER_B}', true)`)), /Administrators only/);
+  await assert.rejects(asUser(db, USER_B, () => db.query(`update public.profiles set is_admin = true where id = '${USER_B}'`)), /permission denied/);
+  await rows(db, `update public.profiles set is_admin = true where id = '${USER_A}'`);
+  await rows(db, `update public.profiles set can_deploy = false where id = '${USER_B}'`);
+  const accounts = await asUser(db, USER_A, () => rows(db, 'select id, email, can_deploy from public.admin_accounts()'));
+  assert.ok(accounts.some((a) => a.id === USER_B && a.email === 'b@test.dev' && a.can_deploy === false));
+  await asUser(db, USER_A, () => db.query(`select public.admin_set_deploy_access('${USER_B}', true)`));
+  const [b] = await rows(db, `select can_deploy from public.profiles where id = '${USER_B}'`);
+  assert.equal(b.can_deploy, true);
+  await assert.rejects(as(db, 'anon', null, () => db.query('select * from public.admin_accounts()')), /permission denied/);
+});
+
+test('uploads count against a storage quota per account', async () => {
+  const [web] = await rows(db, `select s.id from public.services s join public.projects p on p.id = s.project_id where p.owner_id = '${USER_A}' and s.kind = 'web' limit 1`);
+  const [{ used_bytes: before }] = await asUser(db, USER_A, () => rows(db, 'select used_bytes, limit_bytes from public.my_storage()'));
+  await rows(db, `insert into storage.objects (bucket_id, name, metadata) values ('uploads', '${web.id}/big.zip', '{"size": 209715200}')`);
+  const [usage] = await asUser(db, USER_A, () => rows(db, 'select used_bytes, limit_bytes from public.my_storage()'));
+  assert.equal(Number(usage.used_bytes) - Number(before), 209715200);
+  assert.equal(Number(usage.limit_bytes), 100 * 1024 * 1024);
+  await assert.rejects(asUser(db, USER_A, () => db.query(`select public.request_upload_deploy('${web.id}', '${web.id}/big.zip')`)), /use 200 MB of your 100 MB/);
+  await assert.rejects(asUser(db, USER_A, () => db.query(`select public.upload_usage_bytes('${USER_A}')`)), /permission denied/);
+  const [{ file_size_limit }] = await rows(db, "select file_size_limit from storage.buckets where id = 'uploads'");
+  assert.equal(Number(file_size_limit), 52428800);
+});
+
+test('FBNEX names cannot be claimed as custom domains', async () => {
+  const [api] = await rows(db, "select id from public.services where name = 'api' and project_id in (select id from public.projects where name = 'engine')");
+  for (const host of ['shop.apps.fbnex.com', 'fbnex.com', 'x.1-2-3-4.sslip.io']) {
+    await assert.rejects(asUser(db, USER_A, () => db.query(`insert into public.domains (service_id, hostname) values ('${api.id}', '${host}')`)), /check constraint/, host);
+  }
 });
 
 test('deleting an account removes everything it owns', async () => {

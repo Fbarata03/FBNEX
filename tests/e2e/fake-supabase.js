@@ -157,6 +157,17 @@ export function createClient() {
         if (service.status !== 'running') service.status = 'queued';
         save(db); return ok(id);
       }
+      if (fn === 'my_storage') return ok([{ used_bytes: (db.uploads ?? []).reduce((n, u) => n + u.size, 0), limit_bytes: 100 * 1024 * 1024 }]);
+      const isAdmin = db.profiles.find((p) => p.id === me)?.is_admin;
+      if (fn === 'admin_accounts') {
+        if (!isAdmin) return err('Administrators only', '42501');
+        return ok(db.profiles.map((p) => ({ id: p.id, email: db.users.find((u) => u.id === p.id)?.email, display_name: p.display_name, created_at: p.created_at, can_deploy: p.can_deploy, service_limit: p.service_limit, projects: db.projects.filter((x) => x.owner_id === p.id).length, running: 0 })).sort((a, b) => Number(a.can_deploy) - Number(b.can_deploy)));
+      }
+      if (fn === 'admin_set_deploy_access') {
+        if (!isAdmin) return err('Administrators only', '42501');
+        const target = db.profiles.find((p) => p.id === args.p_user); if (target) target.can_deploy = args.p_allowed;
+        save(db); return ok(null);
+      }
       if (fn === 'request_upload_deploy') {
         const service = mine(args.p_service);
         if (!service) return err('Service not found', '42501');

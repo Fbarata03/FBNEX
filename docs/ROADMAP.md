@@ -87,7 +87,11 @@ Phases are done in order. A phase is finished only when its checks pass and the 
 - [x] Getting-started guide on the dashboard Documentation page; search engine files and metadata on fbnex.com
 - [x] Simpler than Railway and Render (16 Dec 2026): "Publicar um site" assistant in three steps with repository detection and database suggestion, progress page, plain-language errors, dashboard in Portuguese by default and English optional (TD-21)
 - [x] Publishing without GitHub, like Netlify Drop (16 Dec 2026): drop a folder or a ZIP in the assistant, it is described, uploaded to private storage and deployed; "Upload a new version" on such sites (TD-22)
-- [ ] Prune old uploads; cron jobs; restoring a backup from the dashboard (manual for now)
+- [x] Old uploads pruned hourly (3 newest per site plus the live one); 100 MB of uploads per account, 50 MB per upload (16 Dec 2026)
+- [x] Account approval on a dashboard Administration page for administrators; language button (PT/EN) in the top bar of every page; fbnex.com names cannot be claimed as custom domains
+- [x] Guide and feedback form for tests with external users (docs/USER_TESTING.md)
+- [ ] Run the external user tests; support email address; site addresses on fbnex.com instead of sslip.io
+- [ ] Cron jobs; restoring a backup from the dashboard (manual for now)
 - [ ] Stronger isolation for untrusted customers (gVisor or one VM per customer) and per-service disk quotas
 - [ ] More than one engine server
 

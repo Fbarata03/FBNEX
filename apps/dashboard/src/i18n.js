@@ -183,6 +183,13 @@ const PT = {
   'Add a "start" script to package.json, or FBNEX will not know how to start the app.': 'Junta um script "start" ao package.json, senão o FBNEX não sabe como arrancar a aplicação.',
   'Add a Procfile with a "web:" line, or a main.py or app.py file.': 'Junta um Procfile com uma linha "web:", ou um ficheiro main.py ou app.py.',
 
+  // administration and quotas
+  'Administration': 'Administração', 'Accounts': 'Contas', 'Created': 'Criada',
+  'Projects / running': 'Projetos / a funcionar', 'Publishing': 'Publicar', 'Approved': 'Aprovada', 'Waiting': 'À espera',
+  'Approve': 'Aprovar', 'Withdraw': 'Retirar', 'Nobody is waiting': 'Ninguém à espera',
+  'Accounts and who may publish. New accounts wait here until you approve them.': 'As contas e quem pode publicar. As contas novas ficam aqui à espera da tua aprovação.',
+  'Administrators only': 'Só para administradores',
+
   // publishing without GitHub
   "Or upload your site's files": 'Ou envia os ficheiros do teu site',
   'No GitHub needed: drop the folder of your site here, or choose it. A ZIP file works too. Up to 50 MB.': 'Não precisas de GitHub: arrasta para aqui a pasta do teu site, ou escolhe-a. Também serve um ficheiro ZIP. Até 50 MB.',
@@ -235,6 +242,10 @@ const PT_PATTERNS = [
   [/^Your account can run (\d+) services at once\. Remove one before deploying another\.$/, 'A tua conta pode ter $1 partes a funcionar ao mesmo tempo. Retira uma antes de publicar outra.'],
   [/^Step (\d) of 3$/, 'Passo $1 de 3'],
   [/^(\d+) files$/, '$1 ficheiros'],
+  [/^(\d+) waiting for approval$/, '$1 à espera de aprovação'],
+  [/^(.+) can publish now\.$/, '$1 já pode publicar.'], [/^(.+) can no longer publish\.$/, '$1 deixou de poder publicar.'],
+  [/^Uploaded files: (.+) of (.+)\.$/, 'Ficheiros enviados: $1 de $2.'],
+  [/^Your uploaded files use (\d+) MB of your (\d+) MB\. .*$/, 'Os teus ficheiros enviados ocupam $1 MB dos teus $2 MB. Apaga sites de que já não precisas, ou publica a partir do GitHub.'],
   [/^(.+) · FBNEX$/, (m, page) => `${translateText(page)} · FBNEX`],
 ];
 

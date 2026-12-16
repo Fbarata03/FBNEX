@@ -526,3 +526,11 @@ img, svg { display: block; }
 .dropzone__title { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; }
 .dropzone__title .icon { color: var(--signal); }
 .dropzone p { margin: 0 0 12px; }
+
+/* ------------------------------------------------------------ language toggle (top bar) */
+.lang-toggle {
+  height: 36px; min-width: 44px; padding: 0 10px; border-radius: var(--r-sm); border: 1px solid var(--line-strong);
+  background: transparent; color: var(--text); font: 700 13px/1 var(--mono); letter-spacing: .04em; cursor: pointer;
+}
+.lang-toggle:hover { border-color: var(--signal); color: var(--signal); }
+.lang-toggle:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }

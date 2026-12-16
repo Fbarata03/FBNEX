@@ -94,7 +94,7 @@ export async function updatePassword(password) {
 export async function getProfile() {
   const sb = await client();
   const [{ data: profile, error }, { data: userData }] = await Promise.all([
-    sb.from('profiles').select('id, display_name, created_at, can_deploy, service_limit').single(),
+    sb.from('profiles').select('id, display_name, created_at, can_deploy, service_limit, storage_limit_mb, is_admin').single(),
     sb.auth.getUser(),
   ]);
   fail(error);
@@ -380,6 +380,28 @@ export async function requestUploadDeploy(serviceId, path) {
   const { data, error } = await sb.rpc('request_upload_deploy', { p_service: serviceId, p_path: path });
   fail(error);
   return data;
+}
+
+/** Uploaded files this account keeps, against its limit. */
+export async function myStorage() {
+  const sb = await client();
+  const { data, error } = await sb.rpc('my_storage');
+  fail(error);
+  return Array.isArray(data) ? data[0] : data;
+}
+
+/** Administrators: every account, whether it may deploy, and how much it uses. */
+export async function adminAccounts() {
+  const sb = await client();
+  const { data, error } = await sb.rpc('admin_accounts');
+  fail(error);
+  return data ?? [];
+}
+
+export async function adminSetDeployAccess(userId, allowed) {
+  const sb = await client();
+  const { error } = await sb.rpc('admin_set_deploy_access', { p_user: userId, p_allowed: allowed });
+  fail(error);
 }
 
 /** Queues a deployment of the service from the latest commit of its repository. */

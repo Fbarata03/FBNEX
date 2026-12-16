@@ -246,6 +246,12 @@ const ACTIONS = {
     input.value = '';
     input.click();
   },
+  'admin-access': async (target) => {
+    const allow = target.dataset.allow === 'true';
+    await runBusy(target, () => api.adminSetDeployAccess(target.dataset.id, allow));
+    toast(allow ? `${target.dataset.name} can publish now.` : `${target.dataset.name} can no longer publish.`);
+    await render();
+  },
   'wizard-back': async () => {
     ctx.wizard = { step: 1, input: ctx.wizard?.input ?? '' };
     await render();
@@ -607,6 +613,13 @@ document.addEventListener('keydown', (e) => {
 /* ------------------------------------------------------------ start */
 async function start() {
   startTranslation();
+  const toggle = $('#lang-toggle');
+  if (toggle) {
+    const other = document.documentElement.lang === 'en' ? 'pt' : 'en';
+    toggle.dataset.lang = other;
+    toggle.textContent = other.toUpperCase();
+    toggle.setAttribute('aria-label', other === 'pt' ? 'Mudar a língua: português' : 'Change language: English');
+  }
   renderNav();
   if (api.isConfigured) {
     let session = null;
@@ -623,6 +636,9 @@ async function start() {
       return;
     }
     await api.onAuthChange((event) => { if (event === 'SIGNED_OUT') goToSignIn(); });
+    if (ctx.profile.is_admin) {
+      $('#nav-main').insertAdjacentHTML('beforeend', `<li><a class="nav__link" href="#/admin" data-path="admin">${icon('lock')}<span>Administration</span></a></li>`);
+    }
     renderAccount();
   }
   await render();

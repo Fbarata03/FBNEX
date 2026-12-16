@@ -1,0 +1,33 @@
+name: Opinião sobre o FBNEX
+description: Para quem está a experimentar o FBNEX (teste com utilizadores).
+title: "Opinião: "
+labels: [feedback]
+body:
+  - type: textarea
+    id: easy
+    attributes:
+      label: O que foi mais fácil?
+    validations:
+      required: true
+  - type: textarea
+    id: hard
+    attributes:
+      label: O que foi mais difícil, ou onde ficaste sem saber o que fazer?
+    validations:
+      required: true
+  - type: dropdown
+    id: published
+    attributes:
+      label: Conseguiste pôr um site no ar sem ajuda?
+      options: ["Sim", "Sim, mas com ajuda", "Não"]
+    validations:
+      required: true
+  - type: dropdown
+    id: recommend
+    attributes:
+      label: Recomendarias o FBNEX a alguém?
+      options: ["Sim", "Talvez", "Não"]
+  - type: textarea
+    id: other
+    attributes:
+      label: Mais alguma coisa? (nunca escrevas palavras-passe nem chaves aqui)

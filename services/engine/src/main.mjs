@@ -72,6 +72,7 @@ const timers = [
   every(60_000, 'cleanup', () => engine.runtime.cleanup()),
   // Checked hourly; each database is backed up once per UTC day.
   every(60 * 60_000, 'backups', () => engine.runtime.backupDatabases()),
+  every(60 * 60_000, 'uploads', () => engine.runtime.pruneUploads()),
   // Free disk: build cache older than 3 days and images no container uses.
   every(6 * 60 * 60_000, 'disk', async () => {
     await docker(['builder', 'prune', '-f', '--filter', 'until=72h'], { timeout: 10 * 60_000 });

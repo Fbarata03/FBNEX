@@ -252,5 +252,24 @@ export function createRuntime({ sb, docker, config, proxy, routeFor, resolve = r
     return done;
   }
 
-  return { ensureNetwork, variablesFor, provisionDatabase, collectMetrics, pruneMetrics, syncDomains, cleanup, backupDatabases };
+  /**
+   * Uploaded sites keep their newest uploads (config.keepUploads, default 3) and whatever their live
+   * deployment runs; everything else, and every upload of a deleted service, is removed.
+   */
+  async function pruneUploads() {
+    const keep = config.keepUploads ?? 3;
+    const services = new Set((await sb.select('services', 'select=id')).map((s) => s.id));
+    const live = new Set((await sb.select('deployments', 'status=eq.live&source_path=not.is.null&select=source_path')).map((d) => d.source_path));
+    const folders = (await sb.storageList('uploads', '')).filter((entry) => entry.id === null || entry.id === undefined).map((entry) => entry.name);
+    const doomed = [];
+    for (const folder of folders) {
+      const files = (await sb.storageList('uploads', `${folder}/`)).filter((f) => f.id).map((f) => `${folder}/${f.name}`).sort().reverse();
+      if (!services.has(folder)) { doomed.push(...files); continue; }
+      doomed.push(...files.slice(keep).filter((path) => !live.has(path)));
+    }
+    for (let i = 0; i < doomed.length; i += 100) await sb.storageRemove('uploads', doomed.slice(i, i + 100));
+    return doomed.length;
+  }
+
+  return { ensureNetwork, variablesFor, provisionDatabase, collectMetrics, pruneMetrics, syncDomains, cleanup, backupDatabases, pruneUploads };
 }

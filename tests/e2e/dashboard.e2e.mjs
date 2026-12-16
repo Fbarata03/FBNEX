@@ -182,9 +182,10 @@ try {
   await waitFor(`document.documentElement.lang === 'pt-PT' && document.querySelector('.guide')`, 'portuguese page');
   check('Portuguese: the menu starts with Publicar um site', (await text('.nav__link[data-path="new"] span')) === 'Publicar um site');
   check('Portuguese: plain words and the Portuguese guide', (await text('.nav__link[data-path="logs"] span')) === 'Registos' && (await text('#content .guide h2')) === '1. A tua conta');
-  await ev(`localStorage.setItem('fbnex-lang', 'en')`);
-  await send('Page.reload');
+  check('Portuguese: the top bar offers English', (await text('#lang-toggle')) === 'EN');
+  await click('#lang-toggle');
   await waitFor(`document.documentElement.lang === 'en' && document.querySelector('#content h1')`, 'english again');
+  check('the language button in the top bar switches to English', (await text('#lang-toggle')) === 'PT' && (await text('.nav__link[data-path="new"] span')) === 'Publish a site');
   // 8. Databases page lists the postgres service.
   await ev(`location.hash = '#/databases'`);
   await waitFor(`document.querySelector('#content h1')?.textContent === 'Databases' && document.querySelector('#content tbody')`, 'databases');
@@ -256,6 +257,16 @@ try {
   await click('[data-form="wizard-publish"] [type="submit"]');
   await waitFor(`location.hash.startsWith('#/publishing/') && document.querySelector('.progress-track')`, 'publishing the upload', 10000);
   check('the files are uploaded and their deployment is queued', await ev(`(() => { const db = JSON.parse(sessionStorage.getItem('fake-supabase-db')); const d = db.deployments.find((x) => x.source_path); return Boolean(d && d.status === 'queued' && db.uploads?.some((u) => u.bucket === 'uploads' && u.path === d.source_path)); })()`));
+  // 12d. An administrator approves accounts from the Administration page.
+  await ev(`(() => { const db = JSON.parse(sessionStorage.getItem('fake-supabase-db')); db.profiles.forEach((p) => { p.is_admin = true; }); db.users.push({ id: 'u-waiting', email: 'new@test.dev', password: 'x' }); db.profiles.push({ id: 'u-waiting', display_name: 'Nova Conta', created_at: new Date().toISOString(), can_deploy: false, service_limit: 3 }); sessionStorage.setItem('fake-supabase-db', JSON.stringify(db)); })()`);
+  await send('Page.reload');
+  await waitFor(`document.querySelector('.nav__link[data-path="admin"]')`, 'admin link');
+  await ev(`location.hash = '#/admin'`);
+  await waitFor(`document.querySelector('[data-action="admin-access"]')`, 'admin page');
+  check('the administration page lists the account waiting for approval', (await text('#content tbody tr .badge')) === 'Waiting' && (await text('#content .card__head p')) === '1 waiting for approval');
+  await click('[data-action="admin-access"]');
+  await waitFor(`document.querySelector('#content .card__head p')?.textContent === 'Nobody is waiting'`, 'approved');
+  check('approving gives the account deploy access', await ev(`JSON.parse(sessionStorage.getItem('fake-supabase-db')).profiles.find((p) => p.id === 'u-waiting').can_deploy === true`));
   // 13. Sign out, then sign in with the same account.
   await click('[aria-controls="profile-menu"]');
   await click('#profile-action');

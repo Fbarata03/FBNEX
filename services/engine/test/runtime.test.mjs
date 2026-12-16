@@ -165,3 +165,20 @@ test('each running database is backed up once a day to private storage; old back
   assert.ok(removed.includes('x/old.sql.gz'), 'backups past the retention are deleted');
   assert.equal(await runtime.backupDatabases(now), 0, 'only once per day');
 });
+
+test('old uploads are pruned: the newest three and the live one stay, deleted services lose all', async () => {
+  const removed = [];
+  const store = {
+    '': [{ name: 'svc-a', id: null }, { name: 'svc-gone', id: null }],
+    'svc-a/': ['site-1.zip', 'site-2.zip', 'site-3.zip', 'site-4.zip', 'site-5.zip'].map((name) => ({ name, id: name })),
+    'svc-gone/': [{ name: 'site-9.zip', id: 'x' }],
+  };
+  const sb = {
+    select: async (t) => (t === 'services' ? [{ id: 'svc-a' }] : [{ source_path: 'svc-a/site-1.zip' }]),
+    storageList: async (bucket, prefix) => store[prefix],
+    storageRemove: async (bucket, paths) => { assert.equal(bucket, 'uploads'); removed.push(...paths); },
+  };
+  const runtime = createRuntime({ sb, docker: async () => '', config: { keepUploads: 3 }, proxy: createProxy(), routeFor });
+  assert.equal(await runtime.pruneUploads(), 2);
+  assert.deepEqual(removed.sort(), ['svc-a/site-2.zip', 'svc-gone/site-9.zip']);
+});

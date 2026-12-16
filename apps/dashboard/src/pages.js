@@ -404,10 +404,12 @@ async function settings(ctx) {
       <div class="field"><label for="email">Email</label><input id="email" type="email" value="${escapeHtml(p.email)}" disabled aria-describedby="email-hint"><small id="email-hint">Used to sign in. Changing it arrives later.</small></div>
       <div><button class="btn btn--primary" type="submit">Save changes</button></div>
     </form>` });
+  const storage = await api.myStorage().catch(() => null);
+  const storageLine = storage ? `<p class="muted" style="margin:0 0 16px">Uploaded files: ${formatBytes(Number(storage.used_bytes))} of ${formatBytes(Number(storage.limit_bytes))}.</p>` : '';
   const access = p.can_deploy
     ? `Deploy access: approved, up to ${escapeHtml(String(p.service_limit))} services running at once.`
     : 'Deploy access: waiting for review. You can set up projects now; running code on FBNEX starts once your account is approved.';
-  const account = Card({ title: 'Account', headerRight: Badge('Signed in', 'success'), body: `<p class="muted" style="margin:0 0 8px">Signed in as ${escapeHtml(p.email)}.</p><p class="muted" style="margin:0 0 16px">${access}</p>
+  const account = Card({ title: 'Account', headerRight: Badge('Signed in', 'success'), body: `<p class="muted" style="margin:0 0 8px">Signed in as ${escapeHtml(p.email)}.</p><p class="muted" style="margin:0 0 8px">${access}</p>${storageLine}
       <div class="btn-row">${Button({ label: 'Send password reset email', iconName: 'lock', action: 'reset-password' })}${Button({ label: 'Sign out', action: 'sign-out', variant: 'ghost' })}</div>` });
   const language = Card({ title: 'Language', description: 'Choose the language of the dashboard.', body: `<div class="btn-row">${[['pt', 'Português'], ['en', 'English']].map(([code, label]) => `<button class="btn btn--sm${lang === code ? ' btn--primary' : ''}" type="button" data-action="set-lang" data-lang="${code}" aria-pressed="${lang === code}" data-no-translate>${label}</button>`).join('')}</div>` });
   return PageHeader({ title: 'Settings', description: 'Profile, account, GitHub and plan.' }) + `<div class="stack">${profile}${language}${githubCard}${account}${billing}</div>`;
@@ -448,6 +450,27 @@ async function docs() {
 
 function notFound(text = 'This address does not match any page in the dashboard.') {
   return Card({ body: EmptyState({ iconName: 'info', title: 'Page not found', text, actions: Button({ label: 'Go to Overview', variant: 'primary', href: '#/overview' }) }), bodyClass: '' });
+}
+
+/* ------------------------------------------------------------ administration */
+
+/** Accounts waiting for deploy access first; approve or withdraw with one button. */
+async function admin(ctx) {
+  const header = PageHeader({ title: 'Administration', description: 'Accounts and who may publish. New accounts wait here until you approve them.' });
+  if (!ctx.live || !ctx.profile?.is_admin) return notFound();
+  const accounts = await api.adminAccounts();
+  const waiting = accounts.filter((a) => !a.can_deploy).length;
+  const row = (a) => `<tr>
+    <td><strong>${escapeHtml(a.display_name)}</strong><br><span class="muted mono">${escapeHtml(a.email)}</span></td>
+    <td>${timeTag(a.created_at)}</td>
+    <td>${escapeHtml(String(a.projects))} / ${escapeHtml(String(a.running))}</td>
+    <td>${a.can_deploy ? Badge('Approved', 'success') : Badge('Waiting', 'warning')}</td>
+    <td class="table__actions">${a.id === ctx.profile.id ? '' : `<button class="btn btn--sm${a.can_deploy ? ' btn--ghost' : ' btn--primary'}" type="button" data-action="admin-access" data-id="${escapeHtml(a.id)}" data-allow="${a.can_deploy ? 'false' : 'true'}" data-name="${escapeHtml(a.display_name)}">${a.can_deploy ? 'Withdraw' : 'Approve'}</button>`}</td></tr>`;
+  return header + Card({
+    title: 'Accounts', description: waiting ? `${waiting} waiting for approval` : 'Nobody is waiting',
+    body: `<div class="table-wrap"><table class="table"><thead><tr><th scope="col">Account</th><th scope="col">Created</th><th scope="col">Projects / running</th><th scope="col">Publishing</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead><tbody>${accounts.map(row).join('')}</tbody></table></div>`,
+    bodyClass: '',
+  });
 }
 
 /* ------------------------------------------------------------ publish assistant */
@@ -588,6 +611,7 @@ export function resolveRoute(path) {
   if (first === 'publishing' && second) return { title: 'Publishing your site', render: publishing, params: { id: second }, nav: 'new' };
   const pages = {
     new: { title: 'Publish a site', render: newSite },
+    admin: { title: 'Administration', render: admin },
     overview: { title: 'Overview', render: overview },
     projects: { title: 'Projects', render: projectsPage },
     deployments: { title: 'Deployments', render: deployments },
