@@ -69,7 +69,7 @@ Phases are done in order. A phase is finished only when its checks pass and the 
 - [x] 15 engine tests (detection, deploy flow with fakes, proxy) in CI
 - [x] Apply the migration to the live project (14 Dec 2026)
 - [x] Cloud server setup: `infra/engine-server` (Docker, Node.js, Caddy with on-demand HTTPS on sslip.io, systemd, firewall)
-- [ ] Create the Oracle Cloud Always Free VM and start the engine there
+- [x] Oracle Cloud Always Free VM `fbnex-engine` (Madrid, ARM, 4 cores, 24 GB, 100 GB disk) running the engine; the FBNEX website deployed from GitHub and live with HTTPS at https://website-61df4bb3.51-170-51-10.sslip.io (16 Dec 2026)
 - [ ] An own domain for service addresses, then custom domains with HTTPS
 - [ ] Environment variables per service
 

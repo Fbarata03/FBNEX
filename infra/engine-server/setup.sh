@@ -17,8 +17,11 @@ ENV_FILE=/etc/fbnex/engine.env
 export DEBIAN_FRONTEND=noninteractive
 
 echo "==> Packages"
-apt-get update -q
-apt-get install -y -q ca-certificates curl git gnupg debian-keyring debian-archive-keyring apt-transport-https iptables-persistent
+# A fresh VM runs cloud-init and unattended upgrades first; wait for them to release apt.
+cloud-init status --wait >/dev/null 2>&1 || true
+export APT="apt-get -o DPkg::Lock::Timeout=600"
+$APT update -q
+$APT install -y -q ca-certificates curl git gnupg debian-keyring debian-archive-keyring apt-transport-https iptables-persistent
 
 echo "==> Docker"
 command -v docker >/dev/null || curl -fsSL https://get.docker.com | sh
@@ -27,14 +30,14 @@ systemctl enable --now docker
 echo "==> Node.js 22"
 if ! command -v node >/dev/null || [ "$(node -p 'process.versions.node.split(".")[0]')" -lt 22 ]; then
   curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
-  apt-get install -y -q nodejs
+  $APT install -y -q nodejs
 fi
 
 echo "==> Caddy (HTTPS)"
 if ! command -v caddy >/dev/null; then
   curl -1sLf https://dl.cloudsmith.io/public/caddy/stable/gpg.key | gpg --dearmor --yes -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
   curl -1sLf https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt > /etc/apt/sources.list.d/caddy-stable.list
-  apt-get update -q && apt-get install -y -q caddy
+  $APT update -q && $APT install -y -q caddy
 fi
 
 echo "==> Engine user and code"

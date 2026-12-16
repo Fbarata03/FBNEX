@@ -4,7 +4,7 @@
 
 Cloud hosting and deployment SaaS: connect a GitHub repository and every push becomes a deploy, with databases, private networking, logs, environment variables, health checks, rollbacks and custom domains.
 
-> **Status: online and connected to Supabase.** Website: https://fbarata03.github.io/FBNEX/ · Dashboard: https://fbarata03.github.io/FBNEX/apps/dashboard/. Accounts use Supabase Auth; projects, services and early access requests are stored in Postgres protected by row level security (24 security tests, and checked on the live project: visitors are refused on all 10 tables). GitHub App `fbnex` is live: users connect GitHub in Settings and pick repositories; each push to a selected repository's default branch queues a deployment (verified live). The FBNEX Cloud Engine (`services/engine`) builds services into containers and runs them with health checks, zero-downtime switches and rollbacks; it runs on a cloud server set up by `infra/engine-server/setup.sh` (Oracle Cloud Always Free). See [docs/ROADMAP.md](docs/ROADMAP.md).
+> **Status: online and connected to Supabase.** Website: https://fbarata03.github.io/FBNEX/ · Dashboard: https://fbarata03.github.io/FBNEX/apps/dashboard/. Accounts use Supabase Auth; projects, services and early access requests are stored in Postgres protected by row level security (24 security tests, and checked on the live project: visitors are refused on all 10 tables). GitHub App `fbnex` is live: users connect GitHub in Settings and pick repositories; each push to a selected repository's default branch queues a deployment (verified live). The FBNEX Cloud Engine (`services/engine`) builds services into containers and runs them with health checks, zero-downtime switches and rollbacks; it runs on an Oracle Cloud Always Free server (Madrid, ARM, 4 cores, 24 GB) set up by `infra/engine-server/setup.sh`. First live service: the FBNEX website itself, deployed from GitHub at https://website-61df4bb3.51-170-51-10.sslip.io. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## What is here
 
@@ -25,7 +25,7 @@ Cloud hosting and deployment SaaS: connect a GitHub repository and every push be
 | `apps/api/` | Future API, only if Supabase is not enough | Not started |
 | `services/engine/` | FBNEX Cloud Engine: claims queued deployments, builds images (Dockerfile or detected Node, Python, Go, static), runs containers, health checks, traffic switch, rollback, logs ([README](services/engine/README.md)) | Implemented and tested; runs on a machine with Docker |
 | `services/builder/`, `services/orchestrator/` | Pointers to `services/engine` (TD-16) | Current |
-| `infra/engine-server/` | Cloud server setup for the engine: install script (Docker, Node.js, Caddy, firewall), systemd service, HTTPS on demand | Ready for an Oracle Cloud Always Free VM |
+| `infra/engine-server/` | Cloud server setup for the engine: install script (Docker, Node.js, Caddy, firewall), systemd service, HTTPS on demand | Running on the Oracle Cloud Always Free VM `fbnex-engine` |
 | `packages/ui/`, `packages/shared/` | Future shared tokens, components and types | Not started |
 | `infra/supabase/` | Database schema, RLS policies, triggers and their tests | Ready to apply ([README](infra/README.md)) |
 | `infra/supabase/functions/` | GitHub App installation, repository selection and signed webhook Edge Functions | Live on the Supabase project, GitHub App `fbnex` configured |
