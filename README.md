@@ -11,7 +11,7 @@ Cloud hosting and deployment SaaS: connect a GitHub repository and every push be
 | Path | What it is | State |
 |---|---|---|
 | `index.html` | Landing page (pt-PT), with an Entrar link to the dashboard | Live, static |
-| `apps/site/robots.txt`, `sitemap.xml`, `google42cefee46bbd347c.html` | Search engines: what to index (not the dashboard), the page list, Google Search Console verification | Live on fbnex.com |
+| `apps/site/robots.txt`, `sitemap.xml`, `google42cefee46bbd347c.html` | Search engines: what to index (not the dashboard), the page list, Google Search Console verification | Live on fbnex.com; verified in Google Search Console |
 | `privacidade.html`, `termos.html`, `legal.css` | Privacy policy and terms (pt-PT, pre-launch versions) | Current |
 | `js/access-form.js` | Sends the early access form to Supabase (`access_requests`); keeps the mailto fallback while not configured | Current |
 | `assets/` | Design system and kit used by the page | 42 files used, the rest is kit (see [asset audit](docs/ASSET_AUDIT.md)) |

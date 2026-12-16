@@ -64,8 +64,8 @@ The dashboard's Documentation page is a getting-started guide (account and appro
 
 ## 8. Before opening to the public
 
-- [ ] Tick "Enforce HTTPS" for fbnex.com (GitHub Pages settings)
-- [ ] Verify fbnex.com in Google Search Console and submit `https://fbnex.com/sitemap.xml`
+- [x] Tick "Enforce HTTPS" for fbnex.com (GitHub Pages settings; ticked by the owner, the redirect from http may take a while to apply)
+- [x] Verify fbnex.com in Google Search Console and submit `https://fbnex.com/sitemap.xml` (done by the owner, 16 Dec 2026)
 - [ ] Budget alert of 1 EUR in Oracle Billing (cost analysis showed no costs for 1 to 16 Dec 2026)
 - [ ] An own support and privacy email address; final terms and privacy policy
 - [ ] Decide how accounts are approved (who reviews, how fast)
