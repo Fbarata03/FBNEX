@@ -66,6 +66,14 @@ On the engine server, with real Docker (builds every app in `examples/`, crashes
 sudo node services/engine/scripts/smoke.mjs
 ```
 
+Backups end to end (PostgreSQL and Redis dumped, uploaded to Storage, downloaded and restored into new databases):
+
+```bash
+sudo bash -c 'set -a; . /etc/fbnex/engine.env; set +a; node services/engine/scripts/restore-check.mjs'
+```
+
+To restore Redis by hand: stop its container, copy `dump.rdb` into its volume, then start it with `--appendonly no` once (with append-only on, Redis would load its empty AOF instead) and turn append-only back on with `CONFIG SET appendonly yes`.
+
 Without Docker:
 
 ```bash

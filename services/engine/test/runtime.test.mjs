@@ -126,8 +126,13 @@ test('custom domains become active when DNS points here, and the proxy routes th
 
 test('cleanup removes containers and volumes of deleted services only', async () => {
   const { sb, docker, calls } = fakes({ services: [{ id: 'keep' }], containers: 'fbnex-web-a|keep\nfbnex-db-old|gone\n' });
-  const runtime = createRuntime({ sb, docker, config, proxy: createProxy(), routeFor });
+  const proxy = createProxy();
+  proxy.set('web-keep', 1111, 'keep');
+  proxy.set('old-gone', 2222, 'gone');
+  const runtime = createRuntime({ sb, docker, config, proxy, routeFor });
   assert.equal(await runtime.cleanup(), 1);
+  assert.equal(proxy.get('old-gone'), undefined, 'the route of a deleted service is forgotten');
+  assert.equal(proxy.get('web-keep').port, 1111);
   assert.ok(calls.some((c) => c[0] === 'rm' && c.includes('fbnex-db-old')));
   assert.ok(calls.some((c) => c[0] === 'volume' && c.includes(volumeFor('gone'))));
   assert.ok(!calls.some((c) => c[0] === 'rm' && c.includes('fbnex-web-a')));

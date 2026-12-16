@@ -83,6 +83,8 @@ Phases are done in order. A phase is finished only when its checks pass and the 
 - [x] Uptime check every 5 minutes (GitHub Actions): dashboard, website, engine health, Supabase; opens and closes an `outage` issue
 - [x] Disk maintenance every 6 hours (old build cache, unused images); the health report fails below 10% free disk
 - [x] Security review before real users (16 Dec 2026): deploy approval and per-account quota, domain TXT ownership proof, container firewall (no metadata, private network or host SSH), rpcbind off, constant-time webhook signature, dashboard Content Security Policy (TD-20)
+- [x] Readiness runs on the live system (16 Dec 2026): load test, real backup restore, engine kill during a build, full server reboot, onboarding a new account end to end; four bugs found and fixed (see docs/PRODUCTION_READINESS.md)
+- [x] Getting-started guide on the dashboard Documentation page; search engine files and metadata on fbnex.com
 - [ ] Cron jobs; restoring a backup from the dashboard (manual for now)
 - [ ] Stronger isolation for untrusted customers (gVisor or one VM per customer) and per-service disk quotas
 - [ ] More than one engine server

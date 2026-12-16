@@ -343,6 +343,8 @@ async function settings(ctx) {
     const account = Card({ title: 'Account', headerRight: Badge('Not signed in', 'warning'), body: `<p class="muted" style="margin:0 0 16px">The backend is not configured, so the dashboard runs in preview mode.</p>${Button({ label: 'Sign in', iconName: 'lock', action: 'sign-in' })}` });
     return PageHeader({ title: 'Settings', description: 'Workspace, account and plan.' }) + `<div class="stack">${general}${account}${billing}</div>`;
   }
+  // Read again: approval and limits can change while the dashboard is open.
+  ctx.profile = await api.getProfile().catch(() => ctx.profile);
   const p = ctx.profile;
   let github;
   try {
@@ -398,9 +400,25 @@ async function settings(ctx) {
   return PageHeader({ title: 'Settings', description: 'Profile, account, GitHub and plan.' }) + `<div class="stack">${profile}${githubCard}${account}${billing}</div>`;
 }
 
+/** The getting-started guide: what FBNEX runs, how, and its current limits. */
+const GUIDE = [
+  ['Your account', `<p>Create an account and confirm your email. You can set up projects straight away. Running code on FBNEX starts once your account is approved; Settings shows your status and how many services you may run at once (3 to start).</p>`],
+  ['Projects and services', `<p>A project groups the parts of one application. Add a <strong>web service</strong> (a site or an API), a <strong>worker</strong> (runs in the background), or a <strong>PostgreSQL</strong> or <strong>Redis</strong> database.</p>`],
+  ['Deploying from GitHub', `<p>In Settings, connect GitHub and choose the repository of each project; every push to its default branch then deploys on its own. A public repository also works by typing <span class="mono">owner/repository</span> on the service and pressing <strong>Deploy</strong>.</p>
+    <p>FBNEX uses the <span class="mono">Dockerfile</span> of the repository, or recognises Node.js (<span class="mono">package.json</span> with a <span class="mono">start</span> or <span class="mono">build</span> script), Python (<span class="mono">requirements.txt</span> with a <span class="mono">Procfile</span>, <span class="mono">main.py</span> or <span class="mono">app.py</span>), Go (<span class="mono">go.mod</span>) and static sites (<span class="mono">index.html</span>). Your app must listen on <span class="mono">0.0.0.0</span> and the port in the <span class="mono">PORT</span> variable.</p>
+    <p>A new version receives traffic only after it answers; if it fails, the previous one keeps serving. <strong>Roll back</strong> on the Deployments page redeploys an earlier commit.</p>`],
+  ['Variables and databases', `<p><strong>Variables</strong> on a service sets its environment variables; changes apply on the next deployment. Press <strong>Provision</strong> on a database: the services of the same project then receive <span class="mono">DATABASE_URL</span> or <span class="mono">REDIS_URL</span>. Databases are private to their project and backed up every day for 7 days; download a backup on the Databases page.</p>`],
+  ['Domains', `<p>Every web service gets an HTTPS address. To use your own domain, add it on the Domains page, then create two DNS records at your registrar: the address shown there (CNAME or A) and the TXT record that proves the domain is yours. The certificate is issued on the first visit.</p>`],
+  ['Logs and usage', `<p>The Logs page shows the build and the running output of each deployment. Each running service shows its CPU, memory and restarts; samples are kept for 24 hours.</p>`],
+  ['Limits during the preview', `<p>Each service runs with up to 1 GB of memory, 1 CPU and 256 processes. Builds stop after 30 minutes. Cron jobs and restoring a backup from the dashboard are not available yet. FBNEX is free during the preview.</p>`],
+  ['Help', `<p>Write to us through <a class="link" href="https://github.com/Fbarata03/FBNEX/issues" target="_blank" rel="noopener">GitHub Issues</a>, with the project name and what you expected to happen. Never paste passwords or keys there. Service status: <a class="link" href="https://fbnex-status.51-170-51-10.sslip.io/" target="_blank" rel="noopener">engine health</a>.</p>`],
+];
+
 async function docs() {
-  return PageHeader({ title: 'Documentation', description: 'Guides for projects, deployments, databases and domains.' })
-    + Card({ body: EmptyState({ iconName: 'book', title: 'Documentation is being written', text: 'Guides will be published with the features they describe. The current project plan is in docs/ROADMAP.md in the repository.', actions: Button({ label: 'Back to Overview', iconName: 'overview', href: '#/overview' }) }), bodyClass: '' });
+  const toc = `<ol class="guide-toc">${GUIDE.map(([title]) => `<li>${escapeHtml(title)}</li>`).join('')}</ol>`;
+  const sections = GUIDE.map(([title, body], i) => `<section class="guide" aria-labelledby="guide-${i}-title"><h2 id="guide-${i}-title">${i + 1}. ${escapeHtml(title)}</h2>${body}</section>`).join('');
+  return PageHeader({ title: 'Documentation', description: 'How to deploy on FBNEX: from an account to a running service with its database and domain.' })
+    + Card({ title: 'Getting started', body: toc + sections });
 }
 
 function notFound(text = 'This address does not match any page in the dashboard.') {

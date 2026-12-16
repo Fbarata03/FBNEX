@@ -158,7 +158,7 @@ export function createEngine({ sb, docker, dockerStream, followLogs, github, pro
       attachRuntimeLogs(service, deployment.id, container);
 
       const port = await waitHealthy(service, container, log);
-      if (port) proxy.set(route, port);
+      if (port) proxy.set(route, port, service.id);
       const url = port ? publicUrl(route) : null;
 
       // Traffic now goes to the new container; retire the previous deployments of this service.
@@ -220,7 +220,7 @@ export function createEngine({ sb, docker, dockerStream, followLogs, github, pro
         await setService(d.service.id, 'failed');
         continue;
       }
-      if (d.service.kind === 'web') proxy.set(routeFor(d.service), await hostPort(container));
+      if (d.service.kind === 'web') proxy.set(routeFor(d.service), await hostPort(container), d.service.id);
       attachRuntimeLogs(d.service, d.id, container);
     }
     return { interrupted: interrupted.length, live: live.length };

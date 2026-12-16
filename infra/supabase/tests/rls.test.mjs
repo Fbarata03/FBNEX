@@ -362,3 +362,13 @@ test('every domain gets a secret verification token', async () => {
   assert.match(d.verification_token, /^[0-9a-f]{32}$/);
   await assert.rejects(asUser(db, USER_A, () => db.query(`insert into public.domains (service_id, hostname, verification_token) values ('${api.id}', 'chosen.example.com', '${'0'.repeat(32)}')`)), /permission denied|row-level security/);
 });
+
+test('deleting an account removes everything it owns', async () => {
+  const [before] = await rows(db, `select count(*)::int n from public.projects where owner_id = '${USER_B}'`);
+  assert.ok(before.n > 0, 'the account owns projects with services and deployments');
+  await db.query(`delete from auth.users where id = '${USER_B}'`);
+  for (const [table, where] of [['profiles', `id = '${USER_B}'`], ['projects', `owner_id = '${USER_B}'`], ['activity', `owner_id = '${USER_B}'`]]) {
+    const [{ n }] = await rows(db, `select count(*)::int n from public.${table} where ${where}`);
+    assert.equal(n, 0, table);
+  }
+});

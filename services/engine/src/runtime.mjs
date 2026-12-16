@@ -206,6 +206,7 @@ export function createRuntime({ sb, docker, config, proxy, routeFor, resolve = r
       if (services.has(owner)) continue;
       await docker(['rm', '-f', name]).catch(() => {});
       await docker(['volume', 'rm', volumeFor(owner)]).catch(() => {});
+      proxy.removeService(owner);
       removed += 1;
     }
     return removed;

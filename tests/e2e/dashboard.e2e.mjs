@@ -159,6 +159,10 @@ try {
   check('projects count is 1 and, after a deploy, every route step is done', (await text('.stats dd')) === '1' && (await ev("document.querySelector('.route__step--current')")) === null && (await ev("document.querySelectorAll('.route__step--done').length")) === 4);
   check('activity lists the real events', (await ev(`document.querySelectorAll('#activity-panel .feed__item').length`)) === 4);
   await shot('live-overview');
+  // 7b. The getting-started guide is there.
+  await ev(`location.hash = '#/docs'`);
+  await waitFor(`document.querySelectorAll('#content .guide').length`, 'guide');
+  check('the documentation has the getting-started guide', (await ev(`document.querySelectorAll('#content .guide').length`)) === 8);
   // 8. Databases page lists the postgres service.
   await ev(`location.hash = '#/databases'`);
   await waitFor(`document.querySelector('#content h1')?.textContent === 'Databases' && document.querySelector('#content tbody')`, 'databases');

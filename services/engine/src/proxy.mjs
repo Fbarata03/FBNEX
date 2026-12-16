@@ -14,7 +14,7 @@ export function routeName(host = '') {
 export const STATUS_ROUTE = 'fbnex-status';
 
 export function createProxy({ health = null } = {}) {
-  const routes = new Map(); // route -> { port }
+  const routes = new Map(); // route -> { port, serviceId }
   let domains = new Map(); // custom hostname -> route
   const lookup = (host = '') => routes.get(domains.get(host.split(':')[0].toLowerCase()) ?? routeName(host));
 
@@ -63,7 +63,9 @@ export function createProxy({ health = null } = {}) {
 
   return {
     server,
-    set: (route, port) => routes.set(route, { port }),
+    set: (route, port, serviceId = null) => routes.set(route, { port, serviceId }),
+    /** Forgets the routes of a deleted service, so its address answers 404 instead of 502. */
+    removeService: (serviceId) => { for (const [route, target] of routes) if (target.serviceId === serviceId) routes.delete(route); },
     remove: (route) => routes.delete(route),
     setDomains: (map) => { domains = new Map(map); },
     get: (route) => routes.get(route),

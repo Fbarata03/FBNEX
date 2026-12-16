@@ -1,4 +1,5 @@
+# The dashboard is a signed-in area; everything else may be indexed.
 User-agent: *
-Allow: /
+Disallow: /apps/
 
 Sitemap: https://fbnex.com/sitemap.xml
