@@ -183,9 +183,17 @@ const PT = {
   'Add a "start" script to package.json, or FBNEX will not know how to start the app.': 'Junta um script "start" ao package.json, senão o FBNEX não sabe como arrancar a aplicação.',
   'Add a Procfile with a "web:" line, or a main.py or app.py file.': 'Junta um Procfile com uma linha "web:", ou um ficheiro main.py ou app.py.',
 
+  // overview
+  'Drop the folder of your site here, or paste the link of its GitHub repository. FBNEX does the rest.': 'Arrasta para aqui a pasta do teu site, ou cola o link do repositório no GitHub. O FBNEX trata do resto.',
+  "Drop your site's folder here": 'Arrasta para aqui a pasta do teu site', 'Or paste a GitHub link': 'Ou cola um link do GitHub',
+  'Your sites': 'Os teus sites', 'All projects': 'Todos os projetos', 'Publishing': 'A publicar',
+  'Needs attention': 'Precisa de atenção', 'Not published': 'Por publicar', 'No address yet': 'Ainda sem endereço',
+  'Follow': 'Acompanhar', 'Manage': 'Gerir',
+  'No sites yet. Publish your first one above: it takes about a minute.': 'Ainda não tens sites. Publica o primeiro aqui em cima: demora cerca de um minuto.',
+
   // administration and quotas
   'Administration': 'Administração', 'Accounts': 'Contas', 'Created': 'Criada',
-  'Projects / running': 'Projetos / a funcionar', 'Publishing': 'Publicar', 'Approved': 'Aprovada', 'Waiting': 'À espera',
+  'Projects / running': 'Projetos / a funcionar', 'Can publish': 'Pode publicar', 'Approved': 'Aprovada', 'Waiting': 'À espera',
   'Approve': 'Aprovar', 'Withdraw': 'Retirar', 'Nobody is waiting': 'Ninguém à espera',
   'Accounts and who may publish. New accounts wait here until you approve them.': 'As contas e quem pode publicar. As contas novas ficam aqui à espera da tua aprovação.',
   'Administrators only': 'Só para administradores',

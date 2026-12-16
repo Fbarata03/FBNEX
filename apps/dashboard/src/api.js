@@ -305,6 +305,20 @@ export async function deleteDomain(id) {
   fail(error);
 }
 
+/** The user's sites (web services) with their public address, newest first. */
+export async function listSites() {
+  const sb = await client();
+  const { data, error } = await sb.from('services')
+    .select('id, name, slug, status, repository, created_at, project:projects(id, name), deployments(url, status, created_at)')
+    .eq('kind', 'web')
+    .order('created_at', { ascending: false });
+  fail(error);
+  return data.map((s) => {
+    const deployments = (s.deployments ?? []).sort((a, b) => b.created_at.localeCompare(a.created_at));
+    return { ...s, url: deployments.find((d) => d.status === 'live')?.url ?? null };
+  });
+}
+
 /** The newest backup of each given database. */
 export async function latestBackups(serviceIds) {
   if (!serviceIds.length) return {};

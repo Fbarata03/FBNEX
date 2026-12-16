@@ -92,6 +92,7 @@ Phases are done in order. A phase is finished only when its checks pass and the 
 - [x] Guide and feedback form for tests with external users (docs/USER_TESTING.md)
 - [x] Site names like Netlify: unique public name per site, `https://<name>.fbnex.com` (TD-24)
 - [x] Wildcard DNS `*.fbnex.com` at Amen and the engine on `https://{route}.fbnex.com`; sites already live moved on their own (16 Dec 2026)
+- [x] Ready-to-use pass (16 Dec 2026): no beta label; the overview leads with publishing (drop zone and GitHub link) and lists the sites with their addresses and states; the website invites people to create a free account and publish instead of an early access list
 - [ ] Run the external user tests; support email address
 - [ ] Cron jobs; restoring a backup from the dashboard (manual for now)
 - [ ] Stronger isolation for untrusted customers (gVisor or one VM per customer) and per-service disk quotas

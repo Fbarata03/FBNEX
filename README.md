@@ -10,7 +10,7 @@ Cloud hosting and deployment SaaS: connect a GitHub repository and every push be
 
 | Path | What it is | State |
 |---|---|---|
-| `index.html` | Landing page (pt-PT), with an Entrar link to the dashboard | Live, static |
+| `index.html` | Landing page (pt-PT): invites people to create a free account and publish (folder or GitHub), with an Entrar link to the dashboard; the email form stays for news | Live, static |
 | `apps/site/robots.txt`, `sitemap.xml`, `google42cefee46bbd347c.html` | Search engines: what to index (not the dashboard), the page list, Google Search Console verification | Live on fbnex.com; verified in Google Search Console |
 | `privacidade.html`, `termos.html`, `legal.css` | Privacy policy and terms (pt-PT, pre-launch versions) | Current |
 | `js/access-form.js` | Sends the early access form to Supabase (`access_requests`); keeps the mailto fallback while not configured | Current |
@@ -21,7 +21,7 @@ Cloud hosting and deployment SaaS: connect a GitHub repository and every push be
 | `.github/workflows/` | CI (tests on every push; browser test failures also become GitHub annotations), GitHub Pages publishing, Cloudflare Pages publishing (runs only with its secrets), uptime check every 5 minutes | Current |
 | `_old/index-v1.html` | First version of the landing page | Kept for reference |
 | `apps/site/` | Future home of the website | Empty (README), see TD-03 |
-| `apps/dashboard/` | Dashboard: **Publish a site** assistant (paste a GitHub link, or drop the site's folder or a ZIP with no GitHub at all, like Netlify; see what FBNEX found, publish, watch the progress), projects, services, deployments, databases, domains, logs, settings; **Portuguese by default, English optional** (`src/i18n.js`, TD-21). Design: wayfinding-sign look, charcoal with turquoise for actions and "you are here" and orange for highlights, Atkinson Hyperlegible self-hosted (no Google Fonts) | Connected to Supabase when `config.js` has the keys; preview mode otherwise ([README](apps/dashboard/README.md)) |
+| `apps/dashboard/` | Dashboard: overview that leads with publishing (drop a folder or paste a GitHub link) and lists the user's sites with their fbnex.com addresses; no beta label; **Publish a site** assistant (paste a GitHub link, or drop the site's folder or a ZIP with no GitHub at all, like Netlify; see what FBNEX found, publish, watch the progress), projects, services, deployments, databases, domains, logs, settings; **Portuguese by default, English optional** (`src/i18n.js`, TD-21). Design: wayfinding-sign look, charcoal with turquoise for actions and "you are here" and orange for highlights, Atkinson Hyperlegible self-hosted (no Google Fonts) | Connected to Supabase when `config.js` has the keys; preview mode otherwise ([README](apps/dashboard/README.md)) |
 | `PRODUCT.md` | Product truth for design work: users, stage, constraints, brand commitments | Current |
 | `apps/api/` | Future API, only if Supabase is not enough | Not started |
 | `services/engine/` | FBNEX Cloud Engine: claims queued deployments, builds images (Dockerfile or detected Node, Python, Go, static), runs containers, health checks, traffic switch, rollback, logs ([README](services/engine/README.md)) | Implemented and tested; runs on a machine with Docker |

@@ -164,7 +164,8 @@ async function start() {
     return;
   }
   if (recovering) { show('update-password'); return; }
-  show('sign-in');
+  // The website's "Criar conta grátis" links here with #sign-up.
+  show(location.hash === '#sign-up' ? 'sign-up' : 'sign-in');
   try {
     if (await api.getSession() && !recoveryEvent) location.replace(nextUrl());
   } catch (err) {

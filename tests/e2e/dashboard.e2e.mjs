@@ -169,7 +169,8 @@ try {
   await ev(`location.hash = '#/overview'`);
   await waitFor(`document.querySelector('#welcome-title')`, 'overview');
   check('welcome uses the display name', (await text('#welcome-title')) === 'Welcome back, Felipe');
-  check('projects count is 1 and, after a deploy, every route step is done', (await text('.stats dd')) === '1' && (await ev("document.querySelector('.route__step--current')")) === null && (await ev("document.querySelectorAll('.route__step--done').length")) === 4);
+  check('the overview leads with publishing and lists the site with its state', (await ev(`Boolean(document.querySelector('.publish-band [data-form="wizard-repo"]') && document.querySelector('.publish-band #wizard-folder'))`)) && (await ev(`document.querySelectorAll('.site-row').length`)) === 1 && (await text('.site-row__name')) === 'web');
+  check('once signed in there is no preview or beta label', await ev(`document.querySelector('#brand-tag').hidden`));
   check('activity lists the real events', (await ev(`document.querySelectorAll('#activity-panel .feed__item').length`)) === 4);
   await shot('live-overview');
   // 7b. The getting-started guide is there.

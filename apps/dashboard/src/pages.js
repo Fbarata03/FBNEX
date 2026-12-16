@@ -101,45 +101,8 @@ function overviewHead(name) {
   return `<header class="page-head">
     <div><h1 id="welcome-title">${name ? `Welcome back, ${escapeHtml(name)}` : 'Welcome to FBNEX'}</h1>
       <p>Deploy. Scale. Grow.</p></div>
-    <div class="page-head__actions">${docsLink}${createProjectButton()}${publishButton()}</div>
+    <div class="page-head__actions">${docsLink}${createProjectButton()}</div>
   </header>`;
-}
-
-/** One quiet line of counts, read left to right like a departures board. */
-function stats({ projects, services, deployments, activeServices }) {
-  const item = (label, value, note = '') => `<div><dt>${label}</dt><dd>${value}${note ? `<small>${note}</small>` : ''}</dd></div>`;
-  return `<dl class="stats" aria-label="Workspace counts">
-    ${item('Projects', projects)}
-    ${item('Services', services, services ? 'configured' : '')}
-    ${item('Deployments', deployments)}
-    ${item('Running now', activeServices, activeServices ? '' : 'none yet')}
-  </dl>`;
-}
-
-/**
- * The route to a first deploy, set as a wayfinding sign: done steps struck through,
- * the current step on the orange plate with its action, later steps marked as coming.
- */
-function route({ projects, firstProjectId, services, deployments = 0 }) {
-  const steps = [
-    { name: 'Create a project', hint: 'One per application', done: projects > 0, action: Button({ label: 'Create project', action: 'create-project', size: 'sm', extraClass: 'route__go' }) },
-    { name: 'Add its services', hint: 'Web, worker, cron or database', done: services > 0, action: firstProjectId ? Button({ label: 'Open project', href: `#/projects/${firstProjectId}`, size: 'sm', extraClass: 'route__go' }) : '' },
-    { name: 'Connect GitHub', hint: 'Install the app, pick a repository', done: deployments > 0, action: Button({ label: 'Open Settings', href: '#/settings', size: 'sm', extraClass: 'route__go' }) },
-    { name: 'Deploy', hint: 'Push, or press Deploy on a service', done: deployments > 0, action: firstProjectId ? Button({ label: 'Open project', href: `#/projects/${firstProjectId}`, size: 'sm', extraClass: 'route__go' }) : '' },
-  ];
-  const current = steps.findIndex((s) => !s.done && !s.soon);
-  return `<section class="route" aria-labelledby="route-title">
-    <h2 class="route__title" id="route-title">Your route to a first deploy</h2>
-    <ol class="route__steps">${steps.map((s, i) => {
-      const state = s.done ? 'done' : i === current ? 'current' : 'next';
-      return `<li class="route__step route__step--${state}"${i === current ? ' aria-current="step"' : ''}>
-        <span class="route__num" aria-hidden="true">${s.done ? icon('check', 'sm') : i + 1}</span>
-        <span class="route__name">${s.name}${s.done ? '<span class="sr-only"> (done)</span>' : ''}</span>
-        <span class="route__hint">${s.hint}</span>
-        ${i === current ? s.action : ''}
-      </li>`;
-    }).join('')}</ol>
-  </section>`;
 }
 
 const projectsEmpty = () => EmptyState({
@@ -161,22 +124,6 @@ function projectRows(projects) {
       </a></li>`).join('')}</ul>`;
 }
 
-function planCard() {
-  return Card({
-    title: 'Subscription',
-    headerRight: Badge('Current plan', 'accent'),
-    extraClass: 'plan',
-    body: `<p class="plan__name">Free ${Badge('Preview', 'warning')}</p>
-      <p>You are on the Free plan while FBNEX is in preview.</p>
-      <ul class="plan__list">
-        <li>${icon('check', 'sm')}<span>No payment details needed</span></li>
-        <li>${icon('check', 'sm')}<span>Plan limits are published before launch</span></li>
-        <li>${icon('check', 'sm')}<span>Paid plans will add more resources and team seats</span></li>
-      </ul>
-      ${Button({ label: 'See paid plans', action: 'upgrade', extraClass: 'btn--block' })}`,
-  });
-}
-
 function activityCard(events) {
   return Card({
     title: 'Recent Activity',
@@ -188,25 +135,68 @@ function activityCard(events) {
 
 /* ------------------------------------------------------------ pages */
 
+/** The first thing on the overview: publish a site, from a folder dropped right here or a GitHub link. */
+function publishBand() {
+  return `<section class="publish-band" aria-labelledby="publish-band-title">
+    <div class="publish-band__text">
+      <h2 id="publish-band-title">Publish a site</h2>
+      <p>Drop the folder of your site here, or paste the link of its GitHub repository. FBNEX does the rest.</p>
+    </div>
+    <div class="publish-band__drop" data-dropzone>
+      <p>${icon('rocket', 'sm')}<strong>Drop your site's folder here</strong></p>
+      <div class="btn-row">
+        <label class="btn btn--primary btn--sm">Choose a folder<input type="file" id="wizard-folder" webkitdirectory multiple hidden></label>
+        <label class="btn btn--sm">Choose a ZIP file<input type="file" id="wizard-zip" accept=".zip,application/zip" hidden></label>
+      </div>
+    </div>
+    <form class="publish-band__link" data-form="wizard-repo" novalidate>
+      <label for="wizard-repo">Or paste a GitHub link</label>
+      <div class="publish-band__row">
+        <input id="wizard-repo" name="repo" type="text" required autocomplete="off" placeholder="https://github.com/your-name/your-site" aria-describedby="wizard-repo-error">
+        <button class="btn" type="submit">Continue</button>
+      </div>
+      <small class="field__error" id="wizard-repo-error" hidden></small>
+    </form>
+  </section>`;
+}
+
+const SITE_STATE = {
+  running: ['Online', 'success'], queued: ['Publishing', 'warning'], building: ['Publishing', 'warning'],
+  failed: ['Needs attention', 'danger'], not_deployed: ['Not published', 'neutral'], stopped: ['Stopped', 'neutral'],
+};
+
+/** Each site with its state and its public address, the link people care about. */
+function siteRows(sites) {
+  if (!sites.length) return '<p class="sites-empty">No sites yet. Publish your first one above: it takes about a minute.</p>';
+  return `<ul class="sites">${sites.map((s) => {
+    const [label, tone] = SITE_STATE[s.status] ?? [s.status, 'neutral'];
+    const address = s.url
+      ? `<a class="sites__url" href="${escapeHtml(s.url)}" target="_blank" rel="noopener">${escapeHtml(s.url.replace(/^https?:\/\//, ''))}${icon('arrowRight', 'sm')}</a>`
+      : '<span class="muted">No address yet</span>';
+    const busy = ['queued', 'building'].includes(s.status);
+    const project = `#/projects/${escapeHtml(s.project?.id ?? '')}`;
+    return `<li class="site-row">
+      <span class="site-row__dot site-row__dot--${tone}" aria-hidden="true"></span>
+      <div class="site-row__main"><a class="site-row__name" href="${project}">${escapeHtml(s.name)}</a>${address}</div>
+      <span class="site-row__state">${Badge(label, tone)}</span>
+      <a class="btn btn--ghost btn--sm" href="${busy ? `#/publishing/${escapeHtml(s.id)}` : project}">${busy ? 'Follow' : 'Manage'}</a>
+    </li>`;
+  }).join('')}</ul>`;
+}
+
 async function overview(ctx) {
   if (!ctx.live) {
-    const projects = Card({ title: 'Projects', description: 'Your applications, databases and services, grouped by project.', body: projectsEmpty(), bodyClass: '' });
-    const zero = { projects: 0, services: 0, deployments: 0, activeServices: 0 };
-    return `${PreviewBanner()}${overviewHead('')}${stats(zero)}${route({ ...zero, firstProjectId: null })}
-      <div class="grid-main"><div class="stack">${projects}${activityCard(null)}</div><div class="stack">${planCard()}</div></div>`;
+    return `${PreviewBanner()}${overviewHead('')}${publishBand()}<div class="stack">${Card({ title: 'Your sites', body: siteRows([]) })}${activityCard(null)}</div>`;
   }
-  const [counts, projects, events] = await Promise.all([api.getOverviewCounts(), api.listProjects(), api.listActivity(20)]);
+  const [sites, events] = await Promise.all([api.listSites(), api.listActivity(20)]);
   ctx.activity = events;
-  const services = projects.reduce((n, p) => n + p.services.length, 0);
-  const projectsCard = Card({
-    title: 'Projects',
-    description: 'Your applications, databases and services, grouped by project.',
-    headerRight: projects.length ? `<a class="link" href="#/projects">View all${icon('arrowRight', 'sm')}</a>` : '',
-    body: projects.length ? projectRows(projects.slice(0, 5)) : projectsEmpty(),
-    bodyClass: '',
+  ctx.refreshWhile = sites.some((x) => ['queued', 'building'].includes(x.status));
+  const sitesCard = Card({
+    title: 'Your sites',
+    headerRight: sites.length ? `<a class="link" href="#/projects">All projects${icon('arrowRight', 'sm')}</a>` : '',
+    body: siteRows(sites), bodyClass: '',
   });
-  return `${overviewHead(ctx.profile?.display_name)}${stats({ ...counts, services })}${route({ projects: projects.length, firstProjectId: projects[0]?.id ?? null, services, deployments: counts.deployments })}
-    <div class="grid-main"><div class="stack">${projectsCard}${activityCard(events)}</div><div class="stack">${planCard()}</div></div>`;
+  return `${overviewHead(ctx.profile?.display_name)}${publishBand()}<div class="stack">${sitesCard}${activityCard(events)}</div>`;
 }
 
 async function projectsPage(ctx) {
@@ -468,7 +458,7 @@ async function admin(ctx) {
     <td class="table__actions">${a.id === ctx.profile.id ? '' : `<button class="btn btn--sm${a.can_deploy ? ' btn--ghost' : ' btn--primary'}" type="button" data-action="admin-access" data-id="${escapeHtml(a.id)}" data-allow="${a.can_deploy ? 'false' : 'true'}" data-name="${escapeHtml(a.display_name)}">${a.can_deploy ? 'Withdraw' : 'Approve'}</button>`}</td></tr>`;
   return header + Card({
     title: 'Accounts', description: waiting ? `${waiting} waiting for approval` : 'Nobody is waiting',
-    body: `<div class="table-wrap"><table class="table"><thead><tr><th scope="col">Account</th><th scope="col">Created</th><th scope="col">Projects / running</th><th scope="col">Publishing</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead><tbody>${accounts.map(row).join('')}</tbody></table></div>`,
+    body: `<div class="table-wrap"><table class="table"><thead><tr><th scope="col">Account</th><th scope="col">Created</th><th scope="col">Projects / running</th><th scope="col">Can publish</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead><tbody>${accounts.map(row).join('')}</tbody></table></div>`,
     bodyClass: '',
   });
 }

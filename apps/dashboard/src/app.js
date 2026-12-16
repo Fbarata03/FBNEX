@@ -307,7 +307,7 @@ function renderAccount() {
   $('#workspace-name').textContent = `${name}'s workspace`;
   $('#workspace-avatar').textContent = name.slice(0, 1).toUpperCase();
   $('#crumb-root').textContent = `${name}'s workspace`;
-  $('#brand-tag').textContent = 'Beta';
+  $('#brand-tag').hidden = true; // ready to use: no preview label once signed in
   $('#status-line').innerHTML = '<span class="status-dot status-dot--ok" aria-hidden="true"></span>Connected to Supabase';
   const action = $('#profile-action');
   action.dataset.action = 'sign-out';
@@ -478,6 +478,7 @@ document.addEventListener('click', (e) => {
 /** Step 1 to 2: reads the repository on GitHub and shows what FBNEX found. */
 async function checkRepository(input, repoId = null) {
   ctx.wizard = { step: 'checking', input };
+  if (location.hash !== '#/new') location.hash = '#/new'; // the overview's link field continues in the assistant
   await render();
   try {
     const result = await inspectRepository(input);
@@ -491,6 +492,7 @@ async function checkRepository(input, repoId = null) {
 /** Step 1 to 2 for uploaded files: describes a ZIP (or a folder zipped in the browser). */
 async function checkUpload(getZip) {
   ctx.wizard = { step: 'checking', input: '' };
+  if (location.hash !== '#/new') location.hash = '#/new'; // the overview's drop zone continues in the assistant
   await render();
   try {
     const { blob, name } = await getZip();
