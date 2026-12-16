@@ -88,6 +88,7 @@ Details: [docs/PROJECT_ARCHITECTURE.md](docs/PROJECT_ARCHITECTURE.md) and [docs/
 - Dashboard forms trim pasted spaces before checking a field, so `Fbarata03/FBNEX` copied with a space is accepted.
 - Services run on the engine's cloud server at `https://<service>-<project>.<ip>.sslip.io` until FBNEX has its own domain; custom domains work through a DNS record. Database backups are daily (kept 7 days) and restored by hand; cron jobs cannot be deployed yet. All customers share one server and one Docker: isolation is good for trusted users, not yet for untrusted ones. No billing.
 - Supabase project: `lcvhxiluuyaqangvpddj` (Free plan). Auth Site URL is the published dashboard, with redirect URLs for it and for `localhost:8080` (see [infra/README.md](infra/README.md)). Free projects pause after a week without activity.
+- Oracle runs Pay-As-You-Go with Always Free resources only; the budget `fbnex-1-euro` emails the owner if any cost appears (it alerts, it does not block).
 - New accounts must confirm their email before signing in. The sign-in page says so and offers "Resend confirmation email"; the free Supabase mail service sends only a few emails per hour.
 
 ## Conventions
