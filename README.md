@@ -27,7 +27,7 @@ Cloud hosting and deployment SaaS: connect a GitHub repository and every push be
 | `services/engine/` | FBNEX Cloud Engine: claims queued deployments, builds images (Dockerfile or detected Node, Python, Go, static), runs containers, health checks, traffic switch, rollback, logs ([README](services/engine/README.md)) | Implemented and tested; runs on a machine with Docker |
 | `services/builder/`, `services/orchestrator/` | Pointers to `services/engine` (TD-16) | Current |
 | `infra/engine-server/` | Cloud server setup for the engine: install script (Docker, Node.js, Caddy, firewall), systemd service, HTTPS on demand | Running on the Oracle Cloud Always Free VM `fbnex-engine` |
-| `infra/site-repo/` | Extra files for the public repository `Fbarata03/fbnex-site` (uptime check every 5 minutes, tester feedback form, README), copied there with the site on every publish | Used once `SITE_DEPLOY_TOKEN` is set |
+| `infra/site-repo/` | Extra files for the public repository `Fbarata03/fbnex-site` (uptime check every 5 minutes, tester feedback form, README), copied there with the site on every publish | In use since 16 Dec 2026 (`SITE_DEPLOY_TOKEN` set; server switched to its deploy key) |
 | `packages/ui/`, `packages/shared/` | Future shared tokens, components and types | Not started |
 | `infra/supabase/` | Database schema, RLS policies, triggers and their tests | Ready to apply ([README](infra/README.md)) |
 | `infra/supabase/functions/` | GitHub App installation, repository selection and signed webhook Edge Functions | Live on the Supabase project, GitHub App `fbnex` configured |
