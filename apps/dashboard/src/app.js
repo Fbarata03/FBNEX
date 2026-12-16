@@ -230,6 +230,10 @@ const ACTIONS = {
     target.closest('li')?.remove();
     toast(`${target.dataset.name} removed. Deploy the service to apply it.`);
   },
+  'download-backup': async (target) => {
+    const url = await runBusy(target, () => api.backupDownloadUrl(target.dataset.path));
+    location.assign(url);
+  },
   'add-domain': async () => {
     const services = await api.listWebServices();
     if (!services.length) { toast('Create a web service first: domains point at web services.', 'error'); return; }

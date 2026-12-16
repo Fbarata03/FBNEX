@@ -1,6 +1,6 @@
 // Starts the FBNEX Cloud Engine: npm run engine
 // Configuration comes from the environment, or from services/engine/.env (never committed).
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, statfsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createSupabase } from './supabase.mjs';
 import { docker, dockerStream, followLogs, dockerAvailable } from './docker.mjs';
@@ -18,6 +18,7 @@ const config = {
   dbMemory: env.ENGINE_DB_MEMORY || '512m',
   publicIp: env.ENGINE_PUBLIC_IP || '',
   metricsRetentionMs: 24 * 60 * 60 * 1000,
+  backupRetentionMs: Number(env.ENGINE_BACKUP_DAYS || 7) * 24 * 60 * 60 * 1000,
   cpus: env.ENGINE_CPUS || '0.5',
   pollMs: Number(env.ENGINE_POLL_MS || 5000),
   healthTimeoutMs: Number(env.ENGINE_HEALTH_TIMEOUT_MS || 90000),
@@ -42,7 +43,16 @@ const github = {
   resolveCommit,
   downloadTarball,
 };
-const proxy = createProxy();
+// Health report for the uptime check: the queue loop ran recently, Docker answers, disk has room.
+let lastLoop = Date.now();
+async function health() {
+  const disk = statfsSync('/');
+  const diskFreePercent = Math.round((disk.bavail / disk.blocks) * 100);
+  const loopAgeSeconds = Math.round((Date.now() - lastLoop) / 1000);
+  const dockerUp = await dockerAvailable();
+  return { ok: dockerUp && loopAgeSeconds < 120 && diskFreePercent >= 10, dockerUp, loopAgeSeconds, diskFreePercent, uptimeSeconds: Math.round(process.uptime()) };
+}
+const proxy = createProxy({ health });
 const engine = createEngine({ sb, docker, dockerStream, followLogs, github, proxy, config });
 
 await proxy.listen(proxyPort, env.ENGINE_PROXY_HOST || '127.0.0.1');
@@ -60,13 +70,22 @@ const timers = [
   every(30_000, 'metrics', () => engine.runtime.collectMetrics()),
   every(60 * 60_000, 'metrics-prune', () => engine.runtime.pruneMetrics()),
   every(60_000, 'cleanup', () => engine.runtime.cleanup()),
+  // Checked hourly; each database is backed up once per UTC day.
+  every(60 * 60_000, 'backups', () => engine.runtime.backupDatabases()),
+  // Free disk: build cache older than 3 days and images no container uses.
+  every(6 * 60 * 60_000, 'disk', async () => {
+    await docker(['builder', 'prune', '-f', '--filter', 'until=72h'], { timeout: 10 * 60_000 });
+    await docker(['image', 'prune', '-f'], { timeout: 10 * 60_000 });
+  }),
 ];
+setTimeout(() => engine.runtime.backupDatabases().catch((error) => console.error(`[backups] ${error.message}`)), 120_000);
 if (config.publicIp) timers.push(every(60_000, 'domains', () => engine.runtime.syncDomains()));
 else console.log('ENGINE_PUBLIC_IP is not set; custom domains are not verified.');
 
 let stopping = false;
 async function loop() {
   while (!stopping) {
+    lastLoop = Date.now();
     try {
       if (await engine.tick()) continue;
     } catch (error) {

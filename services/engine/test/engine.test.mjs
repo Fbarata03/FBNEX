@@ -112,6 +112,10 @@ test('a deployment is built, health-checked, routed and goes live', async () => 
   assert.ok(build.includes('fbnex/web-61df4bb3:abc1234def56'));
   const run = d.calls.find((c) => c[0] === 'run');
   assert.ok(run.includes('PORT=8080') && run.includes('256m'));
+  assert.ok(run.includes('no-new-privileges') && run.includes('--pids-limit') && run.includes('max-size=10m'), 'containers are hardened');
+  assert.ok(run.includes('--env-file') && run.includes('fbnex-net-61df4bb3'), 'variables through a file, on the project network');
+  assert.ok(sb.tables.deployment_logs.some((l) => l.line === 'Environment variables: API_TOKEN'), 'variable names are logged, never values');
+  assert.ok(!sb.tables.deployment_logs.some((l) => l.line.includes('secret-value')));
   assert.ok(sb.tables.deployment_logs.some((l) => l.stream === 'build' && l.line === '#1 building'));
   assert.ok(sb.tables.deployment_logs.some((l) => l.line.startsWith('Live at')));
   assert.equal(await engine.tick(), false);
@@ -186,5 +190,24 @@ test('the proxy allows on-demand certificates only for live routes', async () =>
   const ask = (domain) => fetch(`http://127.0.0.1:${port}/__fbnex/tls-allowed?domain=${domain}`).then((r) => r.status);
   assert.equal(await ask('web-61df4bb3.1-2-3-4.sslip.io'), 200);
   assert.equal(await ask('evil.1-2-3-4.sslip.io'), 404);
+  await proxy.close();
+});
+
+test('the status address reports health as JSON and is allowed a certificate', async () => {
+  let healthy = true;
+  const proxy = createProxy({ health: async () => ({ ok: healthy, diskFreePercent: 80 }) });
+  await proxy.listen(0, '127.0.0.1');
+  const port = proxy.server.address().port;
+  const status = () => new Promise((resolve, reject) => {
+    get({ host: '127.0.0.1', port, path: '/', headers: { host: 'fbnex-status.1-2-3-4.sslip.io' } }, (res) => {
+      let body = '';
+      res.on('data', (c) => { body += c; });
+      res.on('end', () => resolve({ code: res.statusCode, body: JSON.parse(body) }));
+    }).on('error', reject);
+  });
+  assert.deepEqual(await status(), { code: 200, body: { ok: true, diskFreePercent: 80 } });
+  healthy = false;
+  assert.equal((await status()).code, 503);
+  assert.equal((await fetch(`http://127.0.0.1:${port}/__fbnex/tls-allowed?domain=fbnex-status.1-2-3-4.sslip.io`)).status, 200);
   await proxy.close();
 });

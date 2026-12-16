@@ -157,6 +157,7 @@ try {
   await ev(`location.hash = '#/databases'`);
   await waitFor(`document.querySelector('#content h1')?.textContent === 'Databases' && document.querySelector('#content tbody')`, 'databases');
   check('databases page lists the postgres service', (await text('#content tbody td strong')) === 'db');
+  check('a database without a backup says so', /First backup within a day|None/.test(await text('#content tbody tr td:nth-child(5)')));
   // 9. Settings: rename.
   await ev(`location.hash = '#/settings'`);
   await waitFor(`document.querySelector('#display-name')`, 'settings');

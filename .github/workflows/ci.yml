@@ -27,7 +27,7 @@ jobs:
       - name: Cloud Engine tests (build detection, deploy flow, proxy)
         run: npm run test:engine
       - name: Syntax check of the browser modules
-        run: for f in apps/dashboard/src/*.js apps/dashboard/config.js js/*.js apps/site/js/*.js services/engine/src/*.mjs; do node --check "$f"; done
+        run: for f in apps/dashboard/src/*.js apps/dashboard/config.js js/*.js apps/site/js/*.js services/engine/src/*.mjs services/engine/scripts/*.mjs; do node --check "$f"; done
       - name: Type-check GitHub Edge Functions
         run: deno check --node-modules-dir=auto infra/supabase/functions/github-app-start/index.ts infra/supabase/functions/github-app-callback/index.ts infra/supabase/functions/github-app-repositories/index.ts infra/supabase/functions/github-app-select/index.ts infra/supabase/functions/github-webhook/index.ts
       - name: GitHub App key tests (Deno)

@@ -22,6 +22,17 @@ const SUPABASE_STUB = `
   create function auth.uid() returns uuid language sql stable as $$
     select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
   $$;
+  -- Supabase Storage, reduced to what the backups migration uses.
+  create schema storage;
+  create table storage.buckets (id text primary key, name text not null, public boolean default false);
+  create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text references storage.buckets (id), name text not null);
+  alter table storage.objects enable row level security;
+  create function storage.foldername(name text) returns text[] language sql immutable as $$
+    select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1]
+  $$;
+  grant usage on schema storage to anon, authenticated, service_role;
+  grant select on storage.objects, storage.buckets to anon, authenticated;
+  grant all on storage.objects, storage.buckets to service_role;
   grant usage on schema public, auth to anon, authenticated, service_role;
   grant execute on function auth.uid() to anon, authenticated, service_role;
   -- Supabase grants table rights to the API roles by default and relies on RLS.
@@ -302,4 +313,22 @@ test('owners add custom domains to web services; only the engine activates them'
   assert.deepEqual(await asUser(db, USER_A, () => rows(db, 'select hostname, status from public.domains')), [{ hostname: 'shop.example.com', status: 'active' }]);
   const removed = await asUser(db, USER_A, () => db.query(`delete from public.domains where hostname = 'shop.example.com'`));
   assert.equal(removed.affectedRows, 1);
+});
+
+/* ---------------------------------------------------------------- backups */
+
+test('database backups are private: the bucket, the files and the list', async () => {
+  const [bucket] = await rows(db, "select public from storage.buckets where id = 'backups'");
+  assert.equal(bucket.public, false);
+  const [pg] = await rows(db, "select id from public.services where name = 'db' and kind = 'postgres'");
+  const path = `${pg.id}/2026-12-16.sql.gz`;
+  await as(db, 'service_role', null, () => db.query(`insert into public.database_backups (service_id, path, size_bytes) values ('${pg.id}', '${path}', 1234)`));
+  await as(db, 'service_role', null, () => db.query(`insert into storage.objects (bucket_id, name) values ('backups', '${path}')`));
+  assert.equal((await asUser(db, USER_A, () => rows(db, 'select path from public.database_backups'))).length, 1);
+  assert.equal((await asUser(db, USER_A, () => rows(db, "select name from storage.objects where bucket_id = 'backups'"))).length, 1);
+  assert.deepEqual(await asUser(db, USER_B, () => rows(db, 'select path from public.database_backups')), []);
+  assert.deepEqual(await asUser(db, USER_B, () => rows(db, "select name from storage.objects where bucket_id = 'backups'")), []);
+  assert.deepEqual(await as(db, 'anon', null, () => rows(db, "select name from storage.objects")), []);
+  await assert.rejects(as(db, 'anon', null, () => db.query('select * from public.database_backups')), /permission denied/);
+  await assert.rejects(asUser(db, USER_A, () => db.query(`insert into public.database_backups (service_id, path, size_bytes) values ('${pg.id}', '${pg.id}/fake.gz', 1)`)), /permission denied/);
 });

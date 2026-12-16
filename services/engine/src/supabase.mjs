@@ -25,5 +25,19 @@ export function createSupabase(url, key) {
     upsert: (table, rows, onConflict) => request(`${table}?on_conflict=${onConflict}`, { method: 'POST', body: rows, prefer: 'resolution=merge-duplicates,return=minimal' }),
     delete: (table, query) => request(`${table}?${query}`, { method: 'DELETE', prefer: 'return=minimal' }),
     rpc: (fn, args = {}) => request(`rpc/${fn}`, { method: 'POST', body: args }),
+    /** Uploads (or replaces) a file in a private Storage bucket. */
+    async storageUpload(bucket, path, body, contentType) {
+      const response = await fetch(`${url}/storage/v1/object/${bucket}/${path}`, {
+        method: 'POST', headers: { ...headers, 'Content-Type': contentType, 'x-upsert': 'true' }, body,
+      });
+      if (!response.ok) throw new Error(`Storage upload ${bucket}/${path}: ${response.status} ${(await response.text()).slice(0, 200)}`);
+    },
+    async storageRemove(bucket, paths) {
+      if (!paths.length) return;
+      const response = await fetch(`${url}/storage/v1/object/${bucket}`, {
+        method: 'DELETE', headers, body: JSON.stringify({ prefixes: paths }),
+      });
+      if (!response.ok) throw new Error(`Storage delete: ${response.status} ${(await response.text()).slice(0, 200)}`);
+    },
   };
 }

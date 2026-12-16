@@ -1,0 +1,1 @@
+{ "name": "fbnex-example-node", "private": true, "scripts": { "start": "node server.js" } }

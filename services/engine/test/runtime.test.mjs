@@ -127,3 +127,31 @@ test('cleanup removes containers and volumes of deleted services only', async ()
   assert.ok(calls.some((c) => c[0] === 'volume' && c.includes(volumeFor('gone'))));
   assert.ok(!calls.some((c) => c[0] === 'rm' && c.includes('fbnex-web-a')));
 });
+
+test('each running database is backed up once a day to private storage; old backups are deleted', async () => {
+  const services = [
+    { id: '11111111-1111-4111-8111-111111111111', name: 'db', kind: 'postgres', project_id: 'proj1234-x', status: 'running' },
+  ];
+  const uploads = [];
+  const removed = [];
+  const tables = { database_backups: [{ id: 'old', service_id: services[0].id, path: 'x/old.sql.gz', created_at: '2026-01-01T00:00:00Z' }] };
+  const sb = {
+    select: async (t, q) => {
+      if (t === 'services') return services;
+      if (q.startsWith('created_at=lt.')) return tables.database_backups.filter((b) => b.created_at < q.slice(14, 38));
+      return tables.database_backups.filter((b) => b.service_id === services[0].id && b.created_at >= '2026-12-16');
+    },
+    insert: async (t, rows) => { tables[t].push(...rows.map((r) => ({ ...r, created_at: '2026-12-16T03:00:00Z' }))); },
+    delete: async (t, q) => { removed.push(q); tables[t] = tables[t].filter((b) => !q.includes(b.id)); },
+    storageUpload: async (bucket, path, body) => uploads.push({ bucket, path, size: body.length }),
+    storageRemove: async (bucket, paths) => removed.push(...paths),
+  };
+  const docker = async (args) => (args.includes('pg_dump') ? Buffer.from('-- dump; create table t();') : '');
+  const runtime = createRuntime({ sb, docker, config: { ...config, backupRetentionMs: 7 * 86400000 }, proxy: createProxy(), routeFor });
+  const now = new Date('2026-12-16T03:00:00Z');
+  assert.equal(await runtime.backupDatabases(now), 1);
+  assert.equal(uploads[0].bucket, 'backups');
+  assert.match(uploads[0].path, /^11111111-1111-4111-8111-111111111111\/2026-12-16T03-00-00-000Z\.sql\.gz$/);
+  assert.ok(removed.includes('x/old.sql.gz'), 'backups past the retention are deleted');
+  assert.equal(await runtime.backupDatabases(now), 0, 'only once per day');
+});

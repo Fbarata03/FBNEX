@@ -8,7 +8,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { detectBuild, APP_PORT } from './detect.mjs';
 import { createLogWriter } from './logs.mjs';
-import { createRuntime, DATABASE_KINDS, envFile } from './runtime.mjs';
+import { createRuntime, containerLimits, DATABASE_KINDS, envFile } from './runtime.mjs';
 
 const execFileP = promisify(execFile);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -149,8 +149,8 @@ export function createEngine({ sb, docker, dockerStream, followLogs, github, pro
       await docker(['run', '-d', '--name', container,
         '--label', `fbnex.service=${service.id}`, '--label', `fbnex.deployment=${deployment.id}`,
         '--network', network, '--env-file', envPath,
-        '-e', `PORT=${APP_PORT}`, '--memory', config.memory, '--cpus', config.cpus,
-        '--restart', 'unless-stopped', ...publish, image]);
+        '-e', `PORT=${APP_PORT}`, ...containerLimits({ memory: config.memory, cpus: config.cpus }),
+        ...publish, image]);
       started = true;
       attachRuntimeLogs(service, deployment.id, container);
 

@@ -301,6 +301,29 @@ export async function deleteDomain(id) {
   fail(error);
 }
 
+/** The newest backup of each given database. */
+export async function latestBackups(serviceIds) {
+  if (!serviceIds.length) return {};
+  const sb = await client();
+  const { data, error } = await sb.from('database_backups')
+    .select('id, service_id, path, size_bytes, created_at')
+    .in('service_id', serviceIds)
+    .order('created_at', { ascending: false })
+    .limit(serviceIds.length * 8);
+  fail(error);
+  const latest = {};
+  for (const b of data) latest[b.service_id] ??= b;
+  return latest;
+}
+
+/** A download link for a backup file, valid for one minute. */
+export async function backupDownloadUrl(path) {
+  const sb = await client();
+  const { data, error } = await sb.storage.from('backups').createSignedUrl(path, 60, { download: true });
+  fail(error);
+  return data.signedUrl;
+}
+
 /** Web services with the address of their live deployment (the CNAME target for a domain). */
 export async function listWebServices() {
   const sb = await client();

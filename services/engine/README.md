@@ -25,8 +25,11 @@ Builds and runs FBNEX services in containers. One Node.js process (no dependenci
 9. **Databases.** PostgreSQL 16 and Redis 7 run in one container each with a persistent volume, on the private Docker network of the project (`fbnex-net-<project>`), reachable by service name. Their URL is stored as a managed variable (`DATABASE_URL`, `REDIS_URL`); a redeploy keeps the password and the data. They are never published.
 10. **Monitoring.** Every 30 s the engine stores CPU, memory and restart counts of each container (`service_metrics`, kept 24 h).
 11. **Custom domains.** Every minute the engine resolves each domain; when it points at `ENGINE_PUBLIC_IP` it becomes active, the proxy routes it and Caddy issues its certificate on the first visit.
-12. **Cleanup.** Containers and volumes of services deleted in the dashboard are removed.
-13. **Restart-safe.** On start it marks interrupted deployments as failed and routes traffic to the live containers again.
+12. **Cleanup.** Containers and volumes of services deleted in the dashboard are removed; every 6 hours old build cache and unused images are pruned.
+13. **Backups.** Once a day each running database is dumped (`pg_dump`, or the Redis RDB file), gzipped and uploaded to the private Supabase Storage bucket `backups`; 7 days are kept (`ENGINE_BACKUP_DAYS`). Owners download them from the Databases page. To restore PostgreSQL: `gunzip -c backup.sql.gz | docker exec -i fbnex-db-<route> psql -U fbnex -d app` on the server.
+14. **Health.** `https://fbnex-status.<ip>.sslip.io` returns JSON: Docker up, the queue loop ran in the last 2 minutes, at least 10% disk free (HTTP 503 otherwise). The Uptime workflow checks it every 5 minutes.
+15. **Hardening.** Every container gets memory (without extra swap), CPU and a 256-process limit, `no-new-privileges`, no raw sockets, device nodes, chroot, audit writes or file capabilities, and logs capped at 3 x 10 MB.
+16. **Restart-safe.** On start it marks interrupted deployments as failed and routes traffic to the live containers again.
 
 Rollback by hand: on the dashboard Deployments page, **Roll back** on a replaced deployment queues a new deployment of that commit.
 
@@ -56,6 +59,14 @@ npm run engine
 `services/engine/.env` is ignored by Git. The service role key bypasses row level security: keep it on the engine machine only, never in the repository or the dashboard.
 
 ## Tests
+
+On the engine server, with real Docker (builds every app in `examples/`, crashes one, provisions both databases, removes everything):
+
+```bash
+sudo node services/engine/scripts/smoke.mjs
+```
+
+Without Docker:
 
 ```bash
 npm run test:engine

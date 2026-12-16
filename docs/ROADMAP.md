@@ -76,7 +76,14 @@ Phases are done in order. A phase is finished only when its checks pass and the 
 - [x] Custom domains: owners add a domain to a web service, the engine verifies its DNS every minute, routes it and Caddy issues the certificate
 - [x] Cleanup: containers and volumes of deleted services are removed
 - [ ] An own domain for the default service addresses (sslip.io today)
-- [ ] Backups of managed databases; cron jobs
+- [x] Real-Docker check on the ARM server (`services/engine/scripts/smoke.mjs`): Node, Python, Go, static build and Dockerfile apps built and answering; crash restart; hardening; PostgreSQL and Redis reachable only inside their project network; cleanup (16 Dec 2026, 10/10)
+- [x] Container hardening: memory (no extra swap), CPU and 256-process caps, no privilege escalation, dropped raw-socket and device capabilities, log files capped at 30 MB
+- [x] Daily database backups to the private Supabase Storage bucket `backups`, kept 7 days, downloadable by the owner from the Databases page
+- [x] Uptime check every 5 minutes (GitHub Actions): dashboard, website, engine health, Supabase; opens and closes an `outage` issue
+- [x] Disk maintenance every 6 hours (old build cache, unused images); the health report fails below 10% free disk
+- [ ] Cron jobs; restoring a backup from the dashboard (manual for now)
+- [ ] Stronger isolation for untrusted customers (gVisor or one VM per customer) and per-service disk quotas
+- [ ] More than one engine server
 
 ## Later
 

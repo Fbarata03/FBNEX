@@ -274,13 +274,20 @@ async function databases(ctx) {
   const list = await api.listDatabases();
   if (!list.length) return header + Card({ body: EmptyState({ iconName: 'databases', title: 'No databases yet', text: 'Open a project and add a PostgreSQL or Redis service to it.', actions: Button({ label: 'Go to Projects', variant: 'primary', iconName: 'projects', href: '#/projects' }) }), bodyClass: '' });
   const metrics = await api.latestMetrics(list.filter((d) => d.status === 'running').map((d) => d.id)).catch(() => ({}));
-  const note = 'Each database runs in its own container with a persistent volume, on the private network of its project. Services of that project receive its address as <span class="mono">DATABASE_URL</span> (PostgreSQL) or <span class="mono">REDIS_URL</span> (Redis); it is never reachable from the internet.';
+  const backups = await api.latestBackups(list.map((d) => d.id)).catch(() => ({}));
+  const backupCell = (d) => {
+    const b = backups[d.id];
+    if (!b) return `<span class="muted">${d.status === 'running' ? 'First backup within a day' : 'None'}</span>`;
+    return `${timeTag(b.created_at)} <span class="muted">· ${formatBytes(b.size_bytes)}</span><br><button class="btn btn--ghost btn--sm" type="button" data-action="download-backup" data-path="${escapeHtml(b.path)}">Download</button>`;
+  };
+  const note = 'Backed up every day to private storage outside the server, kept 7 days. Each database runs in its own container with a persistent volume, on the private network of its project. Services of that project receive its address as <span class="mono">DATABASE_URL</span> (PostgreSQL) or <span class="mono">REDIS_URL</span> (Redis); it is never reachable from the internet.';
   return header + `<div class="note" role="note">${icon('info', 'sm')}<span>${note}</span></div>` + Card({ body: `<div class="table-wrap"><table class="table">
-      <thead><tr><th scope="col">Name</th><th scope="col">Engine</th><th scope="col">Project</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+      <thead><tr><th scope="col">Name</th><th scope="col">Engine</th><th scope="col">Project</th><th scope="col">Status</th><th scope="col">Last backup</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
       <tbody>${list.map((d) => `<tr>
         <td><strong>${escapeHtml(d.name)}</strong></td><td>${escapeHtml(kindLabel(d.kind))}</td>
         <td><a class="link" href="#/projects/${escapeHtml(d.project?.id ?? '')}">${escapeHtml(d.project?.name ?? '')}</a></td>
         <td>${statusBadge(SERVICE_STATUS, d.status)}${d.status === 'running' ? usageLine(metrics[d.id]) : ''}</td>
+        <td>${backupCell(d)}</td>
         <td class="table__actions"><div class="btn-row btn-row--end"><button class="btn btn--sm" type="button" data-action="deploy-service" data-id="${escapeHtml(d.id)}" data-name="${escapeHtml(d.name)}">${d.status === 'running' ? 'Restart' : 'Provision'}</button><button class="btn btn--ghost btn--sm" type="button" data-action="service-variables" data-id="${escapeHtml(d.id)}" data-name="${escapeHtml(d.name)}" data-kind="${escapeHtml(d.kind)}">Connection</button></div></td></tr>`).join('')}</tbody></table></div>`, bodyClass: '' });
 }
 

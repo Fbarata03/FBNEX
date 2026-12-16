@@ -1,7 +1,7 @@
 // In-memory stand-in for @supabase/supabase-js, used only by the headless UI test.
 // It mimics the calls api.js makes; data lives in sessionStorage so it survives page loads.
 const KEY = 'fake-supabase-db';
-const load = () => JSON.parse(sessionStorage.getItem(KEY) || '{"users":[],"session":null,"profiles":[],"projects":[],"services":[],"deployments":[],"deployment_logs":[],"activity":[],"service_variables":[],"service_metrics":[],"domains":[]}');
+const load = () => JSON.parse(sessionStorage.getItem(KEY) || '{"users":[],"session":null,"profiles":[],"projects":[],"services":[],"deployments":[],"deployment_logs":[],"activity":[],"service_variables":[],"service_metrics":[],"domains":[],"database_backups":[]}');
 const save = (db) => sessionStorage.setItem(KEY, JSON.stringify(db));
 const uid = () => crypto.randomUUID();
 const now = () => new Date().toISOString();
@@ -38,6 +38,7 @@ class Query {
       activity: db.activity.filter((a) => a.owner_id === me),
       service_variables: (db.service_variables ?? []).filter((v) => db.services.some((s) => s.id === v.service_id && myProjects.includes(s.project_id))),
       service_metrics: (db.service_metrics ?? []).filter((m) => db.services.some((s) => s.id === m.service_id && myProjects.includes(s.project_id))),
+      database_backups: (db.database_backups ?? []).filter((b) => db.services.some((s) => s.id === b.service_id && myProjects.includes(s.project_id))),
       domains: (db.domains ?? []).filter((d) => db.services.some((s) => s.id === d.service_id && myProjects.includes(s.project_id))),
       deployment_logs: (db.deployment_logs ?? []).filter((l) => db.deployments.some((d) => d.id === l.deployment_id && db.services.some((s) => s.id === d.service_id && myProjects.includes(s.project_id)))),
     }[this.table];

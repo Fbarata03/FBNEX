@@ -5,13 +5,13 @@ import { promisify } from 'node:util';
 
 const exec = promisify(execFile);
 
-/** Runs docker and returns stdout; throws with stderr on failure. */
-export async function docker(args, { timeout = 120000 } = {}) {
+/** Runs docker and returns stdout (trimmed text, or a Buffer with { binary: true }); throws with stderr on failure. */
+export async function docker(args, { timeout = 120000, binary = false, maxBuffer = 16 * 1024 * 1024 } = {}) {
   try {
-    const { stdout } = await exec('docker', args, { timeout, maxBuffer: 16 * 1024 * 1024, windowsHide: true });
-    return stdout.trim();
+    const { stdout } = await exec('docker', args, { timeout, maxBuffer, windowsHide: true, encoding: binary ? 'buffer' : 'utf8' });
+    return binary ? stdout : stdout.trim();
   } catch (error) {
-    throw new Error(`docker ${args[0]}: ${(error.stderr || error.message).trim().slice(0, 500)}`);
+    throw new Error(`docker ${args[0]}: ${String(error.stderr || error.message).trim().slice(0, 500)}`);
   }
 }
 

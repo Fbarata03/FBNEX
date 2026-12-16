@@ -10,7 +10,10 @@ export function routeName(host = '') {
   return host.split(':')[0].split('.')[0].toLowerCase();
 }
 
-export function createProxy() {
+// Reserved address of the engine's own health report, used by the uptime check.
+export const STATUS_ROUTE = 'fbnex-status';
+
+export function createProxy({ health = null } = {}) {
   const routes = new Map(); // route -> { port }
   let domains = new Map(); // custom hostname -> route
   const lookup = (host = '') => routes.get(domains.get(host.split(':')[0].toLowerCase()) ?? routeName(host));
@@ -25,7 +28,14 @@ export function createProxy() {
     // so nobody can make the server request certificates for arbitrary names.
     if (req.url.startsWith('/__fbnex/tls-allowed') && LOOPBACK.has(req.socket.remoteAddress)) {
       const domain = new URL(req.url, 'http://x').searchParams.get('domain') ?? '';
-      res.writeHead(lookup(domain) ? 200 : 404).end();
+      res.writeHead(lookup(domain) || (health && routeName(domain) === STATUS_ROUTE) ? 200 : 404).end();
+      return;
+    }
+    if (health && routeName(req.headers.host) === STATUS_ROUTE) {
+      Promise.resolve(health()).then((report) => {
+        res.writeHead(report.ok ? 200 : 503, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+        res.end(JSON.stringify(report));
+      }, () => { res.writeHead(503).end(); });
       return;
     }
     const target = lookup(req.headers.host);

@@ -1,0 +1,76 @@
+# Every 5 minutes: checks the dashboard, the website served by the Cloud Engine, the engine's own
+# health report and Supabase. On failure it opens (or comments on) one "FBNEX is down" issue, which
+# GitHub emails to the repository owner, and closes it once everything answers again.
+name: Uptime
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      DASHBOARD_URL: https://fbarata03.github.io/FBNEX/apps/dashboard/
+      SITE_URL: https://website-61df4bb3.51-170-51-10.sslip.io/
+      ENGINE_STATUS_URL: https://fbnex-status.51-170-51-10.sslip.io/
+      SUPABASE_URL: https://lcvhxiluuyaqangvpddj.supabase.co/auth/v1/health
+      # Public publishable key, the same one committed in apps/dashboard/config.js.
+      SUPABASE_KEY: sb_publishable_p5ZTK5WdwdnR-tToEua6DA_f_piR5wI
+    steps:
+      - name: Check every part
+        id: checks
+        run: |
+          fail=""
+          probe() { # name url [extra curl args]
+            local name="$1" url="$2"; shift 2
+            local code
+            for attempt in 1 2 3; do
+              code=$(curl -s -o /tmp/body -w '%{http_code}' --max-time 20 "$@" "$url" || echo 000)
+              [ "$code" = 200 ] && break
+              sleep 10
+            done
+            if [ "$code" = 200 ]; then echo "OK   $name"; else echo "FAIL $name (HTTP $code)"; fail="$fail\n- $name: HTTP $code ($url)"; fi
+          }
+          probe "Dashboard (GitHub Pages)" "$DASHBOARD_URL"
+          probe "Website on the Cloud Engine" "$SITE_URL"
+          probe "Cloud Engine health" "$ENGINE_STATUS_URL"
+          [ -s /tmp/body ] && echo "     engine: $(cat /tmp/body)"
+          probe "Supabase Auth" "$SUPABASE_URL" -H "apikey: $SUPABASE_KEY"
+          {
+            echo "failures<<EOF"
+            printf "%b\n" "$fail"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+          [ -z "$fail" ]
+
+      - name: Open or update the outage issue
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FAILURES: ${{ steps.checks.outputs.failures }}
+        run: |
+          open=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --label outage --json number -q '.[0].number')
+          body=$(printf "Checked at %s UTC:\n%s\n\nRun: %s/%s/actions/runs/%s" "$(date -u '+%F %T')" "$FAILURES" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID")
+          gh label create outage -R "$GITHUB_REPOSITORY" --color B60205 --description "Raised by the uptime check" 2>/dev/null || true
+          if [ -n "$open" ]; then gh issue comment "$open" -R "$GITHUB_REPOSITORY" --body "$body";
+          else gh issue create -R "$GITHUB_REPOSITORY" --title "FBNEX is down" --label outage --assignee "$GITHUB_REPOSITORY_OWNER" --body "$body"; fi
+
+      - name: Close the outage issue once everything is back
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for n in $(gh issue list -R "$GITHUB_REPOSITORY" --state open --label outage --json number -q '.[].number'); do
+            gh issue close "$n" -R "$GITHUB_REPOSITORY" --comment "Everything answers again ($(date -u '+%F %T') UTC)."
+          done

@@ -2,6 +2,7 @@
 // the private network of each project, resource metrics, custom domains and cleanup.
 // The parsing helpers are pure and tested on their own.
 import { randomBytes } from 'node:crypto';
+import { gzipSync } from 'node:zlib';
 import { resolve4 } from 'node:dns/promises';
 
 export const DATABASE_KINDS = ['postgres', 'redis'];
@@ -31,6 +32,20 @@ export function databaseSpec(kind, alias, password) {
     };
   }
   throw new Error(`${kind} is not a managed database.`);
+}
+
+/**
+ * Limits and hardening every FBNEX container runs with: memory, CPU and process caps, no privilege
+ * escalation, no raw sockets or device nodes, and bounded log files so one service cannot fill the disk.
+ */
+export function containerLimits({ memory, cpus, pids = 256 }) {
+  return [
+    '--memory', memory, '--memory-swap', memory, '--cpus', cpus, '--pids-limit', String(pids),
+    '--security-opt', 'no-new-privileges',
+    ...['NET_RAW', 'MKNOD', 'SYS_CHROOT', 'AUDIT_WRITE', 'SETFCAP'].flatMap((cap) => ['--cap-drop', cap]),
+    '--log-opt', 'max-size=10m', '--log-opt', 'max-file=3',
+    '--restart', 'unless-stopped',
+  ];
 }
 
 /** The password inside a connection URL generated earlier, so a redeploy keeps the same data. */
@@ -111,7 +126,7 @@ export function createRuntime({ sb, docker, config, proxy, routeFor, resolve = r
         '--label', `fbnex.service=${service.id}`, '--label', 'fbnex.kind=database',
         '--network', network, '--network-alias', service.name,
         '-v', `${volumeFor(service.id)}:${spec.mount}`,
-        '--memory', config.dbMemory, '--cpus', config.cpus, '--restart', 'unless-stopped',
+        ...containerLimits({ memory: config.dbMemory, cpus: config.cpus }),
         ...env, spec.image, ...spec.command]);
     } else {
       log.system('The database is already running; keeping its data.');
@@ -188,5 +203,45 @@ export function createRuntime({ sb, docker, config, proxy, routeFor, resolve = r
     return removed;
   }
 
-  return { ensureNetwork, variablesFor, provisionDatabase, collectMetrics, pruneMetrics, syncDomains, cleanup };
+  /**
+   * Once a day per running database: dump it, gzip it and upload it to the private "backups" bucket,
+   * outside this server. Backups older than the retention period are deleted.
+   */
+  async function backupDatabases(now = new Date()) {
+    const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())).toISOString();
+    const dbs = await sb.select('services', 'kind=in.(postgres,redis)&status=eq.running&select=id,name,kind,project_id');
+    let done = 0;
+    for (const service of dbs) {
+      const [recent] = await sb.select('database_backups', `service_id=eq.${service.id}&created_at=gte.${today}&select=id&limit=1`);
+      if (recent) continue;
+      const container = `fbnex-db-${routeFor(service)}`;
+      let dump;
+      let ext;
+      if (service.kind === 'postgres') {
+        dump = await docker(['exec', container, 'pg_dump', '-U', 'fbnex', '-d', 'app', '--no-owner', '--clean', '--if-exists'], { binary: true, maxBuffer: 1024 ** 3, timeout: 15 * 60_000 });
+        ext = 'sql.gz';
+      } else {
+        const [variable] = await sb.select('service_variables', `service_id=eq.${service.id}&managed=eq.true&select=value`);
+        const password = passwordFromUrl(variable?.value);
+        if (!password) continue;
+        await docker(['exec', container, 'redis-cli', '-a', password, '--no-auth-warning', 'SAVE'], { timeout: 5 * 60_000 });
+        dump = await docker(['exec', container, 'cat', '/data/dump.rdb'], { binary: true, maxBuffer: 1024 ** 3, timeout: 5 * 60_000 });
+        ext = 'rdb.gz';
+      }
+      const body = gzipSync(dump);
+      const path = `${service.id}/${now.toISOString().replace(/[:.]/g, '-')}.${ext}`;
+      await sb.storageUpload('backups', path, body, 'application/gzip');
+      await sb.insert('database_backups', [{ service_id: service.id, path, size_bytes: body.length }]);
+      done += 1;
+    }
+    const cutoff = new Date(now.getTime() - config.backupRetentionMs).toISOString();
+    const old = await sb.select('database_backups', `created_at=lt.${cutoff}&select=id,path`);
+    if (old.length) {
+      await sb.storageRemove('backups', old.map((b) => b.path));
+      await sb.delete('database_backups', `id=in.(${old.map((b) => b.id).join(',')})`);
+    }
+    return done;
+  }
+
+  return { ensureNetwork, variablesFor, provisionDatabase, collectMetrics, pruneMetrics, syncDomains, cleanup, backupDatabases };
 }

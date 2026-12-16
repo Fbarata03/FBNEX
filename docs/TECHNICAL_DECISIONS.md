@@ -111,3 +111,9 @@ Each decision: context, decision, consequences. New decisions are appended with 
 - **Context:** applications need a database, configuration, a view of their resource use and their own domain. Each could be a separate managed product, but the project runs on one free server.
 - **Decision:** the engine provisions PostgreSQL and Redis as containers with named volumes on a private Docker network per project, and passes their URLs to the project's services as managed variables. Owners set their own variables; managed ones can only be written by the service role (RLS). Metrics come from `docker stats` every 30 s and are kept 24 h to stay inside the Supabase free quota. Custom domains are rows the owner creates; the engine activates them only when DNS points at the server, and Caddy asks the engine before issuing a certificate.
 - **Consequences:** a complete small platform on one machine. Databases share the server's disk and have no automatic backups yet; moving them to a managed service (Neon, TD-13) later only changes how the URL variable is produced.
+
+## TD-19: Backups in Supabase Storage, uptime from GitHub Actions
+
+- **Context:** the engine is one free server; if it is lost, its disk is lost with it, and nobody notices an outage unless something checks from outside.
+- **Decision:** database dumps go to a private Supabase Storage bucket (free 1 GB), readable only by the owner of each database through a storage policy; 7 days are kept. A scheduled GitHub Actions workflow checks the dashboard, a live site, the engine health report and Supabase every 5 minutes and manages one `outage` issue, which GitHub emails to the owner.
+- **Consequences:** both cost nothing and live outside the server they watch. Large databases will outgrow the free Storage quota; GitHub pauses scheduled workflows after 60 days without commits, so the check must be re-enabled then.
