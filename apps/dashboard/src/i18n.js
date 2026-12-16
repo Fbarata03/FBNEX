@@ -191,6 +191,11 @@ const PT = {
   'Follow': 'Acompanhar', 'Manage': 'Gerir',
   'No sites yet. Publish your first one above: it takes about a minute.': 'Ainda não tens sites. Publica o primeiro aqui em cima: demora cerca de um minuto.',
 
+  // sign in with GitHub or Google
+  'Or continue with': 'Ou continua com',
+  'Sign-in was cancelled. Try again, or use your email and password.': 'O início de sessão foi cancelado. Tenta outra vez, ou usa o teu email e palavra-passe.',
+  'Sign-in with that account did not work. Try again.': 'Não foi possível entrar com essa conta. Tenta outra vez.',
+
   // administration and quotas
   'Administration': 'Administração', 'Accounts': 'Contas', 'Created': 'Criada',
   'Projects / running': 'Projetos / a funcionar', 'Can publish': 'Pode publicar', 'Approved': 'Aprovada', 'Waiting': 'À espera',

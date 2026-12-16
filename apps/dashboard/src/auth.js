@@ -34,7 +34,10 @@ function show(name) {
   $('#auth-lead').textContent = v.lead;
   submit.textContent = v.button;
   document.title = `${v.title} · FBNEX`;
-  document.querySelectorAll('[data-for]').forEach((el) => { el.hidden = !el.dataset.for.split(' ').includes(name); });
+  document.querySelectorAll('[data-for]').forEach((el) => {
+    // The GitHub/Google block also waits until showProviders() knows a provider is switched on.
+    el.hidden = !el.dataset.for.split(' ').includes(name) || (el.id === 'auth-social' && el.dataset.available !== 'yes');
+  });
   ['display-name', 'email', 'password'].forEach((id) => {
     const input = $(`#${id}`);
     input.required = v.required.includes(id);
@@ -133,10 +136,46 @@ form.addEventListener('input', (e) => {
   $(`#${input.id}-error`).hidden = true;
 });
 
-document.addEventListener('click', (e) => {
+document.addEventListener('click', async (e) => {
   const link = e.target.closest('[data-view]');
   if (link) show(link.dataset.view);
+  const provider = e.target.closest('[data-provider]');
+  if (provider) {
+    provider.disabled = true;
+    provider.setAttribute('aria-busy', 'true');
+    // Back to this page, which sees the new session and continues to the dashboard (and ?next).
+    const returnTo = new URL(location.pathname + location.search, location.origin).href;
+    try {
+      await api.signInWithProvider(provider.dataset.provider, returnTo);
+    } catch (err) {
+      notice(err.message);
+      provider.disabled = false;
+      provider.removeAttribute('aria-busy');
+    }
+  }
 });
+
+/** Shows a button for each provider switched on in Supabase; the whole block stays hidden otherwise. */
+async function showProviders() {
+  const enabled = await api.socialProviders().catch(() => ({}));
+  let any = false;
+  document.querySelectorAll('[data-provider]').forEach((b) => {
+    b.hidden = !enabled[b.dataset.provider];
+    any ||= !b.hidden;
+  });
+  const block = $('#auth-social');
+  block.dataset.available = any ? 'yes' : 'no';
+  block.hidden = !any || !block.dataset.for.split(' ').includes(view); // not show(): it would clear a notice
+}
+
+/** GitHub or Google sent the user back with an error, for example after pressing Cancel. */
+function providerError() {
+  const params = new URLSearchParams(location.hash.slice(1) || location.search);
+  const error = params.get('error');
+  if (!error) return '';
+  if (error === 'access_denied') return 'Sign-in was cancelled. Try again, or use your email and password.';
+  return params.get('error_description')?.replace(/\+/g, ' ') || 'Sign-in with that account did not work. Try again.';
+}
 
 async function start() {
   if (!api.isConfigured) {
@@ -166,6 +205,9 @@ async function start() {
   if (recovering) { show('update-password'); return; }
   // The website's "Criar conta grátis" links here with #sign-up.
   show(location.hash === '#sign-up' ? 'sign-up' : 'sign-in');
+  showProviders();
+  const failed = providerError();
+  if (failed) notice(failed);
   try {
     if (await api.getSession() && !recoveryEvent) location.replace(nextUrl());
   } catch (err) {

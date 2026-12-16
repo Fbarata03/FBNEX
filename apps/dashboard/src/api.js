@@ -42,6 +42,22 @@ export async function getSession() {
   return data.session;
 }
 
+/** Which social sign-in providers are switched on in Supabase Auth, such as { github: true, google: false }. */
+export async function socialProviders() {
+  if (!isConfigured) return {};
+  // The public key goes in the query (it is public anyway), so the browser needs no CORS preflight.
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/settings?apikey=${encodeURIComponent(SUPABASE_ANON_KEY)}`);
+  if (!res.ok) return {};
+  return (await res.json()).external ?? {};
+}
+
+/** Leaves for GitHub or Google; they send the user back to returnTo, signed in. */
+export async function signInWithProvider(provider, returnTo) {
+  const sb = await client();
+  const { error } = await sb.auth.signInWithOAuth({ provider, options: { redirectTo: returnTo } });
+  fail(error);
+}
+
 export async function onAuthChange(callback) {
   const sb = await client();
   return sb.auth.onAuthStateChange((event, session) => callback(event, session));

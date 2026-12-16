@@ -15,7 +15,8 @@ const server = await startServer(path.join(here, '..', '..'), 8765);
 
 const BASE = 'http://127.0.0.1:8765/apps/dashboard/';
 const FAKE = fs.readFileSync(fakePath, 'utf8');
-const CONFIG = "export const SUPABASE_URL = 'https://test.supabase.co';\nexport const SUPABASE_ANON_KEY = 'test-anon-key';\n";
+// The real project host, because the pages' CSP allows only it; every request to it is answered here.
+const CONFIG = "export const SUPABASE_URL = 'https://lcvhxiluuyaqangvpddj.supabase.co';\nexport const SUPABASE_ANON_KEY = 'test-anon-key';\n";
 // A public repository as GitHub would describe it, for the publish assistant.
 const GITHUB = {
   'api.github.com/repos/acme/shop/contents': [{ name: 'package.json', type: 'file' }, { name: 'server.js', type: 'file' }],
@@ -51,6 +52,10 @@ ws.addEventListener('message', async (e) => {
       send('Fetch.fulfillRequest', { requestId: m.params.requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'application/json' }, { name: 'Access-Control-Allow-Origin', value: '*' }], body: Buffer.from(JSON.stringify(github[1])).toString('base64') });
       return;
     }
+    if (url.includes('/auth/v1/settings')) { // only GitHub is switched on, so the Google button must stay hidden
+      send('Fetch.fulfillRequest', { requestId: m.params.requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'application/json' }, { name: 'Access-Control-Allow-Origin', value: '*' }], body: Buffer.from(JSON.stringify({ external: { github: true, google: false } })).toString('base64') });
+      return;
+    }
     const body = url.includes('supabase-js') ? FAKE : CONFIG;
     send('Fetch.fulfillRequest', { requestId: m.params.requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'text/javascript' }, { name: 'Access-Control-Allow-Origin', value: '*' }], body: Buffer.from(body).toString('base64') });
   }
@@ -59,7 +64,7 @@ ws.addEventListener('message', async (e) => {
   if (m.method === 'Network.responseReceived' && m.params.response.status >= 400) problems.push(`HTTP ${m.params.response.status}: ${m.params.response.url}`);
 });
 await send('Runtime.enable'); await send('Network.enable'); await send('Page.enable');
-await send('Fetch.enable', { patterns: [{ urlPattern: '*apps/dashboard/config.js*' }, { urlPattern: '*cdn.jsdelivr.net/npm/@supabase/supabase-js*' }, { urlPattern: '*api.github.com/*' }, { urlPattern: '*raw.githubusercontent.com/*' }] });
+await send('Fetch.enable', { patterns: [{ urlPattern: '*apps/dashboard/config.js*' }, { urlPattern: '*cdn.jsdelivr.net/npm/@supabase/supabase-js*' }, { urlPattern: '*api.github.com/*' }, { urlPattern: '*raw.githubusercontent.com/*' }, { urlPattern: '*lcvhxiluuyaqangvpddj.supabase.co/*' }] });
 // These checks read the English wording; the Portuguese one is checked further down.
 await send('Page.addScriptToEvaluateOnNewDocument', { source: "if (!localStorage.getItem('fbnex-lang')) localStorage.setItem('fbnex-lang', 'en');" });
 await size(1440, 900, false);
@@ -71,6 +76,12 @@ try {
   check('signed-out visit redirects to auth.html with next', (await ev('location.search')).includes('next=%23%2Fprojects'));
   await waitFor(`document.querySelector('#auth-title')?.textContent === 'Sign in' && !document.querySelector('#auth-submit').disabled`, 'auth ready');
   await shot('live-auth-signin');
+  await waitFor(`!document.querySelector('#auth-social').hidden`, 'social sign-in shown');
+  await shot('live-auth-social');
+  check('GitHub sign-in shown, Google (switched off) hidden', await ev(`!document.querySelector('[data-provider="github"]').hidden && document.querySelector('[data-provider="google"]').hidden`));
+  await click('[data-provider="github"]');
+  await waitFor('window.__oauth', 'github sign-in started');
+  check('GitHub sign-in returns to the sign-in page with next', await ev(`window.__oauth.provider === 'github' && window.__oauth.redirectTo.includes('auth.html?next=')`));
   // 2. Validation on empty submit.
   await click('#auth-submit');
   check('empty sign-in shows field errors', !(await ev(`document.querySelector('#email-error').hidden`)));

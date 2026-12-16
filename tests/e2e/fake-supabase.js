@@ -116,6 +116,7 @@ export function createClient() {
     auth: {
       async getSession() { return ok({ session: load().session }); },
       onAuthStateChange(cb) { listeners.push(cb); return { data: { subscription: { unsubscribe() {} } } }; },
+      async signInWithOAuth({ provider, options }) { window.__oauth = { provider, redirectTo: options?.redirectTo }; return ok({}); },
       async signInWithPassword({ email, password }) {
         const db = load(); const u = db.users.find((x) => x.email === email && x.password === password);
         if (!u) return err('Invalid login credentials', 'invalid_credentials');

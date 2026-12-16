@@ -91,6 +91,7 @@ Details: [docs/PROJECT_ARCHITECTURE.md](docs/PROJECT_ARCHITECTURE.md) and [docs/
 - Each account keeps at most 100 MB of uploaded site files (50 MB per upload); the engine keeps the 3 newest uploads per site and the live one, and removes uploads of deleted sites. New accounts are approved by an administrator on the dashboard's Administration page.
 - Oracle runs Pay-As-You-Go with Always Free resources only; the budget `fbnex-1-euro` emails the owner if any cost appears (it alerts, it does not block).
 - New accounts must confirm their email before signing in. The sign-in page says so and offers "Resend confirmation email"; the free Supabase mail service sends only a few emails per hour.
+- Sign in with GitHub or Google: the sign-in page shows a button for each provider switched on in Supabase Auth (Authentication → Sign In / Providers) and hides the rest. Both use the callback `https://lcvhxiluuyaqangvpddj.supabase.co/auth/v1/callback`; the profile takes its name from the provider account. SSO (SAML) needs the Supabase Pro plan, so it is not offered.
 
 ## Conventions
 
