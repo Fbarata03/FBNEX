@@ -428,6 +428,54 @@ export async function adminAccounts() {
   return data ?? [];
 }
 
+/** Administrators: every site of every account, with its owner and public address. */
+export async function adminSites() {
+  const sb = await client();
+  const { data, error } = await sb.rpc('admin_sites');
+  fail(error);
+  return data ?? [];
+}
+
+export async function adminRemoveService(serviceId) {
+  const sb = await client();
+  const { error } = await sb.rpc('admin_remove_service', { p_service: serviceId });
+  fail(error);
+}
+
+export async function adminSetLimits(userId, services, storageMb) {
+  const sb = await client();
+  const { error } = await sb.rpc('admin_set_limits', { p_user: userId, p_services: services, p_storage_mb: storageMb });
+  fail(error);
+}
+
+/** Administrators: every help request, open ones first. */
+export async function adminSupport() {
+  const sb = await client();
+  const { data, error } = await sb.rpc('admin_support_requests');
+  fail(error);
+  return data ?? [];
+}
+
+export async function adminAnswerSupport(requestId, reply, close) {
+  const sb = await client();
+  const { error } = await sb.rpc('admin_answer_support', { p_request: requestId, p_reply: reply, p_close: close });
+  fail(error);
+}
+
+/** The signed-in person's own help requests, newest first. */
+export async function mySupport() {
+  const sb = await client();
+  const { data, error } = await sb.from('support_requests').select('id, subject, message, status, reply, created_at').order('created_at', { ascending: false });
+  fail(error);
+  return data ?? [];
+}
+
+export async function askSupport(subject, message) {
+  const sb = await client();
+  const { error } = await sb.from('support_requests').insert({ subject, message });
+  fail(error);
+}
+
 export async function adminSetDeployAccess(userId, allowed) {
   const sb = await client();
   const { error } = await sb.rpc('admin_set_deploy_access', { p_user: userId, p_allowed: allowed });

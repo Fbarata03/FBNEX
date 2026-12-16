@@ -191,6 +191,22 @@ const PT = {
   'Follow': 'Acompanhar', 'Manage': 'Gerir',
   'No sites yet. Publish your first one above: it takes about a minute.': 'Ainda não tens sites. Publica o primeiro aqui em cima: demora cerca de um minuto.',
 
+  // help and administration
+  'Help': 'Ajuda', 'Ask us anything about your sites. We answer here, usually the same day.': 'Pergunta-nos o que quiseres sobre os teus sites. Respondemos aqui, normalmente no próprio dia.',
+  'Ask for help': 'Pedir ajuda', 'What is it about?': 'Sobre o que é?', 'For example: my site does not open': 'Por exemplo: o meu site não abre',
+  'Tell us what happened': 'Conta-nos o que aconteceu', 'Send': 'Enviar',
+  'The name of the site and what you expected help us most. Never write passwords here.': 'O nome do site e o que esperavas que acontecesse ajudam-nos muito. Nunca escrevas palavras-passe aqui.',
+  'Your requests': 'Os teus pedidos', 'You have not asked anything yet.': 'Ainda não pediste ajuda.', 'We have not answered yet.': 'Ainda não respondemos.',
+  'Sent. We will answer here.': 'Enviado. Respondemos aqui.', 'Open': 'Aberto', 'Answered': 'Respondido', 'Closed': 'Fechado',
+  'Help requests, accounts and every site on FBNEX.': 'Pedidos de ajuda, contas e todos os sites do FBNEX.',
+  'Help requests': 'Pedidos de ajuda', 'Nothing open': 'Nada em aberto', 'Nobody has asked for help yet.': 'Ainda ninguém pediu ajuda.',
+  'Your answer:': 'A tua resposta:', 'Write an answer': 'Escreve uma resposta', 'Send answer': 'Enviar resposta', 'Close': 'Fechar',
+  'Answer sent.': 'Resposta enviada.', 'Request closed.': 'Pedido fechado.', 'Admin': 'Admin',
+  'Limits (parts, storage)': 'Limites (partes, espaço)', 'Parts that may run': 'Partes que podem funcionar', 'Storage in MB': 'Espaço em MB',
+  'Use 0 to 100 parts and 0 to 10000 MB.': 'Usa de 0 a 100 partes e de 0 a 10000 MB.',
+  'Every site': 'Todos os sites', 'Owner': 'Dono', 'Address': 'Endereço', 'State': 'Estado', 'Site': 'Site', 'Remove site': 'Remover site',
+  'No sites yet.': 'Ainda não há sites.',
+
   // database errors shown to people (api.js fail())
   'Some of the values are not allowed. Check the fields and try again.': 'Alguns valores não são permitidos. Verifica os campos e tenta outra vez.',
   'You do not have permission to do that.': 'Não tens permissão para fazer isso.',
@@ -265,6 +281,10 @@ const PT_PATTERNS = [
   [/^Step (\d) of 3$/, 'Passo $1 de 3'],
   [/^(\d+) files$/, '$1 ficheiros'],
   [/^(\d+) waiting for approval$/, '$1 à espera de aprovação'],
+  [/^(\d+) open$/, '$1 em aberto'], [/^(\d+) in total$/, '$1 no total'],
+  [/^Limits saved for (.+)\.$/, 'Limites guardados para $1.'], [/^(.+) removed\.$/, '$1 removido.'],
+  [/^Remove (.+)\?$/, 'Remover $1?'], [/^Write at least (\d+) characters\.$/, 'Escreve pelo menos $1 caracteres.'],
+  [/^The site of (.+) goes offline and is removed\. This cannot be undone\.$/, 'O site de $1 sai do ar e é removido. Não dá para desfazer.'],
   [/^(.+) can publish now\.$/, '$1 já pode publicar.'], [/^(.+) can no longer publish\.$/, '$1 deixou de poder publicar.'],
   [/^Uploaded files: (.+) of (.+)\.$/, 'Ficheiros enviados: $1 de $2.'],
   [/^Your uploaded files use (\d+) MB of your (\d+) MB\. .*$/, 'Os teus ficheiros enviados ocupam $1 MB dos teus $2 MB. Apaga sites de que já não precisas, ou publica a partir do GitHub.'],

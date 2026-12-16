@@ -270,16 +270,41 @@ try {
   await click('[data-form="wizard-publish"] [type="submit"]');
   await waitFor(`location.hash.startsWith('#/publishing/') && document.querySelector('.progress-track')`, 'publishing the upload', 10000);
   check('the files are uploaded and their deployment is queued', await ev(`(() => { const db = JSON.parse(sessionStorage.getItem('fake-supabase-db')); const d = db.deployments.find((x) => x.source_path); return Boolean(d && d.status === 'queued' && db.uploads?.some((u) => u.bucket === 'uploads' && u.path === d.source_path)); })()`));
+  // 12c. Anyone asks for help from the Help page.
+  await ev(`location.hash = '#/support'`);
+  await waitFor(`document.querySelector('[data-form="support"]')`, 'help page');
+  await click('[data-form="support"] [type="submit"]');
+  check('an empty help request shows what is missing', !(await ev(`document.querySelector('#support-subject-error').hidden`)));
+  await fill('#support-subject', 'O site não abre'); await ev(`document.querySelector('#support-message').value = 'Publiquei e aparece uma página em branco.'`);
+  await click('[data-form="support"] [type="submit"]');
+  await waitFor(`document.querySelector('.support-item')`, 'help request listed');
+  check('the help request is listed as open', (await text('.support-item .badge')) === 'Open');
   // 12d. An administrator approves accounts from the Administration page.
   await ev(`(() => { const db = JSON.parse(sessionStorage.getItem('fake-supabase-db')); db.profiles.forEach((p) => { p.is_admin = true; }); db.users.push({ id: 'u-waiting', email: 'new@test.dev', password: 'x' }); db.profiles.push({ id: 'u-waiting', display_name: 'Nova Conta', created_at: new Date().toISOString(), can_deploy: false, service_limit: 3 }); sessionStorage.setItem('fake-supabase-db', JSON.stringify(db)); })()`);
   await send('Page.reload');
   await waitFor(`document.querySelector('.nav__link[data-path="admin"]')`, 'admin link');
   await ev(`location.hash = '#/admin'`);
   await waitFor(`document.querySelector('[data-action="admin-access"]')`, 'admin page');
-  check('the administration page lists the account waiting for approval', (await text('#content tbody tr .badge')) === 'Waiting' && (await text('#content .card__head p')) === '1 waiting for approval');
+  check('the administration page lists the account waiting for approval', (await text('#content tbody tr .badge')) === 'Waiting' && (await text('[aria-labelledby="card-accounts"] .card__head p')) === '1 waiting for approval');
   await click('[data-action="admin-access"]');
-  await waitFor(`document.querySelector('#content .card__head p')?.textContent === 'Nobody is waiting'`, 'approved');
+  await waitFor(`document.querySelector('[aria-labelledby="card-accounts"] .card__head p')?.textContent === 'Nobody is waiting'`, 'approved');
   check('approving gives the account deploy access', await ev(`JSON.parse(sessionStorage.getItem('fake-supabase-db')).profiles.find((p) => p.id === 'u-waiting').can_deploy === true`));
+  check('the administrator sees the help request', (await text('[aria-labelledby="card-help-requests"] .card__head p')) === '1 open');
+  await ev(`document.querySelector('.support-answer textarea').value = 'Já está resolvido.'`);
+  await click('.support-answer [type="submit"]');
+  await waitFor(`document.querySelector('.support-item__reply')`, 'answered');
+  check('answering marks the request answered', (await text('.support-item .badge')) === 'Answered');
+  await ev(`(() => { const row = document.querySelector('[data-limits="u-waiting"]'); row.querySelector('[data-limit="services"]').value = '9'; row.querySelector('[data-limit="storage"]').value = '400'; })()`);
+  await click('[data-limits="u-waiting"] [data-action="admin-limits"]');
+  await waitFor(`JSON.parse(sessionStorage.getItem('fake-supabase-db')).profiles.find((p) => p.id === 'u-waiting').service_limit === 9`, 'limits saved');
+  check('the administrator sets the limits of an account', await ev(`JSON.parse(sessionStorage.getItem('fake-supabase-db')).profiles.find((p) => p.id === 'u-waiting').storage_limit_mb === 400`));
+  const sitesBefore = await ev(`document.querySelectorAll('[data-action="admin-remove-site"]').length`);
+  check('every site is listed for the administrator', sitesBefore > 0);
+  await click('[data-action="admin-remove-site"]');
+  await waitFor(`document.querySelector('dialog[open]')`, 'confirm removal');
+  await click('#confirm-submit');
+  await waitFor(`document.querySelectorAll('[data-action="admin-remove-site"]').length === ${sitesBefore - 1}`, 'site removed');
+  check('the administrator removes a site', true);
   // 13. Sign out, then sign in with the same account.
   await click('[aria-controls="profile-menu"]');
   await click('#profile-action');

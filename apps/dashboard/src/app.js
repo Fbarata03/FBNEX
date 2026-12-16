@@ -252,6 +252,28 @@ const ACTIONS = {
     toast(allow ? `${target.dataset.name} can publish now.` : `${target.dataset.name} can no longer publish.`);
     await render();
   },
+  'admin-limits': async (target) => {
+    const row = target.closest('[data-limits]');
+    const services = Number(row.querySelector('[data-limit="services"]').value);
+    const storage = Number(row.querySelector('[data-limit="storage"]').value);
+    if (!Number.isInteger(services) || services < 0 || services > 100 || !Number.isInteger(storage) || storage < 0 || storage > 10000) {
+      toast('Use 0 to 100 parts and 0 to 10000 MB.', 'error');
+      return;
+    }
+    await runBusy(target, () => api.adminSetLimits(target.dataset.id, services, storage));
+    toast(`Limits saved for ${target.dataset.name}.`);
+  },
+  'admin-remove-site': (target) => {
+    openConfirm({
+      title: `Remove ${target.dataset.name}?`, text: `The site of ${target.dataset.owner} goes offline and is removed. This cannot be undone.`, confirmLabel: 'Remove site',
+      onConfirm: async () => { await api.adminRemoveService(target.dataset.id); toast(`${target.dataset.name} removed.`); await render(); },
+    });
+  },
+  'admin-close-support': async (target) => {
+    await runBusy(target, () => api.adminAnswerSupport(target.dataset.id, '', true));
+    toast('Request closed.');
+    await render();
+  },
   'wizard-back': async () => {
     ctx.wizard = { step: 1, input: ctx.wizard?.input ?? '' };
     await render();
@@ -580,6 +602,42 @@ document.addEventListener('submit', async (e) => {
   } else {
     await publishSite(publishForm);
   }
+});
+
+// Help: ask a question (any account), answer one (administrators).
+document.addEventListener('submit', async (e) => {
+  const ask = e.target.closest('[data-form="support"]');
+  const answer = e.target.closest('[data-form="admin-answer"]');
+  if (!ask && !answer) return;
+  e.preventDefault();
+  if (answer) {
+    const reply = new FormData(answer).get('reply').trim();
+    if (!reply) { answer.querySelector('textarea').focus(); return; }
+    try {
+      await runBusy(answer.querySelector('[type="submit"]'), () => api.adminAnswerSupport(answer.dataset.id, reply, false));
+      toast('Answer sent.');
+      await render();
+    } catch (err) { toast(err.message, 'error'); }
+    return;
+  }
+  const subject = ask.querySelector('#support-subject');
+  const message = ask.querySelector('#support-message');
+  subject.value = subject.value.trim();
+  let firstBad = null;
+  for (const [field, min] of [[subject, 3], [message, 10]]) {
+    const ok = field.value.trim().length >= min;
+    field.toggleAttribute('aria-invalid', !ok);
+    const error = ask.querySelector(`#${field.id}-error`);
+    error.hidden = ok;
+    error.textContent = ok ? '' : field.value.trim() === '' ? 'This field is required.' : `Write at least ${min} characters.`;
+    if (!ok) firstBad ??= field;
+  }
+  if (firstBad) { firstBad.focus(); return; }
+  try {
+    await runBusy(ask.querySelector('[type="submit"]'), () => api.askSupport(subject.value, message.value.trim()));
+    toast('Sent. We will answer here.');
+    await render();
+  } catch (err) { toast(err.message, 'error'); }
 });
 
 // The profile form on the Settings page.

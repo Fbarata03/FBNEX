@@ -402,6 +402,44 @@ test('only administrators list accounts and grant deploy access', async () => {
   await assert.rejects(as(db, 'anon', null, () => db.query('select * from public.admin_accounts()')), /permission denied/);
 });
 
+test('administrators see every site, set limits and remove a site; nobody else can', async () => {
+  for (const sql of ['select * from public.admin_sites()', `select public.admin_set_limits('${USER_B}', 50, 5000)`, 'select * from public.admin_support_requests()']) {
+    await assert.rejects(asUser(db, USER_B, () => db.query(sql)), /Administrators only/, sql);
+  }
+  const sites = await asUser(db, USER_A, () => rows(db, 'select id, email from public.admin_sites()'));
+  assert.ok(sites.some((s) => s.email === 'b@test.dev') || sites.some((s) => s.email === 'a@test.dev'));
+  await asUser(db, USER_A, () => db.query(`select public.admin_set_limits('${USER_B}', 7, 300)`));
+  const [b] = await rows(db, `select service_limit, storage_limit_mb from public.profiles where id = '${USER_B}'`);
+  assert.deepEqual(b, { service_limit: 7, storage_limit_mb: 300 });
+  const [project] = await asUser(db, USER_B, () => rows(db, "insert into public.projects (name) values ('b-site') returning id"));
+  const [svc] = await asUser(db, USER_B, () => rows(db, `insert into public.services (project_id, name, kind) values ('${project.id}', 'b-web', 'web') returning id`));
+  await asUser(db, USER_A, () => db.query(`select public.admin_remove_service('${svc.id}')`));
+  const [{ n }] = await rows(db, `select count(*)::int n from public.services where id = '${svc.id}'`);
+  assert.equal(n, 0);
+});
+
+test('support: people ask for help and read only their own; administrators answer and close', async () => {
+  const [req] = await asUser(db, USER_B, () => rows(db, "insert into public.support_requests (subject, message) values ('Site em baixo', 'O meu site não abre desde hoje.') returning id, status"));
+  assert.equal(req.status, 'open');
+  assert.equal((await asUser(db, USER_A, () => rows(db, 'select id from public.support_requests'))).length, 0);
+  await assert.rejects(
+    asUser(db, USER_B, () => db.query(`update public.support_requests set status = 'closed' where id = '${req.id}'`)),
+    /permission denied/
+  );
+  await assert.rejects(
+    asUser(db, USER_B, () => db.query(`insert into public.support_requests (owner_id, subject, message) values ('${USER_A}', 'Fake', 'Pretending to be A here.')`)),
+    /permission denied/
+  );
+  const all = await asUser(db, USER_A, () => rows(db, 'select id, email, status from public.admin_support_requests()'));
+  assert.ok(all.some((r) => r.id === req.id && r.email === 'b@test.dev' && r.status === 'open'));
+  await asUser(db, USER_A, () => db.query(`select public.admin_answer_support('${req.id}', 'Já está a funcionar.', false)`));
+  const [answered] = await asUser(db, USER_B, () => rows(db, `select status, reply from public.support_requests where id = '${req.id}'`));
+  assert.deepEqual(answered, { status: 'answered', reply: 'Já está a funcionar.' });
+  await asUser(db, USER_A, () => db.query(`select public.admin_answer_support('${req.id}', '', true)`));
+  const [closed] = await asUser(db, USER_B, () => rows(db, `select status, reply from public.support_requests where id = '${req.id}'`));
+  assert.deepEqual(closed, { status: 'closed', reply: 'Já está a funcionar.' });
+});
+
 test('uploads count against a storage quota per account', async () => {
   const [web] = await rows(db, `select s.id from public.services s join public.projects p on p.id = s.project_id where p.owner_id = '${USER_A}' and s.kind = 'web' limit 1`);
   const [{ used_bytes: before }] = await asUser(db, USER_A, () => rows(db, 'select used_bytes, limit_bytes from public.my_storage()'));

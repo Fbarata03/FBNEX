@@ -1,7 +1,7 @@
 // In-memory stand-in for @supabase/supabase-js, used only by the headless UI test.
 // It mimics the calls api.js makes; data lives in sessionStorage so it survives page loads.
 const KEY = 'fake-supabase-db';
-const load = () => JSON.parse(sessionStorage.getItem(KEY) || '{"users":[],"session":null,"profiles":[],"projects":[],"services":[],"deployments":[],"deployment_logs":[],"activity":[],"service_variables":[],"service_metrics":[],"domains":[],"database_backups":[]}');
+const load = () => JSON.parse(sessionStorage.getItem(KEY) || '{"users":[],"session":null,"profiles":[],"projects":[],"services":[],"deployments":[],"deployment_logs":[],"activity":[],"service_variables":[],"service_metrics":[],"domains":[],"database_backups":[],"support_requests":[]}');
 const save = (db) => sessionStorage.setItem(KEY, JSON.stringify(db));
 const uid = () => crypto.randomUUID();
 const now = () => new Date().toISOString();
@@ -40,6 +40,7 @@ class Query {
       service_metrics: (db.service_metrics ?? []).filter((m) => db.services.some((s) => s.id === m.service_id && myProjects.includes(s.project_id))),
       database_backups: (db.database_backups ?? []).filter((b) => db.services.some((s) => s.id === b.service_id && myProjects.includes(s.project_id))),
       domains: (db.domains ?? []).filter((d) => db.services.some((s) => s.id === d.service_id && myProjects.includes(s.project_id))),
+      support_requests: (db.support_requests ?? []).filter((r) => r.owner_id === me),
       deployment_logs: (db.deployment_logs ?? []).filter((l) => db.deployments.some((d) => d.id === l.deployment_id && db.services.some((s) => s.id === d.service_id && myProjects.includes(s.project_id)))),
     }[this.table];
     if (this.op === 'insert') {
@@ -68,6 +69,10 @@ class Query {
         if (mine(this.row.service_id)?.kind !== 'web') return err('rls', '42501');
         if (db.domains.some((d) => d.hostname === this.row.hostname)) return err('dup', '23505');
         db.domains.push({ id: uid(), status: 'pending', last_error: null, verified_at: null, verification_token: uid().replaceAll('-', ''), created_at: now(), ...this.row }); save(db); return ok(null);
+      }
+      if (this.table === 'support_requests') {
+        if ((this.row.subject ?? '').trim().length < 3 || (this.row.message ?? '').trim().length < 10) return err('check', '23514');
+        (db.support_requests ??= []).push({ id: uid(), owner_id: me, status: 'open', reply: null, created_at: now(), ...this.row }); save(db); return ok(null);
       }
       return err('permission denied', '42501');
     }
@@ -162,7 +167,25 @@ export function createClient() {
       const isAdmin = db.profiles.find((p) => p.id === me)?.is_admin;
       if (fn === 'admin_accounts') {
         if (!isAdmin) return err('Administrators only', '42501');
-        return ok(db.profiles.map((p) => ({ id: p.id, email: db.users.find((u) => u.id === p.id)?.email, display_name: p.display_name, created_at: p.created_at, can_deploy: p.can_deploy, service_limit: p.service_limit, projects: db.projects.filter((x) => x.owner_id === p.id).length, running: 0 })).sort((a, b) => Number(a.can_deploy) - Number(b.can_deploy)));
+        return ok(db.profiles.map((p) => ({ id: p.id, email: db.users.find((u) => u.id === p.id)?.email, display_name: p.display_name, created_at: p.created_at, can_deploy: p.can_deploy, is_admin: Boolean(p.is_admin), service_limit: p.service_limit, storage_limit_mb: p.storage_limit_mb ?? 100, projects: db.projects.filter((x) => x.owner_id === p.id).length, running: 0 })).sort((a, b) => Number(a.can_deploy) - Number(b.can_deploy)));
+      }
+      if (fn.startsWith('admin_') && !isAdmin) return err('Administrators only', '42501');
+      const emailOf = (id) => db.users.find((u) => u.id === id)?.email;
+      if (fn === 'admin_sites') {
+        return ok(db.services.map((x) => { const p = db.projects.find((y) => y.id === x.project_id); return { id: x.id, name: x.name, kind: x.kind, status: x.status, slug: null, url: db.deployments.find((d) => d.service_id === x.id && d.status === 'live')?.url ?? null, project_id: p?.id, project_name: p?.name, email: emailOf(p?.owner_id), created_at: x.created_at }; }));
+      }
+      if (fn === 'admin_remove_service') { db.services = db.services.filter((x) => x.id !== args.p_service); save(db); return ok(null); }
+      if (fn === 'admin_set_limits') {
+        const target = db.profiles.find((p) => p.id === args.p_user); if (target) Object.assign(target, { service_limit: args.p_services, storage_limit_mb: args.p_storage_mb });
+        save(db); return ok(null);
+      }
+      if (fn === 'admin_support_requests') {
+        return ok((db.support_requests ?? []).map((r) => ({ ...r, email: emailOf(r.owner_id), display_name: db.profiles.find((p) => p.id === r.owner_id)?.display_name, updated_at: r.created_at })).sort((a, b) => Number(b.status === 'open') - Number(a.status === 'open')));
+      }
+      if (fn === 'admin_answer_support') {
+        const r = (db.support_requests ?? []).find((x) => x.id === args.p_request);
+        if (r) { if (args.p_reply.trim()) { r.reply = args.p_reply.trim(); r.status = 'answered'; } if (args.p_close) r.status = 'closed'; }
+        save(db); return ok(null);
       }
       if (fn === 'admin_set_deploy_access') {
         if (!isAdmin) return err('Administrators only', '42501');

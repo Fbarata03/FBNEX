@@ -444,23 +444,92 @@ function notFound(text = 'This address does not match any page in the dashboard.
 
 /* ------------------------------------------------------------ administration */
 
-/** Accounts waiting for deploy access first; approve or withdraw with one button. */
+const SUPPORT_STATE = { open: ['Open', 'warning'], answered: ['Answered', 'success'], closed: ['Closed', 'neutral'] };
+const supportBadge = (status) => Badge(...(SUPPORT_STATE[status] ?? [status, 'neutral']));
+
+/** Everything FBNEX runs, for administrators: help requests, accounts and their limits, every site. */
 async function admin(ctx) {
-  const header = PageHeader({ title: 'Administration', description: 'Accounts and who may publish. New accounts wait here until you approve them.' });
+  const header = PageHeader({ title: 'Administration', description: 'Help requests, accounts and every site on FBNEX.' });
   if (!ctx.live || !ctx.profile?.is_admin) return notFound();
-  const accounts = await api.adminAccounts();
+  const [requests, accounts, sites] = await Promise.all([api.adminSupport(), api.adminAccounts(), api.adminSites()]);
+  const open = requests.filter((r) => r.status === 'open').length;
   const waiting = accounts.filter((a) => !a.can_deploy).length;
-  const row = (a) => `<tr>
-    <td><strong>${escapeHtml(a.display_name)}</strong><br><span class="muted mono">${escapeHtml(a.email)}</span></td>
+
+  const request = (r) => `<li class="support-item">
+    <div class="support-item__head"><strong>${escapeHtml(r.subject)}</strong>${supportBadge(r.status)}</div>
+    <p class="muted support-item__who">${escapeHtml(r.display_name ?? '')} · <span class="mono">${escapeHtml(r.email)}</span> · ${timeTag(r.created_at)}</p>
+    <p class="support-item__text">${escapeHtml(r.message)}</p>
+    ${r.reply ? `<p class="support-item__reply"><strong>Your answer:</strong> ${escapeHtml(r.reply)}</p>` : ''}
+    ${r.status === 'closed' ? '' : `<form class="support-answer" data-form="admin-answer" data-id="${escapeHtml(r.id)}" novalidate>
+      <label class="sr-only" for="answer-${escapeHtml(r.id)}">Answer</label>
+      <textarea id="answer-${escapeHtml(r.id)}" name="reply" rows="2" maxlength="4000" placeholder="Write an answer"></textarea>
+      <div class="btn-row"><button class="btn btn--primary btn--sm" type="submit">Send answer</button><button class="btn btn--ghost btn--sm" type="button" data-action="admin-close-support" data-id="${escapeHtml(r.id)}">Close</button></div>
+    </form>`}
+  </li>`;
+  const supportCard = Card({
+    title: 'Help requests', description: open ? `${open} open` : 'Nothing open',
+    body: requests.length ? `<ul class="support-list">${requests.map(request).join('')}</ul>` : '<p class="muted">Nobody has asked for help yet.</p>',
+  });
+
+  const account = (a) => `<tr>
+    <td><strong>${escapeHtml(a.display_name)}</strong>${a.is_admin ? ` ${Badge('Admin', 'neutral')}` : ''}<br><span class="muted mono">${escapeHtml(a.email)}</span></td>
     <td>${timeTag(a.created_at)}</td>
     <td>${escapeHtml(String(a.projects))} / ${escapeHtml(String(a.running))}</td>
+    <td><div class="limits" data-limits="${escapeHtml(a.id)}">
+      <input type="number" min="0" max="100" value="${escapeHtml(String(a.service_limit))}" data-limit="services" aria-label="Parts that may run">
+      <input type="number" min="0" max="10000" step="50" value="${escapeHtml(String(a.storage_limit_mb))}" data-limit="storage" aria-label="Storage in MB"><span class="muted">MB</span>
+      <button class="btn btn--sm" type="button" data-action="admin-limits" data-id="${escapeHtml(a.id)}" data-name="${escapeHtml(a.display_name)}">Save</button>
+    </div></td>
     <td>${a.can_deploy ? Badge('Approved', 'success') : Badge('Waiting', 'warning')}</td>
     <td class="table__actions">${a.id === ctx.profile.id ? '' : `<button class="btn btn--sm${a.can_deploy ? ' btn--ghost' : ' btn--primary'}" type="button" data-action="admin-access" data-id="${escapeHtml(a.id)}" data-allow="${a.can_deploy ? 'false' : 'true'}" data-name="${escapeHtml(a.display_name)}">${a.can_deploy ? 'Withdraw' : 'Approve'}</button>`}</td></tr>`;
-  return header + Card({
+  const accountsCard = Card({
     title: 'Accounts', description: waiting ? `${waiting} waiting for approval` : 'Nobody is waiting',
-    body: `<div class="table-wrap"><table class="table"><thead><tr><th scope="col">Account</th><th scope="col">Created</th><th scope="col">Projects / running</th><th scope="col">Can publish</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead><tbody>${accounts.map(row).join('')}</tbody></table></div>`,
+    body: `<div class="table-wrap"><table class="table"><thead><tr><th scope="col">Account</th><th scope="col">Created</th><th scope="col">Projects / running</th><th scope="col">Limits (parts, storage)</th><th scope="col">Can publish</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead><tbody>${accounts.map(account).join('')}</tbody></table></div>`,
     bodyClass: '',
   });
+
+  const site = (x) => {
+    const [label, tone] = SITE_STATE[x.status] ?? [x.status, 'neutral'];
+    const address = x.url ? `<a class="link" href="${escapeHtml(x.url)}" target="_blank" rel="noopener">${escapeHtml(x.url.replace(/^https?:\/\//, ''))}</a>` : '<span class="muted">No address yet</span>';
+    return `<tr>
+      <td><strong>${escapeHtml(x.name)}</strong><br><span class="muted">${escapeHtml(x.project_name)}</span></td>
+      <td class="mono">${escapeHtml(x.email)}</td>
+      <td>${address}</td>
+      <td>${Badge(label, tone)}</td>
+      <td class="table__actions"><button class="btn btn--sm btn--danger" type="button" data-action="admin-remove-site" data-id="${escapeHtml(x.id)}" data-name="${escapeHtml(x.name)}" data-owner="${escapeHtml(x.email)}">Remove</button></td></tr>`;
+  };
+  const sitesCard = Card({
+    title: 'Every site', description: `${sites.length} in total`,
+    body: sites.length ? `<div class="table-wrap"><table class="table"><thead><tr><th scope="col">Site</th><th scope="col">Owner</th><th scope="col">Address</th><th scope="col">State</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead><tbody>${sites.map(site).join('')}</tbody></table></div>` : '<p class="muted card__body">No sites yet.</p>',
+    bodyClass: '',
+  });
+  return `${header}<div class="stack">${supportCard}${accountsCard}${sitesCard}</div>`;
+}
+
+/* ------------------------------------------------------------ help */
+
+/** Ask FBNEX for help and read the answers. */
+async function support(ctx) {
+  const header = PageHeader({ title: 'Help', description: 'Ask us anything about your sites. We answer here, usually the same day.' });
+  const form = `<form class="support-form" data-form="support" novalidate>
+    <div class="field"><label for="support-subject">What is it about?</label>
+      <input id="support-subject" name="subject" type="text" required minlength="3" maxlength="120" placeholder="For example: my site does not open" aria-describedby="support-subject-error">
+      <small class="field__error" id="support-subject-error" hidden></small></div>
+    <div class="field"><label for="support-message">Tell us what happened</label>
+      <textarea id="support-message" name="message" rows="5" required minlength="10" maxlength="4000" aria-describedby="support-message-hint support-message-error"></textarea>
+      <small id="support-message-hint">The name of the site and what you expected help us most. Never write passwords here.</small>
+      <small class="field__error" id="support-message-error" hidden></small></div>
+    <div class="btn-row"><button class="btn btn--primary" type="submit">Send</button></div>
+  </form>`;
+  if (!ctx.live) return header + Card({ title: 'Ask for help', body: form });
+  const mine = await api.mySupport();
+  const item = (r) => `<li class="support-item">
+    <div class="support-item__head"><strong>${escapeHtml(r.subject)}</strong>${supportBadge(r.status)}</div>
+    <p class="muted support-item__who">${timeTag(r.created_at)}</p>
+    <p class="support-item__text">${escapeHtml(r.message)}</p>
+    ${r.reply ? `<p class="support-item__reply"><strong>FBNEX:</strong> ${escapeHtml(r.reply)}</p>` : '<p class="muted">We have not answered yet.</p>'}
+  </li>`;
+  return `${header}<div class="stack">${Card({ title: 'Ask for help', body: form })}${Card({ title: 'Your requests', body: mine.length ? `<ul class="support-list">${mine.map(item).join('')}</ul>` : '<p class="muted">You have not asked anything yet.</p>' })}</div>`;
 }
 
 /* ------------------------------------------------------------ publish assistant */
@@ -602,6 +671,7 @@ export function resolveRoute(path) {
   const pages = {
     new: { title: 'Publish a site', render: newSite },
     admin: { title: 'Administration', render: admin },
+    support: { title: 'Help', render: support },
     overview: { title: 'Overview', render: overview },
     projects: { title: 'Projects', render: projectsPage },
     deployments: { title: 'Deployments', render: deployments },
