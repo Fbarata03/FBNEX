@@ -6,9 +6,11 @@
 import { icon } from './icons.js';
 import { Badge, Button, Card, EmptyState, Field, PageHeader, PreviewBanner, Tabs, escapeHtml } from './components.js';
 import * as api from './api.js';
+import { lang } from './i18n.js';
 
 /** Sidebar entries, in order. `path` is the hash route. */
 export const NAV_ITEMS = [
+  { path: 'new', label: 'Publish a site', iconName: 'plus' },
   { path: 'overview', label: 'Overview', iconName: 'overview' },
   { path: 'projects', label: 'Projects', iconName: 'projects' },
   { path: 'deployments', label: 'Deployments', iconName: 'deployments' },
@@ -64,7 +66,8 @@ export function timeAgo(iso) {
 }
 const timeTag = (iso) => `<time datetime="${escapeHtml(iso)}" title="${escapeHtml(new Date(iso).toLocaleString('en-GB'))}">${timeAgo(iso)}</time>`;
 
-const createProjectButton = (size = '') => Button({ label: 'Create New Project', variant: 'primary', iconName: 'plus', action: 'create-project', size });
+const createProjectButton = (size = '') => Button({ label: 'Create New Project', iconName: 'plus', action: 'create-project', size });
+const publishButton = () => Button({ label: 'Publish a site', variant: 'primary', iconName: 'rocket', href: '#/new' });
 const docsLink = `<a class="link" href="#/docs">${icon('book', 'sm')}Documentation</a>`;
 const ENGINE_NOTE = 'Web services and workers are built and run in containers by the FBNEX Cloud Engine: push to the repository, or press Deploy. PostgreSQL and Redis are created with Provision and reachable only from the services of this project, through DATABASE_URL and REDIS_URL.';
 
@@ -98,7 +101,7 @@ function overviewHead(name) {
   return `<header class="page-head">
     <div><h1 id="welcome-title">${name ? `Welcome back, ${escapeHtml(name)}` : 'Welcome to FBNEX'}</h1>
       <p>Deploy. Scale. Grow.</p></div>
-    <div class="page-head__actions">${docsLink}${createProjectButton()}</div>
+    <div class="page-head__actions">${docsLink}${createProjectButton()}${publishButton()}</div>
   </header>`;
 }
 
@@ -207,7 +210,7 @@ async function overview(ctx) {
 }
 
 async function projectsPage(ctx) {
-  const header = PageHeader({ title: 'Projects', description: 'Group the services of one application: web apps, workers and databases.', actions: createProjectButton() });
+  const header = PageHeader({ title: 'Projects', description: 'Group the services of one application: web apps, workers and databases.', actions: createProjectButton() + publishButton() });
   if (!ctx.live) return header + Card({ body: EmptyState({ iconName: 'projects', title: 'No projects yet', text: 'Projects you create will be listed here with their services, environments and latest deployment.', actions: createProjectButton() }), bodyClass: '' });
   const projects = await api.listProjects();
   return header + Card({
@@ -245,9 +248,18 @@ async function projectDetail(ctx) {
     </div>`;
 }
 
+/** The engine's error, said in words that point to what to do next. */
+export function friendlyError(message = '') {
+  if (/did not answer on port|stopped before it answered/.test(message)) return 'Your site started but did not answer. It must listen on 0.0.0.0 and on the port in the PORT variable.';
+  if (/build failed/i.test(message)) return 'Preparing the code failed. Open what happened to see which step went wrong; often a missing file or dependency.';
+  if (/Could not tell how to build/.test(message)) return 'It needs one of these files at the top of the repository: index.html, package.json, requirements.txt, go.mod or Dockerfile.';
+  if (/Downloading .*: (403|404)|GitHub \/repos/.test(message)) return 'FBNEX could not open this repository. Check the link; if it is private, connect GitHub in Settings first.';
+  return message;
+}
+
 function deploymentStatus(d) {
   const link = d.status === 'live' && d.url ? `<br><a class="link mono" href="${escapeHtml(d.url)}" target="_blank" rel="noopener">${escapeHtml(d.url.replace(/^https?:\/\//, ''))}</a>` : '';
-  const error = d.status === 'failed' && d.error ? `<br><span class="muted">${escapeHtml(d.error)}</span>` : '';
+  const error = d.status === 'failed' && d.error ? `<br><span class="muted">${escapeHtml(friendlyError(d.error))}</span>` : '';
   return statusBadge(DEPLOY_STATUS, d.status) + link + error;
 }
 
@@ -397,7 +409,8 @@ async function settings(ctx) {
     : 'Deploy access: waiting for review. You can set up projects now; running code on FBNEX starts once your account is approved.';
   const account = Card({ title: 'Account', headerRight: Badge('Signed in', 'success'), body: `<p class="muted" style="margin:0 0 8px">Signed in as ${escapeHtml(p.email)}.</p><p class="muted" style="margin:0 0 16px">${access}</p>
       <div class="btn-row">${Button({ label: 'Send password reset email', iconName: 'lock', action: 'reset-password' })}${Button({ label: 'Sign out', action: 'sign-out', variant: 'ghost' })}</div>` });
-  return PageHeader({ title: 'Settings', description: 'Profile, account, GitHub and plan.' }) + `<div class="stack">${profile}${githubCard}${account}${billing}</div>`;
+  const language = Card({ title: 'Language', description: 'Choose the language of the dashboard.', body: `<div class="btn-row">${[['pt', 'Português'], ['en', 'English']].map(([code, label]) => `<button class="btn btn--sm${lang === code ? ' btn--primary' : ''}" type="button" data-action="set-lang" data-lang="${code}" aria-pressed="${lang === code}" data-no-translate>${label}</button>`).join('')}</div>` });
+  return PageHeader({ title: 'Settings', description: 'Profile, account, GitHub and plan.' }) + `<div class="stack">${profile}${language}${githubCard}${account}${billing}</div>`;
 }
 
 /** The getting-started guide: what FBNEX runs, how, and its current limits. */
@@ -414,15 +427,100 @@ const GUIDE = [
   ['Help', `<p>Write to us through <a class="link" href="https://github.com/Fbarata03/FBNEX/issues" target="_blank" rel="noopener">GitHub Issues</a>, with the project name and what you expected to happen. Never paste passwords or keys there. Service status: <a class="link" href="https://fbnex-status.51-170-51-10.sslip.io/" target="_blank" rel="noopener">engine health</a>.</p>`],
 ];
 
+const GUIDE_PT = [
+  ['A tua conta', `<p>Cria a conta e confirma o email. Podes preparar projetos logo. Publicar começa quando a conta for aprovada; nas Definições vês o estado e quantas partes podes ter a funcionar ao mesmo tempo (3 para começar).</p>`],
+  ['Publicar um site', `<p>Carrega em <strong>Publicar um site</strong>, cola o link do teu repositório no GitHub e carrega em <strong>Continuar</strong>. O FBNEX vê o teu código, diz-te o que encontrou e se precisa de base de dados. Depois é só carregar em <strong>Publicar</strong>.</p>`],
+  ['Atualizações automáticas', `<p>Liga o GitHub nas Definições e escolhe o repositório: sempre que envias código novo, o FBNEX publica sozinho. Uma versão nova só substitui a anterior quando já está a funcionar; se falhar, a anterior continua no ar. Na página Publicações podes <strong>voltar a uma versão anterior</strong>.</p>`],
+  ['Que sites funcionam', `<p>Sites simples em HTML, aplicações Node.js (React, Vue, Next, Express…), Python (Django, Flask, FastAPI…), Go, ou qualquer projeto com <span class="mono">Dockerfile</span>. A aplicação tem de usar a porta da variável <span class="mono">PORT</span>; a maioria já faz isso sozinha.</p>`],
+  ['Bases de dados e variáveis', `<p>O assistente cria uma base de dados quando o teu código precisa. O teu site recebe o endereço dela sozinho (<span class="mono">DATABASE_URL</span> ou <span class="mono">REDIS_URL</span>). Fazemos uma cópia de segurança todos os dias, guardada 7 dias. Em <strong>Variáveis</strong> guardas definições secretas, como chaves de outros serviços.</p>`],
+  ['O teu próprio endereço', `<p>Cada site recebe um endereço seguro (HTTPS). Para usares o teu domínio, junta-o na página Domínios e cria os dois registos DNS indicados no sítio onde compraste o domínio. O cadeado de segurança é tratado sozinho.</p>`],
+  ['Quando algo corre mal', `<p>Abre <strong>Ver o que aconteceu</strong> (Registos): lá vês cada passo. As mensagens dizem o que fazer a seguir. Se não conseguires resolver, fala connosco.</p>`],
+  ['Ajuda', `<p>Escreve-nos nas <a class="link" href="https://github.com/Fbarata03/FBNEX/issues" target="_blank" rel="noopener">GitHub Issues</a>, com o nome do projeto e o que esperavas que acontecesse. Nunca escrevas palavras-passe ou chaves aí.</p>`],
+];
+
 async function docs() {
-  const toc = `<ol class="guide-toc">${GUIDE.map(([title]) => `<li>${escapeHtml(title)}</li>`).join('')}</ol>`;
-  const sections = GUIDE.map(([title, body], i) => `<section class="guide" aria-labelledby="guide-${i}-title"><h2 id="guide-${i}-title">${i + 1}. ${escapeHtml(title)}</h2>${body}</section>`).join('');
+  const GUIDE_FOR = lang === 'pt' ? GUIDE_PT : GUIDE;
+  const toc = `<ol class="guide-toc">${GUIDE_FOR.map(([title]) => `<li>${escapeHtml(title)}</li>`).join('')}</ol>`;
+  const sections = GUIDE_FOR.map(([title, body], i) => `<section class="guide" aria-labelledby="guide-${i}-title"><h2 id="guide-${i}-title">${i + 1}. ${escapeHtml(title)}</h2>${body}</section>`).join('');
   return PageHeader({ title: 'Documentation', description: 'How to deploy on FBNEX: from an account to a running service with its database and domain.' })
     + Card({ title: 'Getting started', body: toc + sections });
 }
 
 function notFound(text = 'This address does not match any page in the dashboard.') {
   return Card({ body: EmptyState({ iconName: 'info', title: 'Page not found', text, actions: Button({ label: 'Go to Overview', variant: 'primary', href: '#/overview' }) }), bodyClass: '' });
+}
+
+/* ------------------------------------------------------------ publish assistant */
+
+const steps = (current) => `<ol class="wizard-steps" aria-label="Steps">${['Where is your site?', 'Check the site', 'Publish'].map((label, i) =>
+  `<li class="wizard-steps__item${i + 1 === current ? ' is-current' : ''}${i + 1 < current ? ' is-done' : ''}"${i + 1 === current ? ' aria-current="step"' : ''}><span class="wizard-steps__num">${i + 1 < current ? icon('check', 'sm') : i + 1}</span><span>${label}</span></li>`).join('')}</ol>`;
+
+/** Step 1: where the code is. Step 2: what FBNEX found, the name, a database. Then publishing. */
+async function newSite(ctx) {
+  const header = PageHeader({ title: 'Publish a site', description: 'Publish your site in three steps' });
+  const w = ctx.wizard ?? { step: 1 };
+  if (!ctx.live) return header + Card({ body: EmptyState({ iconName: 'rocket', title: 'Sign in', text: 'Create an account to publish a site.', actions: Button({ label: 'Sign in', variant: 'primary', action: 'sign-in' }) }), bodyClass: '' });
+
+  if (w.step === 1 || w.step === 'checking') {
+    let repos = [];
+    try { repos = (await api.listGitHubRepositories()).repositories; } catch { /* GitHub not connected */ }
+    const picker = repos.length ? `<p class="wizard-or">Or pick one of your connected repositories</p><div class="wizard-repos">${repos.map((r) =>
+      `<button class="btn btn--sm" type="button" data-action="wizard-pick" data-repo="${escapeHtml(r.full_name)}" data-repo-id="${escapeHtml(String(r.repo_id))}"><span class="mono">${escapeHtml(r.full_name)}</span></button>`).join('')}</div>` : '';
+    const busy = w.step === 'checking';
+    return header + steps(1) + Card({ body: `<form class="form-grid" data-form="wizard-repo" novalidate>
+      <div class="field"><label for="wizard-repo">Paste the link of your GitHub repository</label>
+        <input id="wizard-repo" name="repo" type="text" required autocomplete="off" placeholder="https://github.com/your-name/your-site" value="${escapeHtml(w.input ?? '')}" aria-describedby="wizard-repo-error"${busy ? ' disabled' : ''}>
+        <small class="field__error" id="wizard-repo-error"${w.error ? '' : ' hidden'}>${escapeHtml(w.error ?? '')}</small></div>
+      <div><button class="btn btn--primary" type="submit"${busy ? ' disabled aria-busy="true"' : ''}>${busy ? 'Checking your code…' : 'Continue'}</button></div>
+    </form>${picker}` });
+  }
+
+  const found = w.result;
+  const list = found.notes.map((n) => `<li>${escapeHtml(n)}</li>`).join('');
+  if (!found.ok) {
+    return header + steps(2) + Card({ title: 'What FBNEX found', body: `<ul class="wizard-notes">${list}</ul>
+      <div class="btn-row">${Button({ label: 'Back', action: 'wizard-back' })}</div>` });
+  }
+  const db = (kind, label, checked) => `<label class="wizard-check"><input type="checkbox" name="${kind}"${checked ? ' checked' : ''}> <span>${label}${checked ? '<br><small class="muted">Your code seems to use one. It is connected to your site on its own.</small>' : ''}</span></label>`;
+  return header + steps(2) + Card({ title: 'What FBNEX found', body: `<p class="wizard-kind">${icon('check', 'sm')}<strong>${escapeHtml(found.kind)}</strong> <span class="muted mono">${escapeHtml(found.fullName)}</span></p>
+    ${list ? `<ul class="wizard-notes">${list}</ul>` : '<p class="muted">Ready to publish.</p>'}
+    <form class="form-grid" data-form="wizard-publish" novalidate>
+      <div class="field"><label for="wizard-name">Name of the site</label>
+        <input id="wizard-name" name="name" type="text" required maxlength="40" pattern="[a-z][a-z0-9\-]{0,39}" value="${escapeHtml(w.name ?? found.suggestedName)}" aria-describedby="wizard-name-hint wizard-name-error">
+        <small id="wizard-name-hint">Used in its address. Lowercase letters, numbers and dashes.</small>
+        <small class="field__error" id="wizard-name-error" hidden></small></div>
+      ${db('postgres', 'Also create a PostgreSQL database', found.postgres)}
+      ${db('redis', 'Also create a Redis database', found.redis)}
+      <div class="btn-row">${Button({ label: 'Back', action: 'wizard-back' })}<button class="btn btn--primary" type="submit">${icon('rocket', 'sm')}Publish</button></div>
+    </form>` });
+}
+
+/** Live progress of a publish: queue, preparing the code, starting, online (or what went wrong). */
+async function publishing(ctx) {
+  const header = PageHeader({ title: 'Publishing your site', description: 'This usually takes one to three minutes. You can leave this page; publishing continues.' });
+  if (!ctx.live) return notFound();
+  const service = await api.getServiceProgress(ctx.params.id);
+  if (!service) return notFound();
+  const d = service.deployment;
+  const status = d?.status ?? 'queued';
+  ctx.refreshWhile = ['queued', 'building', 'deploying'].includes(status);
+  const order = ['queued', 'building', 'deploying', 'live'];
+  const at = status === 'failed' ? -1 : order.indexOf(status);
+  const labels = ['In the queue', 'Preparing your code', 'Starting your site', 'Online'];
+  const track = `<ol class="progress-track">${labels.map((label, i) => {
+    const done = status === 'live' || i < at;
+    return `<li class="progress-track__step${done ? ' is-done' : ''}${i === at && status !== 'live' ? ' is-current' : ''}">${done ? icon('check', 'sm') : ''}<span>${label}</span></li>`;
+  }).join('')}</ol>`;
+  let outcome = '';
+  if (status === 'live' && d.url) {
+    outcome = `<div class="publish-done"><h2>Your site is online</h2><p><a class="link mono" href="${escapeHtml(d.url)}" target="_blank" rel="noopener">${escapeHtml(d.url)}</a></p>
+      <div class="btn-row"><a class="btn btn--primary" href="${escapeHtml(d.url)}" target="_blank" rel="noopener">Open my site</a>${Button({ label: 'Open project', href: `#/projects/${service.project_id}` })}</div>
+      <p class="muted">Every time you send new code to GitHub, FBNEX publishes it again on its own.</p></div>`;
+  } else if (status === 'failed') {
+    outcome = `<div class="publish-failed"><h2>Something went wrong</h2><p>${escapeHtml(friendlyError(d?.error ?? ''))}</p>
+      <div class="btn-row">${d ? Button({ label: 'See what happened', href: `#/logs/${d.id}` }) : ''}${Button({ label: 'Open project', href: `#/projects/${service.project_id}` })}</div></div>`;
+  }
+  return header + Card({ title: service.name, body: track + outcome });
 }
 
 /* ------------------------------------------------------------ forms used in dialogs */
@@ -479,7 +577,9 @@ export function resolveRoute(path) {
   const [first, second] = path.split('/');
   if (first === 'projects' && second) return { title: 'Project', render: projectDetail, params: { id: second }, nav: 'projects' };
   if (first === 'logs' && second) return { title: 'Logs', render: logs, params: { id: second }, nav: 'logs' };
+  if (first === 'publishing' && second) return { title: 'Publishing your site', render: publishing, params: { id: second }, nav: 'new' };
   const pages = {
+    new: { title: 'Publish a site', render: newSite },
     overview: { title: 'Overview', render: overview },
     projects: { title: 'Projects', render: projectsPage },
     deployments: { title: 'Deployments', render: deployments },

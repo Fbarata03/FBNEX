@@ -4,22 +4,24 @@
 
 ## What it is
 
-A cloud hosting and deployment SaaS in the family of Railway, Vercel and Fly.io: connect a GitHub repository and every push becomes a deployment, with databases, private networking, logs, environment variables, health checks, rollbacks and custom domains.
+A cloud hosting and deployment SaaS in the family of Railway, Render, Vercel and Fly.io: connect a GitHub repository and every push becomes a deployment, with databases, private networking, logs, environment variables, health checks, rollbacks and custom domains.
+
+**What sets it apart: it is much simpler.** It must work for people who cannot configure servers or do not understand much about technology (owner, 16 Dec 2026). Paste a GitHub link, FBNEX says in plain words what it found (including whether a database is needed), press Publish, watch the progress until the link appears. Everything technical (projects, services, variables, logs) stays available but never stands in the way of a first site.
 
 ## Stage
 
-Pre-launch. Live today: the website (early access list), sign-up and sign-in (Supabase Auth), and a dashboard where users create projects and configure services. Not live: deployments, running services, logs, domains, managed databases (they need the FBNEX Cloud Engine, a later phase), paid plans, teams.
+Pre-launch, running end to end: sign-up, the publish assistant, builds and deployments on the FBNEX Cloud Engine, managed databases, logs, custom domains, backups. Not yet: paid plans, teams, cron jobs.
 
 ## Users and jobs
 
+- **People who are not technical**: shop owners, students, freelancers with a site someone built for them on GitHub. They need plain words, one obvious next step, and errors that say what to do.
 - **Developers and small teams** (2 to 20 people) who ship web apps, APIs and workers and do not want to run servers. *(inferred from the website copy)*
 - Dashboard job today: sign in, create a project, add the services of an application (web, worker, cron, PostgreSQL, Redis) with their GitHub repository, see recent activity.
 - Dashboard job later: watch deployments, read logs, roll back, manage domains and environment variables.
 
 ## Platform and surfaces
 
-- `web`. Website: static, Portuguese (pt-PT). Dashboard: static app, English interface for now (an owner instruction from Phase 02), on GitHub Pages at /apps/dashboard/.
-- Many visitors use Chrome automatic translation, so dashboard copy must stay short and translate cleanly.
+- `web`. Website: static, Portuguese (pt-PT), at https://fbnex.com/. Dashboard: static app at https://fbnex.com/apps/dashboard/, **Portuguese by default with English as an option** (owner, 16 Dec 2026). Portuguese copy uses plain words: Publicar, Registos, Site ou API, Partes.
 
 ## Constraints
 

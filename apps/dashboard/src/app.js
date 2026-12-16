@@ -2,6 +2,8 @@
 import { icon } from './icons.js';
 import { escapeHtml } from './components.js';
 import * as api from './api.js';
+import { startTranslation, setLanguage } from './i18n.js';
+import { inspectRepository, parseRepository } from './inspect.js';
 import { NAV_ITEMS, activityPanel, domainForm, projectForm, resolveRoute, serviceForm, variablesForm } from './pages.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -230,6 +232,13 @@ const ACTIONS = {
     target.closest('li')?.remove();
     toast(`${target.dataset.name} removed. Deploy the service to apply it.`);
   },
+  'wizard-pick': async (target) => {
+    await checkRepository(target.dataset.repo, Number(target.dataset.repoId));
+  },
+  'wizard-back': async () => {
+    ctx.wizard = { step: 1, input: ctx.wizard?.input ?? '' };
+    await render();
+  },
   'download-backup': async (target) => {
     const url = await runBusy(target, () => api.backupDownloadUrl(target.dataset.path));
     location.assign(url);
@@ -420,6 +429,7 @@ async function runAction(action, target) {
   if (action === 'open-search') return openPalette();
   if (action === 'toggle-nav') return setNavOpen(!shell.classList.contains('is-nav-open'));
   if (action === 'retry') return render();
+  if (action === 'set-lang') return setLanguage(target.dataset.lang);
   if (ctx.live && ACTIONS[action]) {
     try { await ACTIONS[action](target); } catch (err) { toast(err.message, 'error'); }
     return;
@@ -444,6 +454,62 @@ document.addEventListener('click', (e) => {
     return;
   }
   runAction(target.dataset.action, target);
+});
+
+/* ------------------------------------------------------------ publish assistant */
+
+/** Step 1 to 2: reads the repository on GitHub and shows what FBNEX found. */
+async function checkRepository(input, repoId = null) {
+  ctx.wizard = { step: 'checking', input };
+  await render();
+  try {
+    const result = await inspectRepository(input);
+    ctx.wizard = { step: 2, input, result, repoId };
+  } catch (err) {
+    ctx.wizard = { step: 1, input, error: err.message };
+  }
+  await render();
+}
+
+/** Step 2 to publishing: creates the project, the site and its databases, then deploys them. */
+async function publishSite(form) {
+  if (!validate(form)) return;
+  const values = new FormData(form);
+  const name = String(values.get('name')).trim();
+  const { result, repoId } = ctx.wizard;
+  const button = form.querySelector('[type="submit"]');
+  await runBusy(button, async () => {
+    const project = await api.createProjectWithFreeName(name, `Published from ${result.fullName}`);
+    await api.createService(project.id, { name, kind: 'web', repository: result.fullName });
+    if (values.get('postgres')) await api.createService(project.id, { name: 'db', kind: 'postgres' });
+    if (values.get('redis')) await api.createService(project.id, { name: 'cache', kind: 'redis' });
+    if (repoId) await api.selectGitHubRepository(repoId, true, project.id).catch(() => {});
+    const created = await api.getProject(project.id);
+    const site = created.services.find((s) => s.kind === 'web');
+    // Databases first, so their addresses exist when the site starts.
+    for (const s of created.services.filter((x) => x.kind !== 'web')) await api.requestDeploy(s.id);
+    await api.requestDeploy(site.id);
+    ctx.wizard = null;
+    location.hash = `#/publishing/${site.id}`;
+  }).catch((err) => toast(err.message, 'error'));
+}
+
+document.addEventListener('submit', async (e) => {
+  const repoForm = e.target.closest('[data-form="wizard-repo"]');
+  const publishForm = e.target.closest('[data-form="wizard-publish"]');
+  if (!repoForm && !publishForm) return;
+  e.preventDefault();
+  if (repoForm) {
+    const input = new FormData(repoForm).get('repo');
+    if (!parseRepository(input)) {
+      ctx.wizard = { step: 1, input, error: 'That does not look like a GitHub repository link.' };
+      await render();
+      return;
+    }
+    await checkRepository(input);
+  } else {
+    await publishSite(publishForm);
+  }
 });
 
 // The profile form on the Settings page.
@@ -478,6 +544,7 @@ document.addEventListener('keydown', (e) => {
 
 /* ------------------------------------------------------------ start */
 async function start() {
+  startTranslation();
   renderNav();
   if (api.isConfigured) {
     let session = null;

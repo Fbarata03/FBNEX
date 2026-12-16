@@ -339,6 +339,32 @@ export async function listWebServices() {
   return data.map((s) => ({ ...s, url: (s.deployments ?? []).find((d) => d.status === 'live')?.url ?? null }));
 }
 
+/** A project with a free name: "shop", then "shop-2", "shop-3"... */
+export async function createProjectWithFreeName(name, description) {
+  for (let i = 1; i <= 20; i += 1) {
+    const candidate = i === 1 ? name : `${name}-${i}`;
+    try {
+      return { id: await createProject({ name: candidate, description }), name: candidate };
+    } catch (error) {
+      if (error.code !== '23505') throw error;
+    }
+  }
+  throw new Error('Choose another name for the site.');
+}
+
+/** A service with its newest deployment, for the publishing progress page. */
+export async function getServiceProgress(serviceId) {
+  const sb = await client();
+  const { data, error } = await sb.from('services')
+    .select('id, name, status, project_id, deployments(id, status, url, error, created_at)')
+    .eq('id', serviceId)
+    .maybeSingle();
+  fail(error);
+  if (!data) return null;
+  const deployments = (data.deployments ?? []).sort((a, b) => b.created_at.localeCompare(a.created_at));
+  return { ...data, deployment: deployments[0] ?? null };
+}
+
 /** Queues a deployment of the service from the latest commit of its repository. */
 export async function requestDeploy(serviceId) {
   const sb = await client();

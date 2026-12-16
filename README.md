@@ -21,7 +21,7 @@ Cloud hosting and deployment SaaS: connect a GitHub repository and every push be
 | `.github/workflows/` | CI (tests on every push), GitHub Pages publishing, Cloudflare Pages publishing (runs only with its secrets), uptime check every 5 minutes | Current |
 | `_old/index-v1.html` | First version of the landing page | Kept for reference |
 | `apps/site/` | Future home of the website | Empty (README), see TD-03 |
-| `apps/dashboard/` | Dashboard: sign in, projects, services, deployments, databases, domains, logs, settings (English). Design: wayfinding-sign look, charcoal with turquoise for actions and "you are here" and orange for highlights, Atkinson Hyperlegible self-hosted (no Google Fonts) | Connected to Supabase when `config.js` has the keys; preview mode otherwise ([README](apps/dashboard/README.md)) |
+| `apps/dashboard/` | Dashboard: **Publish a site** assistant (paste a GitHub link, see what FBNEX found, publish, watch the progress), projects, services, deployments, databases, domains, logs, settings; **Portuguese by default, English optional** (`src/i18n.js`, TD-21). Design: wayfinding-sign look, charcoal with turquoise for actions and "you are here" and orange for highlights, Atkinson Hyperlegible self-hosted (no Google Fonts) | Connected to Supabase when `config.js` has the keys; preview mode otherwise ([README](apps/dashboard/README.md)) |
 | `PRODUCT.md` | Product truth for design work: users, stage, constraints, brand commitments | Current |
 | `apps/api/` | Future API, only if Supabase is not enough | Not started |
 | `services/engine/` | FBNEX Cloud Engine: claims queued deployments, builds images (Dockerfile or detected Node, Python, Go, static), runs containers, health checks, traffic switch, rollback, logs ([README](services/engine/README.md)) | Implemented and tested; runs on a machine with Docker |
@@ -93,7 +93,7 @@ Details: [docs/PROJECT_ARCHITECTURE.md](docs/PROJECT_ARCHITECTURE.md) and [docs/
 
 ## Conventions
 
-- Code, comments and docs in English. Interface: the website in Portuguese (pt-PT), the dashboard in English for now.
+- Code, comments and docs in English. Interface: the website in Portuguese (pt-PT); the dashboard in Portuguese by default with English as an option. New dashboard text needs its Portuguese line in `apps/dashboard/src/i18n.js`.
 - Commits are authored as `Fbarata03`, the GitHub account (repository-local Git config).
 - Every change updates this README.
 - No secrets in the repository: `.env*` files, keys and browser profiles are ignored (see `.gitignore`). The Supabase anon key may be committed (it is public and only works within RLS); the `service_role` key never.

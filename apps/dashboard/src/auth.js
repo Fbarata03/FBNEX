@@ -1,5 +1,6 @@
 // Sign in, sign up, password reset and new password, with Supabase Auth.
 import * as api from './api.js';
+import { startTranslation, setLanguage } from './i18n.js';
 
 const $ = (selector) => document.querySelector(selector);
 const form = $('#auth-form');
@@ -172,3 +173,6 @@ async function start() {
 }
 
 start();
+
+startTranslation();
+document.querySelectorAll('.auth__lang [data-lang]').forEach((b) => b.addEventListener('click', () => setLanguage(b.dataset.lang)));

@@ -16,6 +16,12 @@ const server = await startServer(path.join(here, '..', '..'), 8765);
 const BASE = 'http://127.0.0.1:8765/apps/dashboard/';
 const FAKE = fs.readFileSync(fakePath, 'utf8');
 const CONFIG = "export const SUPABASE_URL = 'https://test.supabase.co';\nexport const SUPABASE_ANON_KEY = 'test-anon-key';\n";
+// A public repository as GitHub would describe it, for the publish assistant.
+const GITHUB = {
+  'api.github.com/repos/acme/shop/contents': [{ name: 'package.json', type: 'file' }, { name: 'server.js', type: 'file' }],
+  'api.github.com/repos/acme/shop': { full_name: 'acme/shop', default_branch: 'main', private: false },
+  'raw.githubusercontent.com/acme/shop/main/package.json': { scripts: { start: 'node server.js' }, dependencies: { pg: '^8.0.0' } },
+};
 const proc = spawn(chrome, [...(process.env.CI ? ['--no-sandbox'] : []), '--headless=new', '--remote-debugging-port=9334', '--no-first-run', '--disable-gpu', `--user-data-dir=${outDir}/chrome-live`, 'about:blank'], { stdio: 'ignore' });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let ws, id = 0; const pending = new Map(); const problems = []; const steps = [];
@@ -40,6 +46,11 @@ ws.addEventListener('message', async (e) => {
   if (m.id && pending.has(m.id)) { pending.get(m.id)(m.result || m); pending.delete(m.id); return; }
   if (m.method === 'Fetch.requestPaused') {
     const url = m.params.request.url;
+    const github = Object.entries(GITHUB).find(([key]) => url.includes(key));
+    if (github) {
+      send('Fetch.fulfillRequest', { requestId: m.params.requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'application/json' }, { name: 'Access-Control-Allow-Origin', value: '*' }], body: Buffer.from(JSON.stringify(github[1])).toString('base64') });
+      return;
+    }
     const body = url.includes('supabase-js') ? FAKE : CONFIG;
     send('Fetch.fulfillRequest', { requestId: m.params.requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'text/javascript' }, { name: 'Access-Control-Allow-Origin', value: '*' }], body: Buffer.from(body).toString('base64') });
   }
@@ -48,7 +59,9 @@ ws.addEventListener('message', async (e) => {
   if (m.method === 'Network.responseReceived' && m.params.response.status >= 400) problems.push(`HTTP ${m.params.response.status}: ${m.params.response.url}`);
 });
 await send('Runtime.enable'); await send('Network.enable'); await send('Page.enable');
-await send('Fetch.enable', { patterns: [{ urlPattern: '*apps/dashboard/config.js*' }, { urlPattern: '*cdn.jsdelivr.net/npm/@supabase/supabase-js*' }] });
+await send('Fetch.enable', { patterns: [{ urlPattern: '*apps/dashboard/config.js*' }, { urlPattern: '*cdn.jsdelivr.net/npm/@supabase/supabase-js*' }, { urlPattern: '*api.github.com/*' }, { urlPattern: '*raw.githubusercontent.com/*' }] });
+// These checks read the English wording; the Portuguese one is checked further down.
+await send('Page.addScriptToEvaluateOnNewDocument', { source: "if (!localStorage.getItem('fbnex-lang')) localStorage.setItem('fbnex-lang', 'en');" });
 await size(1440, 900, false);
 
 try {
@@ -163,6 +176,15 @@ try {
   await ev(`location.hash = '#/docs'`);
   await waitFor(`document.querySelectorAll('#content .guide').length`, 'guide');
   check('the documentation has the getting-started guide', (await ev(`document.querySelectorAll('#content .guide').length`)) === 8);
+  // 7c. In Portuguese, the words are plain and the assistant comes first.
+  await ev(`localStorage.setItem('fbnex-lang', 'pt')`);
+  await send('Page.reload');
+  await waitFor(`document.documentElement.lang === 'pt-PT' && document.querySelector('.guide')`, 'portuguese page');
+  check('Portuguese: the menu starts with Publicar um site', (await text('.nav__link[data-path="new"] span')) === 'Publicar um site');
+  check('Portuguese: plain words and the Portuguese guide', (await text('.nav__link[data-path="logs"] span')) === 'Registos' && (await text('#content .guide h2')) === '1. A tua conta');
+  await ev(`localStorage.setItem('fbnex-lang', 'en')`);
+  await send('Page.reload');
+  await waitFor(`document.documentElement.lang === 'en' && document.querySelector('#content h1')`, 'english again');
   // 8. Databases page lists the postgres service.
   await ev(`location.hash = '#/databases'`);
   await waitFor(`document.querySelector('#content h1')?.textContent === 'Databases' && document.querySelector('#content tbody')`, 'databases');
@@ -202,6 +224,22 @@ try {
   check('no horizontal scroll on mobile', !(await ev('document.documentElement.scrollWidth > innerWidth')));
   await shot('live-mobile-overview');
   await size(1440, 900, false);
+  // 12b. The publish assistant (after the project above was deleted): paste a link, see what FBNEX found, publish, watch the progress.
+  await ev(`location.hash = '#/new'`);
+  await waitFor(`document.querySelector('#wizard-repo')`, 'assistant step 1');
+  await fill('#wizard-repo', 'not a link');
+  await click('[data-form="wizard-repo"] [type="submit"]');
+  await waitFor(`!document.querySelector('#wizard-repo-error').hidden`, 'link error');
+  check('a wrong link is explained', (await text('#wizard-repo-error')) === 'That does not look like a GitHub repository link.');
+  await fill('#wizard-repo', 'https://github.com/acme/shop');
+  await click('[data-form="wizard-repo"] [type="submit"]');
+  await waitFor(`document.querySelector('.wizard-kind')`, 'assistant step 2');
+  check('the assistant recognises a Node.js app and suggests a name', (await text('.wizard-kind strong')) === 'A Node.js app' && (await ev(`document.querySelector('#wizard-name').value`)) === 'shop');
+  check('a database is offered because the code uses one', await ev(`document.querySelector('[name="postgres"]').checked && !document.querySelector('[name="redis"]').checked`));
+  await click('[data-form="wizard-publish"] [type="submit"]');
+  await waitFor(`location.hash.startsWith('#/publishing/') && document.querySelector('.progress-track')`, 'publishing page');
+  check('publishing shows the progress, starting in the queue', (await text('.progress-track__step.is-current span')) === 'In the queue');
+  check('the site and its database were created and queued', await ev(`(() => { const db = JSON.parse(sessionStorage.getItem('fake-supabase-db')); const p = db.projects.find((x) => x.name === 'shop'); const s = db.services.filter((x) => x.project_id === p.id); return s.length === 2 && s.every((x) => x.status === 'queued'); })()`));
   // 13. Sign out, then sign in with the same account.
   await click('[aria-controls="profile-menu"]');
   await click('#profile-action');

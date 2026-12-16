@@ -1,0 +1,290 @@
+// Language of the dashboard: Portuguese (pt-PT) by default, English on request.
+// The code is written in English; this layer translates what reaches the screen. A MutationObserver
+// translates every text node and the placeholder, aria-label and title attributes as they appear,
+// so pages, dialogs, toasts and menus need no changes. Words are chosen for people who do not
+// work in technology: "Publicar" rather than "Deploy", "Registos" rather than "Logs".
+
+const KEY = 'fbnex-lang';
+const SUPPORTED = ['pt', 'en'];
+
+function initialLanguage() {
+  const fromUrl = new URLSearchParams(location.search).get('lang');
+  try {
+    if (SUPPORTED.includes(fromUrl)) localStorage.setItem(KEY, fromUrl);
+    const saved = localStorage.getItem(KEY);
+    if (SUPPORTED.includes(saved)) return saved;
+  } catch { /* storage blocked: fall through */ }
+  return 'pt';
+}
+
+export const lang = initialLanguage();
+
+export function setLanguage(next) {
+  try { localStorage.setItem(KEY, next); } catch { /* ignore */ }
+  location.reload();
+}
+
+/* ------------------------------------------------------------ Portuguese, exact strings */
+
+const PT = {
+  // navigation and shell
+  'Overview': 'Início', 'Projects': 'Projetos', 'Deployments': 'Publicações', 'Databases': 'Bases de dados',
+  'Domains': 'Domínios', 'Logs': 'Registos', 'Settings': 'Definições', 'Documentation': 'Ajuda',
+  'Publish a site': 'Publicar um site', 'Platform': 'Plataforma', 'Skip to content': 'Saltar para o conteúdo',
+  'Search…': 'Procurar…', 'Search': 'Procurar', 'Search pages and actions': 'Procurar páginas e ações',
+  'Search pages and actions…': 'Procurar páginas e ações…', 'Results': 'Resultados',
+  'No pages or actions match your search.': 'Nada corresponde à tua procura.',
+  'Notifications': 'Notificações', 'No notifications': 'Sem notificações',
+  'Deployment results and account alerts will show up here.': 'Os resultados das publicações e os avisos da conta aparecem aqui.',
+  'Profile menu': 'Menu da conta', 'Open navigation': 'Abrir menu', 'Close navigation': 'Fechar menu', 'Sidebar': 'Menu lateral',
+  'Breadcrumb': 'Localização', 'Free plan': 'Plano gratuito', 'Beta': 'Beta', 'Preview': 'Pré-visualização',
+  'My workspace': 'O meu espaço', 'Guest': 'Visitante', 'Preview mode, not signed in': 'Modo de pré-visualização, sem sessão',
+  'Preview: no backend connected': 'Pré-visualização: sem servidor ligado', 'Connected to Supabase': 'Ligado',
+  'Sign out': 'Terminar sessão', 'Sign in': 'Entrar', 'Loading…': 'A carregar…',
+  'This page could not load': 'Não foi possível abrir esta página', 'Try again': 'Tentar outra vez',
+  'Page not found': 'Página não encontrada', 'Go to Overview': 'Ir para o início', 'Project': 'Projeto', 'Page': 'Página',
+  'This address does not match any page in the dashboard.': 'Este endereço não corresponde a nenhuma página.',
+  'This project does not exist or belongs to another account.': 'Este projeto não existe ou pertence a outra conta.',
+  'Got it': 'Percebi', 'Cancel': 'Cancelar', 'Save': 'Guardar', 'Edit': 'Editar', 'Delete': 'Apagar', 'Remove': 'Remover',
+  'View roadmap': 'Ver plano', 'When it is ready you will:': 'Quando estiver pronto vais poder:',
+
+  // overview
+  'Deploy. Scale. Grow.': 'Publica. Cresce. Sem complicações.',
+  'Your route to a first deploy': 'O caminho até ao teu primeiro site no ar',
+  'Create a project': 'Criar um projeto', 'One per application': 'Um por cada site ou aplicação',
+  'Create project': 'Criar projeto', 'Create New Project': 'Novo projeto',
+  'Add its services': 'Juntar as partes', 'Web, worker, cron or database': 'Site, tarefas ou base de dados',
+  'Open project': 'Abrir projeto', 'Connect GitHub': 'Ligar o GitHub', 'Install the app, pick a repository': 'Instala a app e escolhe o repositório',
+  'Open Settings': 'Abrir definições', 'Deploy': 'Publicar', 'Push, or press Deploy on a service': 'Envia código ou carrega em Publicar',
+  'Create your first project': 'Publica o teu primeiro site',
+  'A project holds the services of one application: its web app, workers and databases, with their deployments and domains.':
+    'Cola o link do teu repositório no GitHub e o FBNEX trata do resto: percebe que tipo de site é, prepara-o e põe-no na internet.',
+  'Read the docs': 'Ler a ajuda', 'Services': 'Partes', 'Running now': 'A funcionar agora',
+  'none yet': 'nenhum ainda', 'configured': 'configurados', 'Recent Activity': 'Atividade recente', 'Filter activity': 'Filtrar atividade',
+  'All': 'Tudo', 'System': 'Sistema', 'No activity yet': 'Ainda sem atividade',
+  'Deployments, project changes and system events will be listed here as they happen.': 'Publicações, alterações e avisos aparecem aqui à medida que acontecem.',
+  'Each build and release of your services will appear here once deployments are available.': 'Cada publicação dos teus sites aparece aqui.',
+  'Projects you create, rename or delete will appear here.': 'Os projetos que crias, mudas ou apagas aparecem aqui.',
+  'Platform notices, such as maintenance windows, will appear here.': 'Avisos da plataforma, como manutenções, aparecem aqui.',
+  'Your applications, databases and services, grouped by project.': 'Os teus sites e bases de dados, organizados por projeto.',
+  'View all': 'Ver tudo', 'Subscription': 'Plano', 'See paid plans': 'Ver planos pagos',
+  'You are on the Free plan while FBNEX is in preview.': 'Estás no plano gratuito enquanto o FBNEX está em pré-lançamento.',
+  'No payment details needed': 'Não precisas de dados de pagamento', 'Plan limits are published before launch': 'Os limites dos planos são publicados antes do lançamento',
+  'Paid plans will add more resources and team seats': 'Os planos pagos vão trazer mais recursos e equipas',
+
+  // projects and services
+  'Group the services of one application: web apps, workers and databases.': 'Cada projeto junta as partes de um site: o site, as tarefas e a base de dados.',
+  'No projects yet': 'Ainda não tens projetos',
+  'Projects you create will be listed here with their services, environments and latest deployment.': 'Os teus projetos aparecem aqui com o estado de cada site.',
+  'Create a project, then add the services and databases of your application to it.': 'Publica um site com o assistente, ou cria um projeto e junta-lhe as partes.',
+  'No services yet': 'Ainda sem partes', 'Add the parts of this application: a web service, a worker, a cron job or a database.': 'Junta as partes deste site: o site, uma tarefa ou uma base de dados.',
+  'Add service': 'Juntar parte', 'Add a service': 'Juntar uma parte', 'Service': 'Parte', 'Type': 'Tipo', 'Repository': 'Repositório',
+  'Status': 'Estado', 'Actions': 'Ações', 'None': 'Nenhum', 'Variables': 'Variáveis', 'No description': 'Sem descrição',
+  'Web service': 'Site ou API', 'Background worker': 'Tarefa em segundo plano', 'Cron job': 'Tarefa agendada',
+  'PostgreSQL database': 'Base de dados PostgreSQL',
+  'Not deployed': 'Por publicar', 'Queued': 'Na fila', 'Building': 'A preparar', 'Deploying': 'A arrancar', 'Running': 'A funcionar',
+  'Failed': 'Falhou', 'Stopped': 'Parado', 'Live': 'No ar', 'Cancelled': 'Cancelado', 'Replaced': 'Substituído',
+  'Provision': 'Criar', 'Restart': 'Reiniciar', 'Connection': 'Ligação', 'Managed': 'Automática',
+  'Project name': 'Nome do projeto', 'Description': 'Descrição', '(optional)': '(opcional)', 'Service name': 'Nome',
+  'Lowercase letters, numbers and dashes, starting with a letter.': 'Letras minúsculas, números e traços, a começar por uma letra.',
+  'GitHub repository': 'Repositório no GitHub',
+  'For example Fbarata03/FBNEX. Pushes to it queue deployments once the repository is selected in Settings.': 'Por exemplo Fbarata03/FBNEX.',
+  'A project groups the services of one application.': 'Um projeto junta as partes de um site.',
+  'Edit project': 'Editar projeto', 'Rename the project or change its description.': 'Muda o nome ou a descrição.',
+  'The project and all of its services are deleted. This cannot be undone.': 'O projeto e todas as suas partes são apagados. Não dá para desfazer.',
+  'Delete project': 'Apagar projeto', 'The service configuration is removed from this project.': 'Esta parte é retirada do projeto e deixa de funcionar.',
+  'Remove service': 'Retirar', 'Use the format shown above.': 'Usa o formato indicado acima.', 'This field is required.': 'Este campo é obrigatório.',
+
+  // deployments and logs
+  'Every build and release of your services, newest first.': 'Cada vez que um site foi publicado, do mais recente para o mais antigo.',
+  'No deployments yet': 'Ainda sem publicações',
+  'A deployment starts when you push to a connected repository, or when you press Deploy on a web service or worker in a project.': 'Uma publicação começa quando envias código para o GitHub ou quando carregas em Publicar.',
+  'Go to Projects': 'Ir para os projetos', 'Commit': 'Versão', 'Started': 'Quando', 'Roll back': 'Voltar a esta versão',
+  'Manual deployment': 'Publicação manual', 'Provision database': 'Criar base de dados', 'latest commit': 'versão mais recente',
+  'Build output and the output of your running services, per deployment.': 'O que aconteceu em cada publicação, passo a passo.',
+  'No log lines yet.': 'Ainda sem registos.', 'No sources': 'Sem registos',
+  'Waiting for the FBNEX Cloud Engine to pick up this deployment.': 'À espera de vez. Começa dentro de momentos.',
+  'No deployments yet, so no logs. Deploy a service from its project.': 'Ainda não publicaste nada, por isso não há registos.',
+  'This deployment does not exist or belongs to another account.': 'Esta publicação não existe ou pertence a outra conta.',
+  'Log lines': 'Registos',
+
+  // databases
+  'Managed PostgreSQL and Redis, reachable from your services over the private network.': 'Bases de dados prontas a usar, ligadas sozinhas aos teus sites.',
+  'No databases yet': 'Ainda sem bases de dados',
+  'Databases are created inside a project. Create a project first, then add PostgreSQL or Redis to it.': 'As bases de dados vivem dentro de um projeto.',
+  'Open a project and add a PostgreSQL or Redis service to it.': 'O assistente cria uma base de dados sozinho quando o teu site precisa.',
+  'Name': 'Nome', 'Engine': 'Tipo', 'Last backup': 'Última cópia de segurança', 'Download': 'Descarregar',
+  'First backup within a day': 'A primeira cópia é feita dentro de um dia',
+
+  // domains
+  'Point your own domain at a web service. HTTPS certificates are issued and renewed automatically.': 'Usa o teu próprio endereço (domínio). O cadeado de segurança (HTTPS) é tratado sozinho.',
+  'Add domain': 'Juntar domínio', 'Add a domain': 'Juntar um domínio', 'No domains yet': 'Ainda sem domínios',
+  'Domain': 'Domínio', 'Waiting for DNS': 'À espera do DNS', 'Active': 'Ativo', 'DNS changed': 'DNS alterado',
+  'Prove it is yours: TXT record': 'Prova que é teu: registo TXT',
+  'Use a domain or subdomain you own. After saving, add the DNS record shown on this page at your registrar.': 'Usa um domínio que seja teu. Depois de guardar, junta os registos DNS indicados no sítio onde compraste o domínio.',
+  'The domain stops pointing at the service on FBNEX. Remember to remove its DNS record too.': 'O domínio deixa de abrir o teu site no FBNEX. Lembra-te de apagar também o registo DNS.',
+  'Remove domain': 'Remover domínio', 'Create a web service first: domains point at web services.': 'Publica primeiro um site: os domínios apontam para sites.',
+
+  // settings
+  'Profile, account, GitHub and plan.': 'Perfil, conta, GitHub, língua e plano.', 'Workspace, account and plan.': 'Espaço, conta e plano.',
+  'Profile': 'Perfil', 'How your name appears in the dashboard.': 'Como o teu nome aparece.', 'Display name': 'Nome',
+  'Email': 'Email', 'Used to sign in. Changing it arrives later.': 'Usado para entrares. Em breve vais poder mudá-lo.',
+  'Save changes': 'Guardar alterações', 'Account': 'Conta', 'Signed in': 'Com sessão iniciada', 'Not signed in': 'Sem sessão',
+  'Send password reset email': 'Enviar email para mudar a palavra-passe', 'Plan and billing': 'Plano e pagamentos', 'Free': 'Grátis',
+  'No payment method is needed during the preview.': 'Não precisas de meio de pagamento durante o pré-lançamento.',
+  'Upgrade plan': 'Mudar de plano', 'Workspace': 'Espaço', 'Workspace name': 'Nome do espaço',
+  'These settings can be saved once a backend is connected.': 'Estas definições ficam guardadas quando houver sessão.',
+  'Shown in the sidebar and in invitations.': 'Aparece no menu e nos convites.',
+  'The backend is not configured, so the dashboard runs in preview mode.': 'Sem servidor ligado: estás em modo de pré-visualização.',
+  'Install the FBNEX GitHub App and choose repositories.': 'Instala a app do FBNEX no GitHub e escolhe os repositórios.',
+  'Sync repositories': 'Atualizar repositórios', 'FBNEX project': 'Projeto no FBNEX', 'Not selected': 'Nenhum', 'Action': 'Ação',
+  'No repositories synchronized yet.': 'Ainda sem repositórios.', 'Language': 'Língua',
+  'Choose the language of the dashboard.': 'Escolhe a língua do painel.',
+
+  // variables
+  'Add variable': 'Juntar variável', 'Value': 'Valor', 'No variables yet.': 'Ainda sem variáveis.',
+  'Capital letters, digits and underscores. Applied on the next deployment.': 'Letras maiúsculas, números e _. Aplica-se na próxima publicação.',
+  'The connection URL appears here once the database is provisioned.': 'O endereço de ligação aparece aqui depois de a base de dados ser criada.',
+  'Services in this project receive this address automatically. It works only inside the project network.': 'Os sites deste projeto recebem este endereço sozinhos. Só funciona dentro do projeto.',
+  'Environment variables this service runs with, together with the database URLs of its project. Changes apply on the next deployment.': 'Definições secretas do teu site (por exemplo chaves de serviços). Aplicam-se na próxima publicação.',
+
+  // placeholders and dialogs
+  'Paid plans are not available yet': 'Ainda não há planos pagos',
+  'FBNEX is free during the preview. Plans and prices will be published before launch, and nothing is charged until then.': 'O FBNEX é grátis no pré-lançamento. Os preços são publicados antes do lançamento e até lá não se cobra nada.',
+  'GitHub connection is not available yet': 'Ainda não dá para ligar o GitHub',
+  'Connecting repositories needs a signed-in account. In preview mode nothing is stored.': 'Para ligar o GitHub precisas de ter sessão iniciada.',
+  'The backend is not configured': 'O servidor não está configurado',
+  'A new deployment of that commit is built and replaces the current one once it is healthy.': 'Essa versão é publicada outra vez e substitui a atual quando estiver pronta.',
+
+  // the publish assistant
+  'Publish your site in three steps': 'Publica o teu site em três passos',
+  'Where is your site?': 'Onde está o teu site?', 'Check the site': 'Verificar o site', 'Publish': 'Publicar',
+  'Paste the link of your GitHub repository': 'Cola o link do teu repositório no GitHub',
+  'Or pick one of your connected repositories': 'Ou escolhe um dos teus repositórios ligados', 'Continue': 'Continuar', 'Back': 'Voltar',
+  'Checking your code…': 'A ver o teu código…', 'What FBNEX found': 'O que o FBNEX encontrou',
+  'Name of the site': 'Nome do site', 'Used in its address. Lowercase letters, numbers and dashes.': 'Aparece no endereço. Letras minúsculas, números e traços.',
+  'Also create a PostgreSQL database': 'Criar também uma base de dados PostgreSQL',
+  'Also create a Redis database': 'Criar também uma base de dados Redis',
+  'Your code seems to use one. It is connected to your site on its own.': 'O teu código parece usar uma. Fica ligada ao site sozinha.',
+  'Publishing your site': 'A publicar o teu site', 'In the queue': 'Na fila', 'Preparing your code': 'A preparar o código',
+  'Starting your site': 'A arrancar o site', 'Online': 'No ar', 'Your site is online': 'O teu site está no ar',
+  'Open my site': 'Abrir o meu site', 'See what happened': 'Ver o que aconteceu', 'Something went wrong': 'Algo correu mal',
+  'This usually takes one to three minutes. You can leave this page; publishing continues.': 'Costuma demorar entre um e três minutos. Podes sair desta página; a publicação continua.',
+  'Every time you send new code to GitHub, FBNEX publishes it again on its own.': 'Sempre que envias código novo para o GitHub, o FBNEX volta a publicar sozinho.',
+  'A static site (HTML)': 'Um site simples (HTML)', 'A Node.js app': 'Uma aplicação Node.js',
+  'A Node.js site that is built first (React, Vue, Vite…)': 'Um site Node.js que é preparado antes (React, Vue, Vite…)',
+  'A Python app': 'Uma aplicação Python', 'A Go app': 'Uma aplicação Go', 'An app with its own Dockerfile': 'Uma aplicação com Dockerfile próprio',
+  'FBNEX could not recognise this repository.': 'O FBNEX não reconheceu este repositório.',
+  'It needs one of these files at the top of the repository: index.html, package.json, requirements.txt, go.mod or Dockerfile.': 'Precisa de um destes ficheiros na pasta principal do repositório: index.html, package.json, requirements.txt, go.mod ou Dockerfile.',
+  'That does not look like a GitHub repository link.': 'Isso não parece um link de um repositório do GitHub.',
+  'FBNEX could not open this repository. Check the link; if it is private, connect GitHub in Settings first.': 'O FBNEX não conseguiu abrir este repositório. Confirma o link; se for privado, liga primeiro o GitHub nas Definições.',
+  'Ready to publish.': 'Pronto a publicar.',
+  'The app must start on the port given in the PORT variable. Most frameworks do this already.': 'A aplicação tem de arrancar na porta indicada pela variável PORT. A maioria já faz isso sozinha.',
+  'Add a "start" script to package.json, or FBNEX will not know how to start the app.': 'Junta um script "start" ao package.json, senão o FBNEX não sabe como arrancar a aplicação.',
+  'Add a Procfile with a "web:" line, or a main.py or app.py file.': 'Junta um Procfile com uma linha "web:", ou um ficheiro main.py ou app.py.',
+
+  // friendly errors
+  'Your site started but did not answer. It must listen on 0.0.0.0 and on the port in the PORT variable.': 'O teu site arrancou mas não respondeu. Tem de usar a porta da variável PORT (e o endereço 0.0.0.0).',
+  'Preparing the code failed. Open what happened to see which step went wrong; often a missing file or dependency.': 'A preparação do código falhou. Abre "Ver o que aconteceu" para veres o passo que correu mal; muitas vezes falta um ficheiro ou uma dependência.',
+  'The server is low on disk space, so new builds are paused. The running services keep working.': 'O servidor tem pouco espaço; as novas publicações estão em pausa. Os sites no ar continuam a funcionar.',
+  'Your account is waiting for deploy access. We review new accounts before they run code on FBNEX.': 'A tua conta está à espera de aprovação. Revemos as contas novas antes de poderem publicar.',
+  'Replaced by a newer deployment': 'Substituída por uma publicação mais recente',
+  'The engine stopped during this deployment.': 'O sistema reiniciou durante esta publicação. Publica outra vez.',
+
+  // auth page
+  'Push to GitHub, FBNEX builds and runs it.': 'Envia o teu código para o GitHub e o FBNEX põe-no na internet.',
+  'Create your account': 'Criar conta', 'Reset your password': 'Recuperar a palavra-passe', 'Choose a new password': 'Escolhe uma palavra-passe nova',
+  'Password': 'Palavra-passe', 'At least 8 characters.': 'Pelo menos 8 caracteres.', 'Forgot your password?': 'Esqueceste-te da palavra-passe?',
+  'New to FBNEX?': 'Ainda não tens conta?', 'Create an account': 'Criar conta', 'Already have an account?': 'Já tens conta?',
+  'Use at least 8 characters.': 'Usa pelo menos 8 caracteres.',
+  'Profile saved.': 'Perfil guardado.', 'Project updated.': 'Projeto atualizado.', 'Repository selected.': 'Repositório escolhido.',
+  'GitHub repositories synchronized.': 'Repositórios atualizados.', 'Repository removed from the FBNEX project.': 'Repositório retirado do projeto.',
+};
+
+/* ------------------------------------------------------------ Portuguese, patterns */
+
+const PT_PATTERNS = [
+  [/^Welcome back, (.+)$/, 'Olá, $1'], [/^Welcome to FBNEX$/, 'Bem-vindo ao FBNEX'],
+  [/^just now$/, 'agora mesmo'], [/^(\d+) min ago$/, 'há $1 min'], [/^(\d+) h ago$/, 'há $1 h'], [/^(\d+) d ago$/, 'há $1 d'],
+  [/^(\d+) services?$/, (m, n) => `${n} ${n === '1' ? 'parte' : 'partes'}`],
+  [/^(.+)'s workspace$/, 'Espaço de $1'],
+  [/^Project (.+) created\.$/, 'Projeto $1 criado.'], [/^Project (.+) deleted\.$/, 'Projeto $1 apagado.'],
+  [/^Service (.+) added\.$/, '$1 juntado ao projeto.'], [/^Service (.+) removed\.$/, '$1 retirado.'],
+  [/^Deployment of (.+) queued\.$/, 'Publicação de $1 na fila.'], [/^Rollback to (.+) queued\.$/, 'Voltar à versão $1: na fila.'],
+  [/^Roll back to (.+)\?$/, 'Voltar à versão $1?'], [/^Delete (.+)\?$/, 'Apagar $1?'], [/^Remove (.+)\?$/, 'Remover $1?'],
+  [/^(.+) added\. Deploy (.+) to apply it\.$/, '$1 juntada. Publica $2 para a aplicar.'],
+  [/^(.+) removed\. Deploy the service to apply it\.$/, '$1 removida. Publica outra vez para a aplicar.'],
+  [/^(.+) added\. Waiting for its DNS record\.$/, '$1 juntado. À espera do registo DNS.'], [/^(.+) removed\.$/, '$1 removido.'],
+  [/^A password reset link was sent to (.+)\.$/, 'Enviámos um link para mudar a palavra-passe para $1.'],
+  [/^(.+): variables$/, '$1: variáveis'], [/^(.+): connection$/, '$1: ligação'],
+  [/^Deploy access: approved, up to (\d+) services running at once\.$/, 'Publicação: aprovada, até $1 partes a funcionar ao mesmo tempo.'],
+  [/^Deploy access: waiting for review\..*$/, 'Publicação: à espera de aprovação. Já podes preparar projetos; publicar fica disponível quando a conta for aprovada.'],
+  [/^Signed in as (.+)\.$/, 'Sessão iniciada como $1.'], [/^Connected account: (.+)$/, 'Conta ligada: $1'],
+  [/^Your account can run (\d+) services at once\. Remove one before deploying another\.$/, 'A tua conta pode ter $1 partes a funcionar ao mesmo tempo. Retira uma antes de publicar outra.'],
+  [/^Step (\d) of 3$/, 'Passo $1 de 3'],
+  [/^(.+) · FBNEX$/, (m, page) => `${translateText(page)} · FBNEX`],
+];
+
+function translateText(text) {
+  if (lang !== 'pt') return text;
+  const trimmed = text.trim();
+  if (!trimmed) return text;
+  let out = PT[trimmed];
+  if (out === undefined) {
+    for (const [pattern, replacement] of PT_PATTERNS) {
+      if (pattern.test(trimmed)) { out = trimmed.replace(pattern, replacement); break; }
+    }
+  }
+  if (out === undefined || out === trimmed) return text;
+  return text.replace(trimmed, out);
+}
+
+/** Translates a string in code (for example a confirm text built from parts). */
+export const t = (text) => translateText(String(text));
+
+const ATTRIBUTES = ['placeholder', 'aria-label', 'title'];
+const SKIP = 'script, style, .mono, .log-view, code, [data-no-translate]';
+
+function translateAttributes(el) {
+  for (const name of ATTRIBUTES) {
+    const value = el.getAttribute(name);
+    if (value) { const next = translateText(value); if (next !== value) el.setAttribute(name, next); }
+  }
+}
+
+function translateNode(node) {
+  if (node.nodeType === Node.TEXT_NODE) {
+    if (!node.parentElement || node.parentElement.closest(SKIP)) return;
+    const next = translateText(node.nodeValue);
+    if (next !== node.nodeValue) node.nodeValue = next;
+    return;
+  }
+  if (node.nodeType !== Node.ELEMENT_NODE) return;
+  translateAttributes(node);
+  const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    if (n.nodeType === Node.TEXT_NODE) translateNode(n);
+    else translateAttributes(n);
+  }
+}
+
+/** Starts translating the page as it changes. Call once per page. */
+export function startTranslation() {
+  document.documentElement.lang = lang === 'pt' ? 'pt-PT' : 'en';
+  if (lang !== 'pt') return;
+  translateNode(document.body);
+  document.title = translateText(document.title);
+  new MutationObserver((records) => {
+    for (const r of records) {
+      if (r.type === 'childList') r.addedNodes.forEach(translateNode);
+      else translateNode(r.target);
+    }
+  }).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRIBUTES });
+  const title = document.querySelector('title');
+  if (title) {
+    new MutationObserver(() => {
+      const next = translateText(document.title);
+      if (next !== document.title) document.title = next;
+    }).observe(title, { childList: true, characterData: true, subtree: true });
+  }
+}

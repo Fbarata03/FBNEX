@@ -140,7 +140,7 @@ export function createClient() {
       if (fn === 'request_deploy') {
         const service = mine(args.p_service);
         if (!service) return err('Service not found', '42501');
-        if (!['web', 'worker'].includes(service.kind)) return err('Only web services and workers can be deployed for now', 'P0001');
+        if (!['web', 'worker', 'postgres', 'redis'].includes(service.kind)) return err('Cron jobs cannot be deployed yet', 'P0001');
         if (!db.profiles.find((p) => p.id === me)?.can_deploy) return err('Your account is waiting for deploy access. We review new accounts before they run code on FBNEX.', '42501');
         const id = uid();
         db.deployments.push({ id, service_id: service.id, status: 'queued', commit_sha: null, commit_message: 'Manual deployment', url: null, error: null, created_at: now() });

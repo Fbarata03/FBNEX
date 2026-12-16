@@ -7,7 +7,7 @@
 <meta name="description" content="Sign in to the FBNEX dashboard.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0c0d0f">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; connect-src 'self' https://lcvhxiluuyaqangvpddj.supabase.co https://cdn.jsdelivr.net; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; connect-src 'self' https://lcvhxiluuyaqangvpddj.supabase.co https://cdn.jsdelivr.net https://api.github.com https://raw.githubusercontent.com; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/atkinson-hyperlegible-next.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles.css">
@@ -59,6 +59,7 @@
     <p class="auth__switch" data-for="sign-in"><button type="button" data-view="forgot">Forgot your password?</button></p>
     <p class="auth__switch" data-for="sign-in">New to FBNEX? <button type="button" data-view="sign-up">Create an account</button></p>
     <p class="auth__switch" data-for="sign-up forgot update-password">Already have an account? <button type="button" data-view="sign-in">Sign in</button></p>
+    <p class="auth__lang" data-no-translate><button type="button" data-lang="pt">Português</button> · <button type="button" data-lang="en">English</button></p>
   </section>
   </div>
 </main>
