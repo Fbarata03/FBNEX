@@ -413,6 +413,17 @@ test('FBNEX names cannot be claimed as custom domains', async () => {
   }
 });
 
+test('public site names are unique, set by the engine, and never FBNEX-looking', async () => {
+  const [web] = await rows(db, `select s.id from public.services s join public.projects p on p.id = s.project_id where p.owner_id = '${USER_A}' and s.kind = 'web' limit 1`);
+  await assert.rejects(asUser(db, USER_A, () => db.query(`update public.services set slug = 'mine' where id = '${web.id}'`)), /permission denied/);
+  await as(db, 'service_role', null, () => db.query(`update public.services set slug = 'baramoney' where id = '${web.id}'`));
+  const [other] = await rows(db, `select s.id from public.services s where s.id <> '${web.id}' limit 1`);
+  await assert.rejects(as(db, 'service_role', null, () => db.query(`update public.services set slug = 'baramoney' where id = '${other.id}'`)), /duplicate key/);
+  for (const reserved of ['www', 'admin', 'login', 'status']) {
+    await assert.rejects(as(db, 'service_role', null, () => db.query(`update public.services set slug = '${reserved}' where id = '${other.id}'`)), /check constraint/, reserved);
+  }
+});
+
 test('deleting an account removes everything it owns', async () => {
   const [before] = await rows(db, `select count(*)::int n from public.projects where owner_id = '${USER_B}'`);
   assert.ok(before.n > 0, 'the account owns projects with services and deployments');

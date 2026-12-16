@@ -18,15 +18,46 @@ const PYTHON = process.platform === 'win32' ? 'python' : 'python3';
 const MAX_UNZIPPED_BYTES = 500 * 1024 * 1024;
 const TAR = process.platform === 'win32' ? join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe') : 'tar';
 
-export const routeFor = (service) => `${service.name}-${service.project_id.slice(0, 8)}`.toLowerCase();
+// The first address of a service, and the base of its container names (stable forever).
+export const legacyRoute = (service) => `${service.name}-${service.project_id.slice(0, 8)}`.toLowerCase();
+// The public address: the site's unique name (https://<slug>.fbnex.com), like Netlify's site names.
+export const routeFor = (service) => service.slug ?? legacyRoute(service);
 // Databases keep one container (and its volume) across deployments; apps get one per deployment.
 export const containerFor = (service, deploymentId) => (DATABASE_KINDS.includes(service.kind)
-  ? `fbnex-db-${routeFor(service)}`
-  : `fbnex-${routeFor(service)}-${deploymentId.slice(0, 8)}`);
+  ? `fbnex-db-${legacyRoute(service)}`
+  : `fbnex-${legacyRoute(service)}-${deploymentId.slice(0, 8)}`);
+
+/** Name candidates for a site: its service name, then name-2, name-3..., then name-<project>. */
+export function slugCandidates(service) {
+  const base = service.name.toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'site';
+  const name = /^[a-z]/.test(base) ? base : `site-${base}`;
+  return [name, ...Array.from({ length: 18 }, (_, i) => `${name}-${i + 2}`), legacyRoute(service)];
+}
 
 export function createEngine({ sb, docker, dockerStream, followLogs, github, proxy, config }) {
   const runtimeLogs = new Map(); // service id -> { stop }
-  const runtime = createRuntime({ sb, docker, config, proxy, routeFor });
+  const runtime = createRuntime({ sb, docker, config, proxy, routeFor: legacyRoute });
+
+  /** Gives a web service its public name on its first deployment; the database keeps names unique. */
+  async function ensureSlug(service) {
+    if (service.slug || service.kind !== 'web') return service;
+    for (const candidate of slugCandidates(service)) {
+      try {
+        await sb.update('services', `id=eq.${service.id}&slug=is.null`, { slug: candidate });
+        const [fresh] = await sb.select('services', `id=eq.${service.id}&select=slug`);
+        if (fresh?.slug) return { ...service, slug: fresh.slug };
+      } catch (error) {
+        if (!/23505|23514|duplicate|check constraint|409|400/.test(error.message)) throw error;
+      }
+    }
+    return service;
+  }
+
+  /** Routes both the public name and the first address of a web service to its container. */
+  function routeService(service, port) {
+    proxy.set(routeFor(service), port, service.id);
+    proxy.set(legacyRoute(service), port, service.id);
+  }
 
   const publicUrl = (route) => config.urlTemplate.replace('{route}', route);
 
@@ -129,8 +160,9 @@ export function createEngine({ sb, docker, dockerStream, followLogs, github, pro
 
   async function deploy(deployment) {
     const log = createLogWriter(sb, deployment.id);
-    const [service] = await sb.select('services', `id=eq.${deployment.service_id}&select=id,name,kind,repository,project_id,status`);
-    if (!service) return;
+    const [found] = await sb.select('services', `id=eq.${deployment.service_id}&select=id,name,kind,repository,project_id,status,slug`);
+    if (!found) return;
+    const service = await ensureSlug(found);
     const route = routeFor(service);
     const container = containerFor(service, deployment.id);
     const workDir = mkdtempSync(join(tmpdir(), 'fbnex-build-'));
@@ -180,7 +212,7 @@ export function createEngine({ sb, docker, dockerStream, followLogs, github, pro
       attachRuntimeLogs(service, deployment.id, container);
 
       const port = await waitHealthy(service, container, log);
-      if (port) proxy.set(route, port, service.id);
+      if (port) routeService(service, port);
       const url = port ? publicUrl(route) : null;
 
       // Traffic now goes to the new container; retire the previous deployments of this service.
@@ -232,7 +264,7 @@ export function createEngine({ sb, docker, dockerStream, followLogs, github, pro
       const leftovers = await docker(['ps', '-aq', '--filter', `label=fbnex.deployment=${d.id}`]).catch(() => '');
       for (const id of leftovers.split('\n').filter(Boolean)) await docker(['rm', '-f', id]).catch(() => {});
     }
-    const live = await sb.select('deployments', 'status=eq.live&select=id,service:services(id,name,kind,project_id)');
+    const live = await sb.select('deployments', 'status=eq.live&select=id,service:services(id,name,kind,project_id,slug)');
     for (const d of live) {
       if (!d.service) continue;
       const container = containerFor(d.service, d.id);
@@ -242,7 +274,12 @@ export function createEngine({ sb, docker, dockerStream, followLogs, github, pro
         await setService(d.service.id, 'failed');
         continue;
       }
-      if (d.service.kind === 'web') proxy.set(routeFor(d.service), await hostPort(container), d.service.id);
+      if (d.service.kind === 'web') {
+        // Sites live before they had a public name get one now, and their address follows the template.
+        const service = await ensureSlug(d.service);
+        routeService(service, await hostPort(container));
+        await setDeployment(d.id, { url: publicUrl(routeFor(service)) });
+      }
       attachRuntimeLogs(d.service, d.id, container);
     }
     return { interrupted: interrupted.length, live: live.length };

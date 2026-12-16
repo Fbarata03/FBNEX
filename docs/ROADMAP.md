@@ -90,7 +90,9 @@ Phases are done in order. A phase is finished only when its checks pass and the 
 - [x] Old uploads pruned hourly (3 newest per site plus the live one); 100 MB of uploads per account, 50 MB per upload (16 Dec 2026)
 - [x] Account approval on a dashboard Administration page for administrators; language button (PT/EN) in the top bar of every page; fbnex.com names cannot be claimed as custom domains
 - [x] Guide and feedback form for tests with external users (docs/USER_TESTING.md)
-- [ ] Run the external user tests; support email address; site addresses on fbnex.com instead of sslip.io
+- [x] Site names like Netlify: unique public name per site, `https://<name>.fbnex.com` (TD-24)
+- [ ] Wildcard DNS `*.fbnex.com` at Amen, then switch the engine's address template
+- [ ] Run the external user tests; support email address
 - [ ] Cron jobs; restoring a backup from the dashboard (manual for now)
 - [ ] Stronger isolation for untrusted customers (gVisor or one VM per customer) and per-service disk quotas
 - [ ] More than one engine server

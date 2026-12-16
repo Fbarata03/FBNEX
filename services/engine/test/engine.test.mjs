@@ -105,11 +105,12 @@ test('a deployment is built, health-checked, routed and goes live', async () => 
   const dep = sb.tables.deployments[0];
   assert.equal(dep.status, 'live', dep.error);
   assert.equal(dep.commit_sha, 'abc1234def5678abc1234def5678abc1234def56');
-  assert.equal(dep.url, 'http://web-61df4bb3.localhost:8088');
+  assert.equal(dep.url, 'http://web.localhost:8088', 'the public address uses the site name');
+  assert.equal(sb.tables.services[0].slug, 'web');
   assert.equal(sb.tables.services[0].status, 'running');
   assert.equal(proxy.get('web-61df4bb3').port, appPort);
   const build = d.calls.find((c) => c[0] === 'build');
-  assert.ok(build.includes('fbnex/web-61df4bb3:abc1234def56'));
+  assert.ok(build.includes('fbnex/web:abc1234def56'));
   const run = d.calls.find((c) => c[0] === 'run');
   assert.ok(run.includes('PORT=8080') && run.includes('256m'));
   assert.ok(run.includes('no-new-privileges') && run.includes('--pids-limit') && run.includes('max-size=10m'), 'containers are hardened');
@@ -242,4 +243,14 @@ test('a site is built from uploaded files (a ZIP of a folder)', async () => {
   const build = d.calls.find((c) => c[0] === 'build');
   assert.ok(build.at(-1).endsWith('my-site'), 'built from inside the uploaded folder');
   assert.ok(sb.tables.deployment_logs.some((l) => l.line === 'Source: uploaded files'));
+});
+
+test('site names: the service name first, then numbered, then the project-specific one', async () => {
+  const { slugCandidates, legacyRoute } = await import('../src/engine.mjs');
+  const service = { name: 'Baramoney', project_id: '6b29614f-aaaa' };
+  const names = slugCandidates(service);
+  assert.equal(names[0], 'baramoney');
+  assert.equal(names[1], 'baramoney-2');
+  assert.equal(names.at(-1), legacyRoute(service));
+  assert.equal(slugCandidates({ name: '9lives', project_id: 'abcdefgh-1' })[0], 'site-9lives');
 });
