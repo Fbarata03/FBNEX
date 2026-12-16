@@ -90,7 +90,7 @@ export async function updatePassword(password) {
 export async function getProfile() {
   const sb = await client();
   const [{ data: profile, error }, { data: userData }] = await Promise.all([
-    sb.from('profiles').select('id, display_name, created_at').single(),
+    sb.from('profiles').select('id, display_name, created_at, can_deploy, service_limit').single(),
     sb.auth.getUser(),
   ]);
   fail(error);
@@ -283,7 +283,7 @@ export async function latestMetrics(serviceIds) {
 export async function listDomains() {
   const sb = await client();
   const { data, error } = await sb.from('domains')
-    .select('id, hostname, status, last_error, created_at, verified_at, service:services(id, name, project:projects(id, name))')
+    .select('id, hostname, status, last_error, created_at, verified_at, verification_token, service:services(id, name, project:projects(id, name))')
     .order('created_at', { ascending: false });
   fail(error);
   return data;

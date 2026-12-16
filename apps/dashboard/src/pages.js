@@ -301,14 +301,14 @@ async function domains(ctx) {
     const ip = host.match(/(\d+-\d+-\d+-\d+)\.sslip\.io$/)?.[1].replaceAll('-', '.');
     return `<li><strong>${escapeHtml(s.name)}</strong> <span class="muted">(${escapeHtml(s.project?.name ?? '')})</span>: CNAME to <span class="mono">${escapeHtml(host)}</span>${ip ? `, or an A record to <span class="mono">${escapeHtml(ip)}</span>` : ''}</li>`;
   }).join('');
-  const how = `<div class="note" role="note">${icon('info', 'sm')}<span>At your domain registrar, add a DNS record for the name you want. ${targets ? `<ul class="dns-targets">${targets}</ul>` : 'Deploy a web service first: its address is the target of the record.'} FBNEX checks the record every minute and issues the certificate on the first visit.</span></div>`;
+  const how = `<div class="note" role="note">${icon('info', 'sm')}<span>At your domain registrar, add a DNS record for the name you want. ${targets ? `<ul class="dns-targets">${targets}</ul>` : 'Deploy a web service first: its address is the target of the record.'} Add the TXT record shown next to the domain as well: it proves the domain is yours. FBNEX checks both records every minute and issues the certificate on the first visit.</span></div>`;
   const DOMAIN_STATUS = { pending: ['Waiting for DNS', 'warning'], active: ['Active', 'success'], error: ['DNS changed', 'danger'] };
   const body = list.length ? `<div class="table-wrap"><table class="table">
       <thead><tr><th scope="col">Domain</th><th scope="col">Service</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
       <tbody>${list.map((d) => `<tr>
         <td>${d.status === 'active' ? `<a class="link mono" href="https://${escapeHtml(d.hostname)}" target="_blank" rel="noopener">${escapeHtml(d.hostname)}</a>` : `<span class="mono">${escapeHtml(d.hostname)}</span>`}</td>
         <td>${escapeHtml(d.service?.name ?? '')}<br><span class="muted">${escapeHtml(d.service?.project?.name ?? '')}</span></td>
-        <td>${statusBadge(DOMAIN_STATUS, d.status)}${d.last_error ? `<br><span class="muted">${escapeHtml(d.last_error)}</span>` : ''}</td>
+        <td>${statusBadge(DOMAIN_STATUS, d.status)}${d.last_error ? `<br><span class="muted">${escapeHtml(d.last_error)}</span>` : ''}${d.status === 'active' ? '' : `<br><span class="muted">Prove it is yours: TXT record</span> <span class="mono">_fbnex.${escapeHtml(d.hostname)}</span> <span class="muted">=</span> <span class="mono">fbnex-verify=${escapeHtml(d.verification_token ?? '')}</span>`}</td>
         <td class="table__actions"><button class="btn btn--ghost btn--sm" type="button" data-action="delete-domain" data-id="${escapeHtml(d.id)}" data-name="${escapeHtml(d.hostname)}">Remove</button></td></tr>`).join('')}</tbody></table></div>`
     : EmptyState({ iconName: 'domains', title: 'No domains yet', text: services.length ? 'Add a domain you own, such as shop.example.com, and connect it to a web service.' : 'Create a web service in a project first; domains are connected to web services.', actions: services.length ? Button({ label: 'Add domain', variant: 'primary', iconName: 'plus', action: 'add-domain' }) : '' });
   return header + how + Card({ body, bodyClass: '' });
@@ -390,7 +390,10 @@ async function settings(ctx) {
       <div class="field"><label for="email">Email</label><input id="email" type="email" value="${escapeHtml(p.email)}" disabled aria-describedby="email-hint"><small id="email-hint">Used to sign in. Changing it arrives later.</small></div>
       <div><button class="btn btn--primary" type="submit">Save changes</button></div>
     </form>` });
-  const account = Card({ title: 'Account', headerRight: Badge('Signed in', 'success'), body: `<p class="muted" style="margin:0 0 16px">Signed in as ${escapeHtml(p.email)}.</p>
+  const access = p.can_deploy
+    ? `Deploy access: approved, up to ${escapeHtml(String(p.service_limit))} services running at once.`
+    : 'Deploy access: waiting for review. You can set up projects now; running code on FBNEX starts once your account is approved.';
+  const account = Card({ title: 'Account', headerRight: Badge('Signed in', 'success'), body: `<p class="muted" style="margin:0 0 8px">Signed in as ${escapeHtml(p.email)}.</p><p class="muted" style="margin:0 0 16px">${access}</p>
       <div class="btn-row">${Button({ label: 'Send password reset email', iconName: 'lock', action: 'reset-password' })}${Button({ label: 'Sign out', action: 'sign-out', variant: 'ghost' })}</div>` });
   return PageHeader({ title: 'Settings', description: 'Profile, account, GitHub and plan.' }) + `<div class="stack">${profile}${githubCard}${account}${billing}</div>`;
 }

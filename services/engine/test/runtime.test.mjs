@@ -36,6 +36,8 @@ test('domain state follows DNS', () => {
   assert.equal(domainState([], '1.2.3.4', 'pending').status, 'pending');
   assert.match(domainState(['9.9.9.9'], '1.2.3.4', 'active').lastError, /Points to 9.9.9.9/);
   assert.equal(domainState(['9.9.9.9'], '1.2.3.4', 'active').status, 'error');
+  assert.equal(domainState(['1.2.3.4'], '1.2.3.4', 'pending', false).status, 'pending', 'pointing here is not enough without the TXT proof');
+  assert.match(domainState(['1.2.3.4'], '1.2.3.4', 'pending', false).lastError, /Ownership TXT record/);
 });
 
 function fakes({ services = [], variables = [], domains = [], containers = '' } = {}) {
@@ -98,19 +100,22 @@ test('apps receive the database URLs of their project, and their own variables w
 
 test('custom domains become active when DNS points here, and the proxy routes them', async () => {
   const domains = [
-    { id: 'd1', hostname: 'shop.example.com', status: 'pending', last_error: null, service: { id: 's', name: 'web', project_id: 'proj1234-x' } },
-    { id: 'd2', hostname: 'other.example.com', status: 'pending', last_error: null, service: { id: 's', name: 'web', project_id: 'proj1234-x' } },
+    { id: 'd1', hostname: 'shop.example.com', status: 'pending', last_error: null, verification_token: 'a'.repeat(32), service: { id: 's', name: 'web', project_id: 'proj1234-x' } },
+    { id: 'd2', hostname: 'other.example.com', status: 'pending', last_error: null, verification_token: 'b'.repeat(32), service: { id: 's', name: 'web', project_id: 'proj1234-x' } },
+    { id: 'd3', hostname: 'stolen.example.com', status: 'pending', last_error: null, verification_token: 'c'.repeat(32), service: { id: 's', name: 'web', project_id: 'proj1234-x' } },
   ];
   const { sb, docker } = fakes({ domains });
   const proxy = createProxy();
   proxy.set('web-proj1234', 4321);
-  const resolve = async (host) => (host === 'shop.example.com' ? ['1.2.3.4'] : ['5.6.7.8']);
-  const runtime = createRuntime({ sb, docker, config, proxy, routeFor, resolve });
+  const resolve = async (host) => (['shop.example.com', 'stolen.example.com'].includes(host) ? ['1.2.3.4'] : ['5.6.7.8']);
+  const resolveText = async (name) => (name === '_fbnex.shop.example.com' ? [[`fbnex-verify=${'a'.repeat(32)}`]] : []);
+  const runtime = createRuntime({ sb, docker, config, proxy, routeFor, resolve, resolveText });
   assert.equal(await runtime.syncDomains(), 1);
   assert.equal(domains[0].status, 'active');
   assert.ok(domains[0].verified_at);
   assert.equal(domains[1].status, 'pending');
   assert.match(domains[1].last_error, /instead of 1.2.3.4/);
+  assert.equal(domains[2].status, 'pending', 'a domain that points here but lacks the TXT proof is not activated');
   await proxy.listen(0, '127.0.0.1');
   const port = proxy.server.address().port;
   const ask = (d) => fetch(`http://127.0.0.1:${port}/__fbnex/tls-allowed?domain=${d}`).then((r) => r.status);

@@ -3,7 +3,7 @@
 // The parsing helpers are pure and tested on their own.
 import { randomBytes } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
-import { resolve4 } from 'node:dns/promises';
+import { resolve4, resolveTxt } from 'node:dns/promises';
 
 export const DATABASE_KINDS = ['postgres', 'redis'];
 export const networkFor = (projectId) => `fbnex-net-${projectId.slice(0, 8)}`;
@@ -80,18 +80,23 @@ export function envFile(vars) {
   return Object.entries(vars).map(([k, v]) => `${k}=${String(v).replace(/\r?\n/g, '\\n')}`).join('\n') + '\n';
 }
 
-/** Status and message of a custom domain from the addresses its name resolves to. */
-export function domainState(addresses, publicIp, previous) {
-  if (addresses.includes(publicIp)) return { status: 'active', lastError: null };
-  return {
-    status: previous === 'active' ? 'error' : 'pending',
-    lastError: addresses.length
-      ? `Points to ${addresses.join(', ')} instead of ${publicIp}.`
-      : `No A or CNAME record found yet. Point it to ${publicIp}.`,
-  };
+/** The TXT record that proves control of a domain: _fbnex.<domain> = fbnex-verify=<token>. */
+export const ownershipRecord = (hostname, token) => ({ name: `_fbnex.${hostname}`, value: `fbnex-verify=${token}` });
+
+/**
+ * Status and message of a custom domain: it must point at this server and carry the ownership
+ * TXT record, so an account cannot take over a domain that belongs to someone else.
+ */
+export function domainState(addresses, publicIp, previous, owned = true) {
+  const points = addresses.includes(publicIp);
+  if (points && owned) return { status: 'active', lastError: null };
+  const problems = [];
+  if (!points) problems.push(addresses.length ? `Points to ${addresses.join(', ')} instead of ${publicIp}.` : `No A or CNAME record found yet. Point it to ${publicIp}.`);
+  if (!owned) problems.push('Ownership TXT record not found yet.');
+  return { status: previous === 'active' ? 'error' : 'pending', lastError: problems.join(' ') };
 }
 
-export function createRuntime({ sb, docker, config, proxy, routeFor, resolve = resolve4 }) {
+export function createRuntime({ sb, docker, config, proxy, routeFor, resolve = resolve4, resolveText = resolveTxt }) {
   async function ensureNetwork(projectId) {
     const name = networkFor(projectId);
     await docker(['network', 'create', name]).catch((error) => {
@@ -172,12 +177,15 @@ export function createRuntime({ sb, docker, config, proxy, routeFor, resolve = r
 
   /** Activates custom domains whose DNS points at this server and routes them through the proxy. */
   async function syncDomains() {
-    const domains = await sb.select('domains', 'select=id,hostname,status,last_error,service:services(id,name,project_id,kind)');
+    const domains = await sb.select('domains', 'select=id,hostname,status,last_error,verification_token,service:services(id,name,project_id,kind)');
     const active = new Map();
     for (const d of domains) {
       if (!d.service) continue;
       const addresses = await resolve(d.hostname).catch(() => []);
-      const { status, lastError } = domainState(addresses, config.publicIp, d.status);
+      const record = ownershipRecord(d.hostname, d.verification_token);
+      const texts = await resolveText(record.name).catch(() => []);
+      const owned = texts.some((chunks) => chunks.join('') === record.value);
+      const { status, lastError } = domainState(addresses, config.publicIp, d.status, owned);
       if (status === 'active') active.set(d.hostname, routeFor(d.service));
       if (status !== d.status || lastError !== d.last_error) {
         const patch = { status, last_error: lastError };

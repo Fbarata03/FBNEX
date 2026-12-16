@@ -67,7 +67,7 @@ class Query {
       if (this.table === 'domains') {
         if (mine(this.row.service_id)?.kind !== 'web') return err('rls', '42501');
         if (db.domains.some((d) => d.hostname === this.row.hostname)) return err('dup', '23505');
-        db.domains.push({ id: uid(), status: 'pending', last_error: null, verified_at: null, created_at: now(), ...this.row }); save(db); return ok(null);
+        db.domains.push({ id: uid(), status: 'pending', last_error: null, verified_at: null, verification_token: uid().replaceAll('-', ''), created_at: now(), ...this.row }); save(db); return ok(null);
       }
       return err('permission denied', '42501');
     }
@@ -124,7 +124,7 @@ export function createClient() {
       async signUp({ email, password, options }) {
         const db = load(); if (db.users.some((x) => x.email === email)) return err('User already registered', 'user_already_exists');
         const u = { id: uid(), email, password }; db.users.push(u);
-        db.profiles.push({ id: u.id, display_name: options?.data?.display_name || email.split('@')[0], created_at: now() });
+        db.profiles.push({ id: u.id, display_name: options?.data?.display_name || email.split('@')[0], created_at: now(), can_deploy: true, service_limit: 3 });
         db.session = { user: { id: u.id, email } }; save(db); return ok({ session: db.session, user: db.session.user });
       },
       async signOut() { const db = load(); db.session = null; save(db); emit('SIGNED_OUT', null); return { error: null }; },

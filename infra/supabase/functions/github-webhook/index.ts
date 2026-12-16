@@ -9,12 +9,13 @@ async function verifySignature(payload: string, signature: string | null): Promi
     new TextEncoder().encode(secret),
     { name: 'HMAC', hash: 'SHA-256' },
     false,
-    ['sign'],
+    ['verify'],
   );
-  const mac = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(payload));
-  const expected = [...new Uint8Array(mac)].map((b) => b.toString(16).padStart(2, '0')).join('');
-  return signature.slice(7).length === expected.length &&
-    signature.slice(7).split('').every((char, index) => char === expected[index]);
+  const hex = signature.slice(7);
+  if (!/^[0-9a-f]{64}$/.test(hex)) return false;
+  const given = new Uint8Array(hex.match(/../g)!.map((byte) => parseInt(byte, 16)));
+  // WebCrypto verify compares in constant time, so the signature cannot be guessed byte by byte.
+  return crypto.subtle.verify('HMAC', key, given, new TextEncoder().encode(payload));
 }
 
 Deno.serve(async (req) => {
@@ -102,9 +103,17 @@ Deno.serve(async (req) => {
       .eq('project_id', repo.project_id);
     if (servicesError) throw servicesError;
 
+    const { data: project, error: projectError } = await sb
+      .from('projects').select('owner_id').eq('id', repo.project_id).single();
+    if (projectError) throw projectError;
+
     let queued = 0;
+    const refused: string[] = [];
     for (const service of services ?? []) {
       if (service.repository && service.repository !== repoFullName) continue;
+      // Same rules as a deploy from the dashboard: approved account, within its service limit.
+      const { error: allowedError } = await sb.rpc('check_deploy_allowed', { p_owner: project.owner_id, p_service: service.id });
+      if (allowedError) { refused.push(`${service.name}: ${allowedError.message}`); continue; }
       const normalizedSha = /^[0-9a-f]{7,40}$/i.test(commitSha)
         ? commitSha.toLowerCase()
         : null;
@@ -120,9 +129,9 @@ Deno.serve(async (req) => {
     }
 
     await sb.from('github_webhook_deliveries')
-      .update({ status: 'processed', processed_at: new Date().toISOString() })
+      .update({ status: 'processed', processed_at: new Date().toISOString(), error: refused.length ? refused.join('; ').slice(0, 1000) : null })
       .eq('delivery_id', deliveryId);
-    return json({ processed: true, deployments: queued });
+    return json({ processed: true, deployments: queued, refused: refused.length });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Webhook processing failed';
     await sb.from('github_webhook_deliveries')

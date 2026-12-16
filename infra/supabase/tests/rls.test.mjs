@@ -217,6 +217,7 @@ test('a selected GitHub repository cannot have no project', async () => {
 /* ---------------------------------------------------------------- Cloud Engine */
 
 test('a user asks for a deployment of their service, never of another user', async () => {
+  await rows(db, `update public.profiles set can_deploy = true, service_limit = 10 where id = '${USER_A}'`);
   const [project] = await asUser(db, USER_A, () => rows(db, "insert into public.projects (name) values ('engine') returning id"));
   const [service] = await asUser(db, USER_A, () => rows(db, `insert into public.services (project_id, name, kind, repository) values ('${project.id}', 'api', 'web', 'acme/api') returning id`));
   const [{ request_deploy: id }] = await asUser(db, USER_A, () => rows(db, `select public.request_deploy('${service.id}')`));
@@ -304,7 +305,7 @@ test('owners add custom domains to web services; only the engine activates them'
   const [pg] = await rows(db, "select id from public.services where name = 'db' and kind = 'postgres'");
   await asUser(db, USER_A, () => db.query(`insert into public.domains (service_id, hostname) values ('${api.id}', 'shop.example.com')`));
   await assert.rejects(asUser(db, USER_A, () => db.query(`insert into public.domains (service_id, hostname) values ('${pg.id}', 'db.example.com')`)), /row-level security/);
-  await assert.rejects(asUser(db, USER_A, () => db.query(`insert into public.domains (service_id, hostname, status) values ('${api.id}', 'fast.example.com', 'active')`)), /row-level security/);
+  await assert.rejects(asUser(db, USER_A, () => db.query(`insert into public.domains (service_id, hostname, status) values ('${api.id}', 'fast.example.com', 'active')`)), /row-level security|permission denied/);
   await assert.rejects(asUser(db, USER_A, () => db.query(`insert into public.domains (service_id, hostname) values ('${api.id}', 'Bad_Host')`)), /check constraint/);
   await assert.rejects(asUser(db, USER_A, () => db.query(`insert into public.domains (service_id, hostname) values ('${api.id}', 'x.1-2-3-4.sslip.io')`)), /check constraint/);
   await assert.rejects(asUser(db, USER_B, () => db.query(`insert into public.domains (service_id, hostname) values ('${api.id}', 'steal.example.com')`)), /row-level security/);
@@ -331,4 +332,33 @@ test('database backups are private: the bucket, the files and the list', async (
   assert.deepEqual(await as(db, 'anon', null, () => rows(db, "select name from storage.objects")), []);
   await assert.rejects(as(db, 'anon', null, () => db.query('select * from public.database_backups')), /permission denied/);
   await assert.rejects(asUser(db, USER_A, () => db.query(`insert into public.database_backups (service_id, path, size_bytes) values ('${pg.id}', '${pg.id}/fake.gz', 1)`)), /permission denied/);
+});
+
+/* ---------------------------------------------------------------- launch safety */
+
+test('new accounts cannot run code until approved, and cannot approve themselves', async () => {
+  const [project] = await asUser(db, USER_B, () => rows(db, "insert into public.projects (name) values ('mine') returning id"));
+  const [service] = await asUser(db, USER_B, () => rows(db, `insert into public.services (project_id, name, kind) values ('${project.id}', 'web', 'web') returning id`));
+  await assert.rejects(asUser(db, USER_B, () => db.query(`select public.request_deploy('${service.id}')`)), /waiting for deploy access/);
+  await assert.rejects(asUser(db, USER_B, () => db.query(`update public.profiles set can_deploy = true where id = '${USER_B}'`)), /permission denied/);
+  await assert.rejects(asUser(db, USER_B, () => db.query(`update public.profiles set service_limit = 100 where id = '${USER_B}'`)), /permission denied/);
+  await assert.rejects(asUser(db, USER_B, () => db.query(`select public.check_deploy_allowed('${USER_B}', '${service.id}')`)), /permission denied/);
+});
+
+test('an approved account runs at most its service limit at once', async () => {
+  await rows(db, `update public.profiles set can_deploy = true, service_limit = 1 where id = '${USER_B}'`);
+  const [project] = await rows(db, "select id from public.projects where name = 'mine'");
+  const [first] = await rows(db, "select id from public.services where project_id = '" + project.id + "'");
+  await asUser(db, USER_B, () => db.query(`select public.request_deploy('${first.id}')`));
+  const [second] = await asUser(db, USER_B, () => rows(db, `insert into public.services (project_id, name, kind) values ('${project.id}', 'api', 'web') returning id`));
+  await assert.rejects(asUser(db, USER_B, () => db.query(`select public.request_deploy('${second.id}')`)), /can run 1 services at once/);
+  await asUser(db, USER_B, () => db.query(`select public.request_deploy('${first.id}')`)); // redeploying the same service is fine
+});
+
+test('every domain gets a secret verification token', async () => {
+  const [api] = await rows(db, "select id from public.services where name = 'api' and project_id in (select id from public.projects where name = 'engine')");
+  await asUser(db, USER_A, () => db.query(`insert into public.domains (service_id, hostname) values ('${api.id}', 'proof.example.com')`));
+  const [d] = await asUser(db, USER_A, () => rows(db, "select verification_token from public.domains where hostname = 'proof.example.com'"));
+  assert.match(d.verification_token, /^[0-9a-f]{32}$/);
+  await assert.rejects(asUser(db, USER_A, () => db.query(`insert into public.domains (service_id, hostname, verification_token) values ('${api.id}', 'chosen.example.com', '${'0'.repeat(32)}')`)), /permission denied|row-level security/);
 });

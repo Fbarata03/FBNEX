@@ -74,7 +74,25 @@ for port in 80 443; do
   iptables -C INPUT -p tcp --dport "$port" -m state --state NEW -j ACCEPT 2>/dev/null \
     || iptables -I INPUT 1 -p tcp --dport "$port" -m state --state NEW -j ACCEPT
 done
+echo "==> Firewall: keep customer containers away from the host and the cloud metadata service"
+# Containers reach the internet, never the Oracle metadata service (instance details, credentials)
+# nor the private cloud network. DNS through the metadata address stays allowed for builds.
+for rule in \
+  "-d 169.254.0.0/16 -j DROP" \
+  "-d 10.0.0.0/8 -j DROP" \
+  "-d 169.254.169.254/32 -p tcp --dport 53 -j RETURN" \
+  "-d 169.254.169.254/32 -p udp --dport 53 -j RETURN"; do
+  # shellcheck disable=SC2086
+  iptables -C DOCKER-USER $rule 2>/dev/null || iptables -I DOCKER-USER $rule
+done
+# Containers cannot open SSH on the host through their network gateway.
+for bridge in "docker0" "br-+"; do
+  iptables -C INPUT -i "$bridge" -p tcp --dport 22 -j DROP 2>/dev/null || iptables -I INPUT -i "$bridge" -p tcp --dport 22 -j DROP
+done
 netfilter-persistent save >/dev/null 2>&1 || true
+
+echo "==> Services the engine does not need"
+systemctl disable --now rpcbind.socket rpcbind.service >/dev/null 2>&1 || true
 
 echo "==> Services"
 systemctl daemon-reload
