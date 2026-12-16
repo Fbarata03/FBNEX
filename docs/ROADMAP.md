@@ -29,7 +29,8 @@ Phases are done in order. A phase is finished only when its checks pass and the 
 - [x] GitHub Pages workflow (`.github/workflows/pages.yml`) and CI (`ci.yml`)
 - [x] Enable GitHub Pages: live at https://fbarata03.github.io/FBNEX/ (14 Dec 2026)
 - [x] Move the website copy to `apps/site/` following TD-03, keeping only used assets
-- [ ] Self-host the fonts; set the canonical URL once the domain is chosen
+- [x] Own domain fbnex.com for the website and dashboard; Supabase Auth URLs and the GitHub App return address moved to it (16 Dec 2026)
+- [ ] Self-host the website fonts; set the canonical URL to https://fbnex.com/
 - [ ] An own contact email for privacy requests
 - [x] Browser tests in CI (`tests/e2e`, 40 steps)
 - [ ] A Lighthouse run in CI

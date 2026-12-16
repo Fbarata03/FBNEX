@@ -16,7 +16,7 @@ import { join } from 'node:path';
 
 const PROJECT_REF = process.env.SUPABASE_PROJECT_REF || 'lcvhxiluuyaqangvpddj';
 const FUNCTIONS = `https://${PROJECT_REF}.supabase.co/functions/v1`;
-const DASHBOARD_URL = 'https://fbarata03.github.io/FBNEX/apps/dashboard/';
+const DASHBOARD_URL = 'https://fbnex.com/apps/dashboard/';
 const PORT = 3999;
 const npx = process.platform === 'win32' ? 'npx.cmd' : 'npx';
 
@@ -34,7 +34,7 @@ try {
 const state = randomBytes(16).toString('hex');
 const manifest = {
   name: process.env.GITHUB_APP_NAME || 'FBNEX Deploy',
-  url: 'https://fbarata03.github.io/FBNEX/',
+  url: 'https://fbnex.com/',
   description: 'Deploy GitHub repositories with FBNEX.',
   public: true,
   redirect_url: `http://localhost:${PORT}/done`,

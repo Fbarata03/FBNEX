@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
-      DASHBOARD_URL: https://fbarata03.github.io/FBNEX/apps/dashboard/
+      DASHBOARD_URL: http://fbnex.com/apps/dashboard/
       SITE_URL: https://website-61df4bb3.51-170-51-10.sslip.io/
       ENGINE_STATUS_URL: https://fbnex-status.51-170-51-10.sslip.io/
       SUPABASE_URL: https://lcvhxiluuyaqangvpddj.supabase.co/auth/v1/health
@@ -36,7 +36,7 @@ jobs:
             local name="$1" url="$2"; shift 2
             local code
             for attempt in 1 2 3; do
-              code=$(curl -s -o /tmp/body -w '%{http_code}' --max-time 20 "$@" "$url" || echo 000)
+              code=$(curl -sL -o /tmp/body -w '%{http_code}' --max-time 20 "$@" "$url" || echo 000)
               [ "$code" = 200 ] && break
               sleep 10
             done

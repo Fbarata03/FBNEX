@@ -34,8 +34,8 @@ Security rules, all tested in `tests/rls.test.mjs`:
 1. Create a project at https://supabase.com (Free plan). Pick the region closest to your users.
 2. **Database:** open SQL Editor and run each file of `supabase/migrations/` once, in name order (`20261213120000_foundation.sql`, then `20261214100000_access_requests.sql`).
 3. **Auth settings** (Authentication > URL Configuration):
-   - Site URL: `https://fbarata03.github.io/FBNEX/apps/dashboard/` (the published dashboard).
-   - Redirect URLs: `https://fbarata03.github.io/FBNEX/apps/dashboard/**` and, for local testing, `http://localhost:8080/apps/dashboard/**`.
+   - Site URL: `https://fbnex.com/apps/dashboard/` (the published dashboard).
+   - Redirect URLs: `https://fbnex.com/apps/dashboard/**`, `http://fbnex.com/apps/dashboard/**`, `https://www.fbnex.com/apps/dashboard/**`, the old `https://fbarata03.github.io/FBNEX/apps/dashboard/**` and, for local testing, `http://localhost:8080/apps/dashboard/**`.
    - Email confirmation is on by default; keep it on.
 4. **Keys:** Project Settings > API. Copy the **Project URL** and the **publishable** key (`sb_publishable_...`; on older projects the **anon public** key) into `apps/dashboard/config.js`. The website form reads the same file.
    - The anon key is public by design; RLS protects the data.
@@ -59,7 +59,7 @@ A local page opens and sends GitHub a manifest with every setting below; click *
 
 | Setting | Value |
 |---|---|
-| Homepage URL | `https://fbarata03.github.io/FBNEX/` |
+| Homepage URL | `https://fbnex.com/` |
 | Setup URL | `https://<project-ref>.supabase.co/functions/v1/github-app-callback` |
 | Callback URL | `https://<project-ref>.supabase.co/functions/v1/github-app-callback` |
 | Webhook URL | `https://<project-ref>.supabase.co/functions/v1/github-webhook` |
@@ -74,7 +74,7 @@ supabase secrets set \
   GITHUB_APP_SLUG="<app slug>" \
   GITHUB_APP_PRIVATE_KEY="$(cat path/to/private-key.pem)" \
   GITHUB_WEBHOOK_SECRET="<random webhook secret>" \
-  GITHUB_APP_DASHBOARD_URL="https://fbarata03.github.io/FBNEX/apps/dashboard/"
+  GITHUB_APP_DASHBOARD_URL="https://fbnex.com/apps/dashboard/"
 ```
 
 Deploy the migrations and functions:

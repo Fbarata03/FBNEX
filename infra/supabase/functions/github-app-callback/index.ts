@@ -6,7 +6,7 @@ Deno.serve(async (req) => {
 
   const sb = serviceClient();
   const dashboardUrl = Deno.env.get('GITHUB_APP_DASHBOARD_URL') ??
-    'https://fbarata03.github.io/FBNEX/apps/dashboard/';
+    'https://fbnex.com/apps/dashboard/';
 
   try {
     const url = new URL(req.url);
