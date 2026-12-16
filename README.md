@@ -18,7 +18,7 @@ Cloud hosting and deployment SaaS: connect a GitHub repository and every push be
 | `apps/site/` | Migrated website package: landing, legal pages and audited production assets | Ready for verification; GitHub Pages publishes this folder |
 | `favicon.svg`, `share.jpg` | Logo mark and social preview image | Live |
 | `.gitignore`, `.gitattributes` | Ignored paths (browser profiles, screenshots, secrets) and LF line endings | Current |
-| `.github/workflows/` | CI (tests on every push), GitHub Pages publishing, Cloudflare Pages publishing (runs only with its secrets), uptime check every 5 minutes | Current |
+| `.github/workflows/` | CI (tests on every push; browser test failures also become GitHub annotations), GitHub Pages publishing, Cloudflare Pages publishing (runs only with its secrets), uptime check every 5 minutes | Current |
 | `_old/index-v1.html` | First version of the landing page | Kept for reference |
 | `apps/site/` | Future home of the website | Empty (README), see TD-03 |
 | `apps/dashboard/` | Dashboard: **Publish a site** assistant (paste a GitHub link, or drop the site's folder or a ZIP with no GitHub at all, like Netlify; see what FBNEX found, publish, watch the progress), projects, services, deployments, databases, domains, logs, settings; **Portuguese by default, English optional** (`src/i18n.js`, TD-21). Design: wayfinding-sign look, charcoal with turquoise for actions and "you are here" and orange for highlights, Atkinson Hyperlegible self-hosted (no Google Fonts) | Connected to Supabase when `config.js` has the keys; preview mode otherwise ([README](apps/dashboard/README.md)) |

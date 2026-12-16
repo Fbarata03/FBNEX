@@ -61,5 +61,5 @@ export async function describeZip(blob, name) {
   for (const n of ['package.json', 'requirements.txt', 'pyproject.toml', 'go.mod'].filter((f) => files.includes(f))) texts[n] = await zip.file(root + n).async('string');
   const found = describe(files, (n) => texts[n] ?? null);
   const base = (root.replace(/\/$/, '') || name.replace(/\.zip$/i, '') || 'site');
-  return { ...found, source: 'upload', blob, fileName: name, fullName: `${paths.length} files`, suggestedName: siteName(`x/${base}`) };
+  return { ...found, source: 'upload', blob, fileName: name, fullName: `${paths.length} ${paths.length === 1 ? 'file' : 'files'}`, suggestedName: siteName(`x/${base}`) };
 }

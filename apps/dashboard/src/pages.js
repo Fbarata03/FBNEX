@@ -523,7 +523,7 @@ async function publishing(ctx) {
   if (status === 'live' && d.url) {
     outcome = `<div class="publish-done"><h2>Your site is online</h2><p><a class="link mono" href="${escapeHtml(d.url)}" target="_blank" rel="noopener">${escapeHtml(d.url)}</a></p>
       <div class="btn-row"><a class="btn btn--primary" href="${escapeHtml(d.url)}" target="_blank" rel="noopener">Open my site</a>${Button({ label: 'Open project', href: `#/projects/${service.project_id}` })}</div>
-      <p class="muted">Every time you send new code to GitHub, FBNEX publishes it again on its own.</p></div>`;
+      <p class="muted">${service.repository ? 'Every time you send new code to GitHub, FBNEX publishes it again on its own.' : 'To change the site, open the project and use Upload a new version.'}</p></div>`;
   } else if (status === 'failed') {
     outcome = `<div class="publish-failed"><h2>Something went wrong</h2><p>${escapeHtml(friendlyError(d?.error ?? ''))}</p>
       <div class="btn-row">${d ? Button({ label: 'See what happened', href: `#/logs/${d.id}` }) : ''}${Button({ label: 'Open project', href: `#/projects/${service.project_id}` })}</div></div>`;

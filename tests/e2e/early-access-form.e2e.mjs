@@ -91,5 +91,7 @@ try {
 console.log(steps.join('\n'));
 console.log(`\n${steps.filter((s) => s.startsWith('PASS')).length} passed, ${steps.filter((s) => s.startsWith('FAIL')).length} failed`);
 console.log('PROBLEMS (' + problems.length + ')'); for (const p of problems) console.log(' - ' + p);
+// In GitHub Actions, each failure also becomes an annotation, readable on the run page and through the API.
+if (process.env.GITHUB_ACTIONS) for (const line of [...steps.filter((s) => s.startsWith('FAIL')), ...problems]) console.log(`::error title=Browser test::${line.split(String.fromCharCode(10)).join(' ')}`);
 ws.close(); proc.kill(); server.close();
 process.exit(steps.some((s) => s.startsWith('FAIL')) || problems.length ? 1 : 0);

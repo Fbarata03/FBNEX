@@ -356,7 +356,7 @@ export async function createProjectWithFreeName(name, description) {
 export async function getServiceProgress(serviceId) {
   const sb = await client();
   const { data, error } = await sb.from('services')
-    .select('id, name, status, project_id, deployments(id, status, url, error, created_at)')
+    .select('id, name, status, project_id, repository, deployments(id, status, url, error, created_at)')
     .eq('id', serviceId)
     .maybeSingle();
   fail(error);

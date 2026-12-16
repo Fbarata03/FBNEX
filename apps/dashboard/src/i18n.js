@@ -188,6 +188,7 @@ const PT = {
   'No GitHub needed: drop the folder of your site here, or choose it. A ZIP file works too. Up to 50 MB.': 'Não precisas de GitHub: arrasta para aqui a pasta do teu site, ou escolhe-a. Também serve um ficheiro ZIP. Até 50 MB.',
   'Choose a folder': 'Escolher pasta', 'Choose a ZIP file': 'Escolher ficheiro ZIP', 'Upload a new version': 'Enviar nova versão',
   'Uploaded files': 'Ficheiros enviados',
+  'To change the site, open the project and use Upload a new version.': 'Para mudares o site, abre o projeto e usa Enviar nova versão.',
   'The files are larger than 50 MB. Leave out videos or large images, or publish from GitHub.': 'Os ficheiros têm mais de 50 MB. Deixa de fora vídeos ou imagens grandes, ou publica a partir do GitHub.',
   'This file is not a ZIP FBNEX can open.': 'Este ficheiro não é um ZIP que o FBNEX consiga abrir.',
   'The ZIP is empty.': 'O ZIP está vazio.', 'Nothing to upload: drop a folder or a ZIP file.': 'Nada para enviar: arrasta uma pasta ou um ficheiro ZIP.',
