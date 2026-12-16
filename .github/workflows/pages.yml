@@ -1,5 +1,9 @@
-# Publishes the website and the dashboard on GitHub Pages after a push to main.
-# One-time setup: repository Settings > Pages > Source: GitHub Actions.
+# Publishes the website and the dashboard after a push to main.
+# FBNEX is a private repository, and GitHub Pages on the Free plan serves only public ones, so the
+# public files are pushed to the public repository Fbarata03/fbnex-site, which serves fbnex.com.
+# One-time setup: a fine-grained token with Contents and Workflows (read and write) on fbnex-site,
+# saved here as the SITE_DEPLOY_TOKEN secret. Without it, this falls back to GitHub Pages on this
+# repository (which works only while it is public).
 # Only public files are published; docs, infra, tests and tooling stay out.
 name: Publish to GitHub Pages
 
@@ -20,6 +24,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      to_site_repo: ${{ steps.target.outputs.to_site_repo }}
     steps:
       - uses: actions/checkout@v4
       - name: Collect the public files
@@ -29,13 +35,55 @@ jobs:
           cp -r apps/dashboard _site/apps/dashboard
           rm -f _site/apps/dashboard/README.md
           touch _site/.nojekyll
+      - id: target
+        env:
+          SITE_DEPLOY_TOKEN: ${{ secrets.SITE_DEPLOY_TOKEN }}
+        run: echo "to_site_repo=$([ -n "$SITE_DEPLOY_TOKEN" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: steps.target.outputs.to_site_repo == 'true'
+        with:
+          name: site
+          path: _site
+          include-hidden-files: true
       - uses: actions/configure-pages@v5
+        if: steps.target.outputs.to_site_repo != 'true'
       - uses: actions/upload-pages-artifact@v3
+        if: steps.target.outputs.to_site_repo != 'true'
         with:
           path: _site
 
+  # The public repository receives the built site plus its own extras (uptime check, feedback form).
+  site-repo:
+    needs: build
+    if: needs.build.outputs.to_site_repo == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: infra/site-repo
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: _site
+      - name: Push to Fbarata03/fbnex-site
+        env:
+          SITE_DEPLOY_TOKEN: ${{ secrets.SITE_DEPLOY_TOKEN }}
+        run: |
+          git clone -q "https://x-access-token:${SITE_DEPLOY_TOKEN}@github.com/Fbarata03/fbnex-site.git" out
+          cd out
+          git checkout -q -B main
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -r ../_site/. .
+          cp -r ../infra/site-repo/. .
+          echo fbnex.com > CNAME
+          git add -A
+          if git diff --cached --quiet; then echo "Nothing changed."; exit 0; fi
+          git -c user.name=Fbarata03 -c user.email=felibarata03@gmail.com commit -q -m "Publish ${GITHUB_SHA::7}"
+          git push -q origin main
+
   deploy:
     needs: build
+    if: needs.build.outputs.to_site_repo != 'true'
     runs-on: ubuntu-latest
     environment:
       name: github-pages

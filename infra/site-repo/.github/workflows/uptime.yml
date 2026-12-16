@@ -1,6 +1,8 @@
 # Every 5 minutes: checks the dashboard, the website served by the Cloud Engine, the engine's own
 # health report and Supabase. On failure it opens (or comments on) one "FBNEX is down" issue, which
 # GitHub emails to the repository owner, and closes it once everything answers again.
+# It lives in the public fbnex-site repository, where scheduled runs cost no Actions minutes; the
+# private FBNEX repository copies it there on every publish (infra/site-repo).
 name: Uptime
 
 on:

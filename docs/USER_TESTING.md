@@ -29,7 +29,7 @@ Five to eight people, mixed on purpose:
 6. **Muda a língua** do painel para inglês e volta para português.
 7. **Diz-nos**: o que foi mais fácil? O que foi mais difícil? Usarias isto para um site teu? Recomendarias a alguém?
 
-No fim, preenche o formulário de opinião: https://github.com/Fbarata03/FBNEX/issues/new?template=feedback.yml (ou envia-nos as respostas por email).
+No fim, preenche o formulário de opinião: https://github.com/Fbarata03/fbnex-site/issues/new?template=feedback.yml (ou envia-nos as respostas por email).
 
 ## 4. What to measure
 

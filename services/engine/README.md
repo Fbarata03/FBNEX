@@ -42,8 +42,10 @@ Each web service gets one address from `ENGINE_URL_TEMPLATE`, where `{route}` is
 On a fresh Ubuntu server (for example an Oracle Cloud Always Free ARM VM), as a user with sudo:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Fbarata03/FBNEX/main/infra/engine-server/setup.sh | sudo bash
+scp infra/engine-server/setup.sh ubuntu@<server>:/tmp/ && ssh ubuntu@<server> sudo bash /tmp/setup.sh
 ```
+
+The repository is private, so the server fetches it with a read-only deploy key: the first run creates the key for the `fbnex` user, prints it and stops; add it in GitHub (FBNEX › Settings › Deploy keys) and run the script again.
 
 [`infra/engine-server/setup.sh`](../../infra/engine-server/setup.sh) installs Docker, Node.js 22 and Caddy, clones the repository to `/opt/fbnex`, opens ports 80 and 443, and runs the engine as the `fbnex-engine` systemd service (restarted on failure and on boot). Put the service role key in `/etc/fbnex/engine.env` (readable only by root and the engine) and restart the service. Services are then published at `https://<service>-<project>.<server ip with dashes>.sslip.io`: sslip.io resolves those names to the server without buying a domain, and Caddy issues a certificate on the first visit, only for addresses the engine confirms are live. Running the script again updates the code (pulled as the `fbnex` user, who owns `/opt/fbnex`). On a fresh VM it first waits for cloud-init and unattended upgrades to release apt. The secret key is the Supabase `sb_secret_...` key (`supabase projects api-keys --reveal`); pipe it into `/etc/fbnex/engine.env` over SSH rather than pasting it anywhere.
 

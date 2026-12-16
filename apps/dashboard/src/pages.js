@@ -416,7 +416,7 @@ const GUIDE = [
   ['Domains', `<p>Every web service gets an HTTPS address. To use your own domain, add it on the Domains page, then create two DNS records at your registrar: the address shown there (CNAME or A) and the TXT record that proves the domain is yours. The certificate is issued on the first visit.</p>`],
   ['Logs and usage', `<p>The Logs page shows the build and the running output of each deployment. Each running service shows its CPU, memory and restarts; samples are kept for 24 hours.</p>`],
   ['Limits during the preview', `<p>Each service runs with up to 1 GB of memory, 1 CPU and 256 processes. Builds stop after 30 minutes. Cron jobs and restoring a backup from the dashboard are not available yet. FBNEX is free during the preview.</p>`],
-  ['Help', `<p>Write to us through <a class="link" href="https://github.com/Fbarata03/FBNEX/issues" target="_blank" rel="noopener">GitHub Issues</a>, with the project name and what you expected to happen. Never paste passwords or keys there. Service status: <a class="link" href="https://fbnex-status.fbnex.com/" target="_blank" rel="noopener">engine health</a>.</p>`],
+  ['Help', `<p>Open <a class="link" href="#/support">Help</a> in the menu and write the name of the site and what you expected to happen; the answer appears on the same page. Never write passwords or keys there. Service status: <a class="link" href="https://fbnex-status.fbnex.com/" target="_blank" rel="noopener">engine health</a>.</p>`],
 ];
 
 const GUIDE_PT = [
@@ -427,7 +427,7 @@ const GUIDE_PT = [
   ['Bases de dados e variáveis', `<p>O assistente cria uma base de dados quando o teu código precisa. O teu site recebe o endereço dela sozinho (<span class="mono">DATABASE_URL</span> ou <span class="mono">REDIS_URL</span>). Fazemos uma cópia de segurança todos os dias, guardada 7 dias. Em <strong>Variáveis</strong> guardas definições secretas, como chaves de outros serviços.</p>`],
   ['O teu próprio endereço', `<p>Cada site recebe um endereço seguro (HTTPS). Para usares o teu domínio, junta-o na página Domínios e cria os dois registos DNS indicados no sítio onde compraste o domínio. O cadeado de segurança é tratado sozinho.</p>`],
   ['Quando algo corre mal', `<p>Abre <strong>Ver o que aconteceu</strong> (Registos): lá vês cada passo. As mensagens dizem o que fazer a seguir. Se não conseguires resolver, fala connosco.</p>`],
-  ['Ajuda', `<p>Escreve-nos nas <a class="link" href="https://github.com/Fbarata03/FBNEX/issues" target="_blank" rel="noopener">GitHub Issues</a>, com o nome do projeto e o que esperavas que acontecesse. Nunca escrevas palavras-passe ou chaves aí.</p>`],
+  ['Ajuda', `<p>Abre a <a class="link" href="#/support">Ajuda</a> no menu e escreve o nome do site e o que esperavas que acontecesse; a resposta aparece na mesma página. Nunca escrevas palavras-passe ou chaves aí.</p>`],
 ];
 
 async function docs() {
