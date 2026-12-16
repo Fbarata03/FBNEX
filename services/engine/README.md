@@ -35,7 +35,7 @@ Rollback by hand: on the dashboard Deployments page, **Roll back** on a replaced
 
 ## Addresses
 
-Each web service gets one address from `ENGINE_URL_TEMPLATE`, where `{route}` is `<service>-<project id, 8 chars>`. On the cloud server that is `https://{route}.<ip>.sslip.io`; on a development machine the default is `http://{route}.localhost:8088` (browsers resolve `*.localhost` to that machine).
+Each web service gets one address from `ENGINE_URL_TEMPLATE`, where `{route}` is the site's unique public name (`services.slug`, TD-24). On the cloud server that is `https://{route}.fbnex.com` (a wildcard DNS record `*.fbnex.com` points at it); with no domain, `https://{route}.<ip with dashes>.sslip.io` works too; on a development machine the default is `http://{route}.localhost:8088` (browsers resolve `*.localhost` to that machine).
 
 ## Run it in the cloud
 

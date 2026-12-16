@@ -22,8 +22,8 @@ jobs:
     timeout-minutes: 5
     env:
       DASHBOARD_URL: http://fbnex.com/apps/dashboard/
-      SITE_URL: https://website-61df4bb3.51-170-51-10.sslip.io/
-      ENGINE_STATUS_URL: https://fbnex-status.51-170-51-10.sslip.io/
+      SITE_URL: https://website.fbnex.com/
+      ENGINE_STATUS_URL: https://fbnex-status.fbnex.com/
       SUPABASE_URL: https://lcvhxiluuyaqangvpddj.supabase.co/auth/v1/health
       # Public publishable key, the same one committed in apps/dashboard/config.js.
       SUPABASE_KEY: sb_publishable_p5ZTK5WdwdnR-tToEua6DA_f_piR5wI

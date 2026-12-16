@@ -426,7 +426,7 @@ const GUIDE = [
   ['Domains', `<p>Every web service gets an HTTPS address. To use your own domain, add it on the Domains page, then create two DNS records at your registrar: the address shown there (CNAME or A) and the TXT record that proves the domain is yours. The certificate is issued on the first visit.</p>`],
   ['Logs and usage', `<p>The Logs page shows the build and the running output of each deployment. Each running service shows its CPU, memory and restarts; samples are kept for 24 hours.</p>`],
   ['Limits during the preview', `<p>Each service runs with up to 1 GB of memory, 1 CPU and 256 processes. Builds stop after 30 minutes. Cron jobs and restoring a backup from the dashboard are not available yet. FBNEX is free during the preview.</p>`],
-  ['Help', `<p>Write to us through <a class="link" href="https://github.com/Fbarata03/FBNEX/issues" target="_blank" rel="noopener">GitHub Issues</a>, with the project name and what you expected to happen. Never paste passwords or keys there. Service status: <a class="link" href="https://fbnex-status.51-170-51-10.sslip.io/" target="_blank" rel="noopener">engine health</a>.</p>`],
+  ['Help', `<p>Write to us through <a class="link" href="https://github.com/Fbarata03/FBNEX/issues" target="_blank" rel="noopener">GitHub Issues</a>, with the project name and what you expected to happen. Never paste passwords or keys there. Service status: <a class="link" href="https://fbnex-status.fbnex.com/" target="_blank" rel="noopener">engine health</a>.</p>`],
 ];
 
 const GUIDE_PT = [

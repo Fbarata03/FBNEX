@@ -70,7 +70,7 @@ Phases are done in order. A phase is finished only when its checks pass and the 
 - [x] 15 engine tests (detection, deploy flow with fakes, proxy) in CI
 - [x] Apply the migration to the live project (14 Dec 2026)
 - [x] Cloud server setup: `infra/engine-server` (Docker, Node.js, Caddy with on-demand HTTPS on sslip.io, systemd, firewall)
-- [x] Oracle Cloud Always Free VM `fbnex-engine` (Madrid, ARM, 4 cores, 24 GB, 100 GB disk) running the engine; the FBNEX website deployed from GitHub and live with HTTPS at https://website-61df4bb3.51-170-51-10.sslip.io (16 Dec 2026)
+- [x] Oracle Cloud Always Free VM `fbnex-engine` (Madrid, ARM, 4 cores, 24 GB, 100 GB disk) running the engine; the FBNEX website deployed from GitHub and live with HTTPS at https://website.fbnex.com (16 Dec 2026)
 - [x] Environment variables per service (owners), with managed database URLs (engine only); applied on the next deployment
 - [x] Managed PostgreSQL 16 and Redis 7: one container and persistent volume per database, private network per project, `DATABASE_URL` / `REDIS_URL` injected into the project's services
 - [x] Monitoring: CPU, memory and restarts of every container every 30 s (kept 24 h), shown per service; build and runtime logs
@@ -91,7 +91,7 @@ Phases are done in order. A phase is finished only when its checks pass and the 
 - [x] Account approval on a dashboard Administration page for administrators; language button (PT/EN) in the top bar of every page; fbnex.com names cannot be claimed as custom domains
 - [x] Guide and feedback form for tests with external users (docs/USER_TESTING.md)
 - [x] Site names like Netlify: unique public name per site, `https://<name>.fbnex.com` (TD-24)
-- [ ] Wildcard DNS `*.fbnex.com` at Amen, then switch the engine's address template
+- [x] Wildcard DNS `*.fbnex.com` at Amen and the engine on `https://{route}.fbnex.com`; sites already live moved on their own (16 Dec 2026)
 - [ ] Run the external user tests; support email address
 - [ ] Cron jobs; restoring a backup from the dashboard (manual for now)
 - [ ] Stronger isolation for untrusted customers (gVisor or one VM per customer) and per-service disk quotas
