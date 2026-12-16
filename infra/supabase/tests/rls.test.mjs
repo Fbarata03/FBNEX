@@ -206,6 +206,15 @@ test('a user can select a GitHub repository only in their own project', async ()
   );
 });
 
+test('removing a project with a selected GitHub repository releases the repository', async () => {
+  const [project] = await asUser(db, USER_A, () => rows(db, "insert into public.projects (name) values ('to-remove') returning id"));
+  await asUser(db, USER_A, () => db.query(`update public.github_repositories set project_id = '${project.id}', selected = true where repo_id = 5678`));
+  const removed = await asUser(db, USER_A, () => db.query(`delete from public.projects where id = '${project.id}'`));
+  assert.equal(removed.affectedRows, 1);
+  const [repo] = await as(db, 'service_role', null, () => rows(db, 'select project_id, selected from public.github_repositories where repo_id = 5678'));
+  assert.deepEqual(repo, { project_id: null, selected: false });
+});
+
 test('a selected GitHub repository cannot have no project', async () => {
   await assert.rejects(
     as(db, 'service_role', null, () => db.query(

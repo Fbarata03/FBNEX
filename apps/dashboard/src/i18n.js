@@ -191,6 +191,11 @@ const PT = {
   'Follow': 'Acompanhar', 'Manage': 'Gerir',
   'No sites yet. Publish your first one above: it takes about a minute.': 'Ainda não tens sites. Publica o primeiro aqui em cima: demora cerca de um minuto.',
 
+  // database errors shown to people (api.js fail())
+  'Some of the values are not allowed. Check the fields and try again.': 'Alguns valores não são permitidos. Verifica os campos e tenta outra vez.',
+  'You do not have permission to do that.': 'Não tens permissão para fazer isso.',
+  'That name is already used. Choose another one.': 'Esse nome já está a ser usado. Escolhe outro.',
+
   // sign in with GitHub or Google
   'Welcome back to your FBNEX workspace.': 'Bem-vindo de volta ao FBNEX.',
   'Start on the Free plan. No payment details needed.': 'Começa no plano grátis. Não pedimos dados de pagamento.',
