@@ -24,7 +24,11 @@ function fail(error) {
     '23514': 'Some of the values are not allowed. Check the fields and try again.',
     '42501': 'You do not have permission to do that.',
   };
-  const err = new Error(known[error.code] || error.message || 'Something went wrong. Try again.');
+  // Raw Postgres wording gets a friendly sentence; messages FBNEX writes itself (such as
+  // "Your account is waiting for deploy access") are already meant for people and shown as they are.
+  const technical = /permission denied|violates|duplicate key|row-level security|invalid input/i.test(error.message ?? '');
+  const message = (technical || !error.message) ? (known[error.code] || error.message) : error.message;
+  const err = new Error(message || 'Something went wrong. Try again.');
   err.code = error.code; // kept so a page can react to a specific case, such as email_not_confirmed
   throw err;
 }

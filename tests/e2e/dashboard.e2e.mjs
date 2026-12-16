@@ -112,6 +112,12 @@ try {
   check('second service added', true);
   check('the web service offers Deploy and the database Provision', (await ev(`[...document.querySelectorAll('[data-action="deploy-service"]')].map((b) => b.textContent).join(',')`)) === 'Deploy,Provision');
   await shot('live-project-detail');
+  // 6a. An account that is not approved yet is told so in plain words.
+  await ev(`(() => { const db = JSON.parse(sessionStorage.getItem('fake-supabase-db')); db.profiles.forEach((p) => { p.can_deploy = false; }); sessionStorage.setItem('fake-supabase-db', JSON.stringify(db)); })()`);
+  await click('[data-action="deploy-service"]');
+  await waitFor(`!document.querySelector('#toast').hidden`, 'refusal toast');
+  check('an unapproved account sees why it cannot deploy', /waiting for deploy access/.test(await text('#toast')));
+  await ev(`(() => { const db = JSON.parse(sessionStorage.getItem('fake-supabase-db')); db.profiles.forEach((p) => { p.can_deploy = true; }); sessionStorage.setItem('fake-supabase-db', JSON.stringify(db)); })()`);
   // 6b. Deploy queues a deployment for the Cloud Engine and its logs page waits for it.
   const projectHash = await ev('location.hash');
   await click('[data-action="deploy-service"]');
