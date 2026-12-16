@@ -235,6 +235,7 @@ try {
   await ev(`location.hash = '#/overview'`);
   await waitFor(`document.querySelector('#welcome-title')`, 'mobile overview');
   check('no horizontal scroll on mobile', !(await ev('document.documentElement.scrollWidth > innerWidth')));
+  await sleep(400); // the sidebar slides away (.22s) after switching to the phone size
   await shot('live-mobile-overview');
   await size(1440, 900, false);
   // 12b. The publish assistant (after the project above was deleted): paste a link, see what FBNEX found, publish, watch the progress.
