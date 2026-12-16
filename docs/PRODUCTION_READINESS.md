@@ -66,7 +66,7 @@ The dashboard's Documentation page is a getting-started guide (account and appro
 
 - [x] Tick "Enforce HTTPS" for fbnex.com (GitHub Pages settings; ticked by the owner, the redirect from http may take a while to apply)
 - [x] Verify fbnex.com in Google Search Console and submit `https://fbnex.com/sitemap.xml` (done by the owner, 16 Dec 2026)
-- [ ] Budget alert of 1 EUR in Oracle Billing (cost analysis showed no costs for 1 to 16 Dec 2026)
+- [x] Oracle budget `fbnex-1-euro` (whole tenancy, monthly) with an email alert to the owner, created 16 Dec 2026 (cost analysis showed no costs for 1 to 16 Dec 2026). An alert only emails, it never blocks spending; lowering its threshold to 0.01 reports any charge at all
 - [ ] An own support and privacy email address; final terms and privacy policy
 - [ ] Decide how accounts are approved (who reviews, how fast)
 - [ ] Billing and plans (deliberately left for later)
