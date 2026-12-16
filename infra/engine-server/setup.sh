@@ -2,16 +2,14 @@
 # Installs the FBNEX Cloud Engine on a fresh Ubuntu 22.04/24.04 server (x86 or ARM, such as an
 # Oracle Cloud Always Free VM.Standard.A1.Flex). Run as a user with sudo:
 #
-#   scp infra/engine-server/setup.sh ubuntu@<server>:/tmp/ && ssh ubuntu@<server> sudo bash /tmp/setup.sh
+#   curl -fsSL https://raw.githubusercontent.com/Fbarata03/FBNEX/main/infra/engine-server/setup.sh | sudo bash
 #
-# The repository is private: the first run creates a read-only deploy key for the fbnex user and
-# prints it; add it in GitHub (FBNEX > Settings > Deploy keys) and run the script again.
 # Then put the secret key in /etc/fbnex/engine.env (see services/engine/.env.example) and run
 #   sudo systemctl restart fbnex-engine
 # Safe to run again: it updates the code and keeps the secrets.
 set -euo pipefail
 
-REPO=git@github.com:Fbarata03/FBNEX.git
+REPO=https://github.com/Fbarata03/FBNEX.git
 APP_DIR=/opt/fbnex
 ENV_FILE=/etc/fbnex/engine.env
 
@@ -45,24 +43,7 @@ fi
 echo "==> Engine user and code"
 id fbnex >/dev/null 2>&1 || useradd --system --create-home --shell /usr/sbin/nologin fbnex
 usermod -aG docker fbnex
-# Read-only deploy key: the engine fetches its own code over SSH from the private repository.
-DEPLOY_KEY=/home/fbnex/.ssh/fbnex_deploy
-sudo -u fbnex mkdir -p /home/fbnex/.ssh
-[ -f "$DEPLOY_KEY" ] || sudo -u fbnex ssh-keygen -q -t ed25519 -N "" -C fbnex-engine-deploy -f "$DEPLOY_KEY"
-sudo -u fbnex sh -c "ssh-keyscan -t ed25519 github.com > /home/fbnex/.ssh/known_hosts 2>/dev/null"
-export GIT_SSH_COMMAND="ssh -i $DEPLOY_KEY -o IdentitiesOnly=yes"
-if ! sudo -u fbnex -E git ls-remote -q "$REPO" HEAD >/dev/null 2>&1; then
-  echo "Add this deploy key in GitHub (FBNEX > Settings > Deploy keys, read-only), then run again:" >&2
-  cat "$DEPLOY_KEY.pub" >&2; exit 1
-fi
-if [ -d "$APP_DIR/.git" ]; then
-  sudo -u fbnex git -C "$APP_DIR" remote set-url origin "$REPO"
-  sudo -u fbnex git -C "$APP_DIR" config core.sshCommand "$GIT_SSH_COMMAND"
-  sudo -u fbnex -E git -C "$APP_DIR" pull --ff-only -q
-else
-  install -d -o fbnex -g fbnex "$APP_DIR"
-  sudo -u fbnex -E git clone -q --depth 1 -c core.sshCommand="$GIT_SSH_COMMAND" "$REPO" "$APP_DIR"
-fi
+if [ -d "$APP_DIR/.git" ]; then sudo -u fbnex git -C "$APP_DIR" pull --ff-only -q; else git clone -q --depth 1 "$REPO" "$APP_DIR"; fi
 chown -R fbnex:fbnex "$APP_DIR"
 
 echo "==> Configuration"
