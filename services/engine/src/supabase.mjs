@@ -32,6 +32,11 @@ export function createSupabase(url, key) {
       });
       if (!response.ok) throw new Error(`Storage upload ${bucket}/${path}: ${response.status} ${(await response.text()).slice(0, 200)}`);
     },
+    async storageDownload(bucket, path) {
+      const response = await fetch(`${url}/storage/v1/object/${bucket}/${path}`, { headers });
+      if (!response.ok) throw new Error(`Storage download ${bucket}/${path}: ${response.status}`);
+      return Buffer.from(await response.arrayBuffer());
+    },
     async storageRemove(bucket, paths) {
       if (!paths.length) return;
       const response = await fetch(`${url}/storage/v1/object/${bucket}`, {

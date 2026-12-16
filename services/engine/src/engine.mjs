@@ -1,7 +1,7 @@
 // The FBNEX Cloud Engine: claims queued deployments, builds each one into a container image,
 // starts it, checks its health, switches traffic to it and only then stops the previous one.
 // A deployment that fails leaves the previous one serving (zero-downtime, automatic rollback).
-import { mkdtempSync, rmSync, readFileSync, statSync, writeFileSync, mkdirSync } from 'node:fs';
+import { mkdtempSync, rmSync, readFileSync, statSync, statfsSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFile } from 'node:child_process';
@@ -126,6 +126,9 @@ export function createEngine({ sb, docker, dockerStream, followLogs, github, pro
         await setService(service.id, 'running');
         return;
       }
+      // A full disk would fail half-way through the build; refuse early with a clear reason.
+      const disk = (config.diskStat ?? (() => statfsSync(tmpdir())))();
+      if (disk.bavail / disk.blocks < (config.minFreeDisk ?? 0.1)) throw new Error('The server is low on disk space, so new builds are paused. The running services keep working.');
       const { sha, context } = await fetchSource(deployment, service, workDir, log);
 
       const plan = detectBuild(readFrom(context));

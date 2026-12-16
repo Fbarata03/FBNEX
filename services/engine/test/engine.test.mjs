@@ -211,3 +211,17 @@ test('the status address reports health as JSON and is allowed a certificate', a
   assert.equal((await fetch(`http://127.0.0.1:${port}/__fbnex/tls-allowed?domain=fbnex-status.1-2-3-4.sslip.io`)).status, 200);
   await proxy.close();
 });
+
+test('a build is refused early when the disk is almost full, and the live deployment stays', async () => {
+  const { sb, d, engine } = setup();
+  queue(sb, 'dep-1111-aaaa');
+  await engine.tick();
+  const lowDisk = createEngine({ sb, ...d, github, proxy: createProxy(), config: { ...config, diskStat: () => ({ bavail: 5, blocks: 100 }) } });
+  queue(sb, 'dep-5555-eeee');
+  await lowDisk.tick();
+  const [live, refused] = sb.tables.deployments;
+  assert.equal(refused.status, 'failed');
+  assert.match(refused.error, /low on disk space/);
+  assert.equal(live.status, 'live');
+  assert.equal(sb.tables.services[0].status, 'running');
+});
