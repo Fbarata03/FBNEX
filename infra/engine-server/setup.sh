@@ -43,7 +43,7 @@ fi
 echo "==> Engine user and code"
 id fbnex >/dev/null 2>&1 || useradd --system --create-home --shell /usr/sbin/nologin fbnex
 usermod -aG docker fbnex
-if [ -d "$APP_DIR/.git" ]; then git -C "$APP_DIR" pull --ff-only -q; else git clone -q --depth 1 "$REPO" "$APP_DIR"; fi
+if [ -d "$APP_DIR/.git" ]; then sudo -u fbnex git -C "$APP_DIR" pull --ff-only -q; else git clone -q --depth 1 "$REPO" "$APP_DIR"; fi
 chown -R fbnex:fbnex "$APP_DIR"
 
 echo "==> Configuration"
