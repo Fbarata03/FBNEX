@@ -110,7 +110,7 @@ try {
   await click('#form-dialog-submit');
   await waitFor(`document.querySelectorAll('#content tbody tr').length === 2`, 'two services');
   check('second service added', true);
-  check('only the web service offers Deploy', (await ev(`document.querySelectorAll('[data-action="deploy-service"]').length`)) === 1);
+  check('the web service offers Deploy and the database Provision', (await ev(`[...document.querySelectorAll('[data-action="deploy-service"]')].map((b) => b.textContent).join(',')`)) === 'Deploy,Provision');
   await shot('live-project-detail');
   // 6b. Deploy queues a deployment for the Cloud Engine and its logs page waits for it.
   const projectHash = await ev('location.hash');
@@ -122,6 +122,30 @@ try {
   check('logs of a queued deployment wait for the engine', (await text('#content .log-frame')) === 'Waiting for the FBNEX Cloud Engine to pick up this deployment.');
   await ev(`location.hash = ${JSON.stringify(projectHash)}`);
   await waitFor(`document.querySelectorAll('#content tbody tr').length === 2`, 'back to project');
+  // 6c. Variables: add one to the web service; it is listed the next time the dialog opens.
+  await click('[data-action="service-variables"][data-kind="web"]');
+  await waitFor(`document.querySelector('#form-dialog').open && document.querySelector('#var-key')`, 'variables dialog');
+  await fill('#var-key', 'api key');
+  await click('#form-dialog-submit');
+  check('a lowercase variable name shows the format error', (await text('#var-key-error')) === 'Use the format shown above.');
+  await fill('#var-key', 'API_KEY'); await fill('#var-value', 'secret-123');
+  await click('#form-dialog-submit');
+  await waitFor(`!document.querySelector('#form-dialog').open`, 'variables dialog closed');
+  await click('[data-action="service-variables"][data-kind="web"]');
+  await waitFor(`document.querySelector('#form-dialog').open && document.querySelector('.var-list')`, 'variables listed');
+  check('the variable is listed', (await text('.var-list li .mono')) === 'API_KEY');
+  await ev(`document.querySelector('#form-dialog').close()`);
+  // 6d. Domains: add a domain to the web service; it waits for DNS.
+  await ev(`location.hash = '#/domains'`);
+  await waitFor(`document.querySelector('#content h1')?.textContent === 'Domains' && document.querySelector('#content [data-action="add-domain"]')`, 'domains page');
+  await click('#content [data-action="add-domain"]');
+  await waitFor(`document.querySelector('#form-dialog').open && document.querySelector('#domain-host')`, 'domain dialog');
+  await fill('#domain-host', 'Shop.Example.com');
+  await click('#form-dialog-submit');
+  await waitFor(`document.querySelector('#content tbody tr .badge')`, 'domain row');
+  check('the domain is added in lowercase and waits for DNS', (await text('#content tbody tr .mono')) === 'shop.example.com' && (await text('#content tbody tr .badge')) === 'Waiting for DNS');
+  await ev(`location.hash = ${JSON.stringify(projectHash)}`);
+  await waitFor(`document.querySelectorAll('#content tbody tr').length === 2`, 'back to project again');
   // 7. Overview shows real data.
   await ev(`location.hash = '#/overview'`);
   await waitFor(`document.querySelector('#welcome-title')`, 'overview');

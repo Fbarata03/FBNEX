@@ -22,6 +22,8 @@ export function createSupabase(url, key) {
     select: (table, query) => request(`${table}?${query}`),
     insert: (table, rows) => request(table, { method: 'POST', body: rows, prefer: 'return=minimal' }),
     update: (table, query, patch) => request(`${table}?${query}`, { method: 'PATCH', body: patch, prefer: 'return=minimal' }),
+    upsert: (table, rows, onConflict) => request(`${table}?on_conflict=${onConflict}`, { method: 'POST', body: rows, prefer: 'resolution=merge-duplicates,return=minimal' }),
+    delete: (table, query) => request(`${table}?${query}`, { method: 'DELETE', prefer: 'return=minimal' }),
     rpc: (fn, args = {}) => request(`rpc/${fn}`, { method: 'POST', body: args }),
   };
 }

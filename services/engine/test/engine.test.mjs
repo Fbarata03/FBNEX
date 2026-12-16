@@ -37,6 +37,7 @@ function fakeSupabase() {
     deployments: [],
     github_repositories: [],
     deployment_logs: [],
+    service_variables: [{ service_id: 'svc-1', key: 'API_TOKEN', value: 'secret-value', managed: false }],
   };
   const match = (row, query) => query.split('&').filter((p) => !p.startsWith('select=')).every((p) => {
     const [col, cond] = p.split('=');
@@ -44,13 +45,15 @@ function fakeSupabase() {
     const value = rest.join('.');
     if (op === 'eq') return String(row[col]) === value;
     if (op === 'neq') return String(row[col]) !== value;
-    if (op === 'in') return value.slice(1, -1).split(',').includes(row[col]);
+    if (op === 'in') return value.slice(1, -1).split(',').includes(String(row[col]));
     return true;
   });
   return {
     tables,
     select: async (t, q) => tables[t].filter((r) => match(r, q)).map((r) => ({ ...r })),
     insert: async (t, rows) => { tables[t].push(...rows); },
+    upsert: async (t, rows) => { for (const r of rows) { tables[t] = tables[t].filter((x) => !(x.service_id === r.service_id && x.key === r.key)); tables[t].push(r); } },
+    delete: async () => {},
     update: async (t, q, patch) => { tables[t].filter((r) => match(r, q)).forEach((r) => Object.assign(r, patch)); },
     rpc: async () => {
       const next = tables.deployments.find((d) => d.status === 'queued');

@@ -12,6 +12,8 @@ export function routeName(host = '') {
 
 export function createProxy() {
   const routes = new Map(); // route -> { port }
+  let domains = new Map(); // custom hostname -> route
+  const lookup = (host = '') => routes.get(domains.get(host.split(':')[0].toLowerCase()) ?? routeName(host));
 
   const page = (res, status, title, text) => {
     res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8' });
@@ -23,10 +25,10 @@ export function createProxy() {
     // so nobody can make the server request certificates for arbitrary names.
     if (req.url.startsWith('/__fbnex/tls-allowed') && LOOPBACK.has(req.socket.remoteAddress)) {
       const domain = new URL(req.url, 'http://x').searchParams.get('domain') ?? '';
-      res.writeHead(routes.has(routeName(domain)) ? 200 : 404).end();
+      res.writeHead(lookup(domain) ? 200 : 404).end();
       return;
     }
-    const target = routes.get(routeName(req.headers.host));
+    const target = lookup(req.headers.host);
     if (!target) return page(res, 404, 'No service here', 'No FBNEX service is live at this address.');
     const upstream = request({ host: '127.0.0.1', port: target.port, method: req.method, path: req.url, headers: { ...req.headers, 'x-forwarded-host': req.headers['x-forwarded-host'] ?? req.headers.host ?? '', 'x-forwarded-proto': req.headers['x-forwarded-proto'] ?? 'http' } }, (up) => {
       res.writeHead(up.statusCode ?? 502, up.headers);
@@ -38,7 +40,7 @@ export function createProxy() {
 
   // WebSockets and other upgrades: a plain TCP pipe to the container.
   server.on('upgrade', (req, socket, head) => {
-    const target = routes.get(routeName(req.headers.host));
+    const target = lookup(req.headers.host);
     if (!target) return socket.destroy();
     const upstream = connect(target.port, '127.0.0.1', () => {
       upstream.write(`${req.method} ${req.url} HTTP/${req.httpVersion}\r\n${Object.entries(req.headers).map(([k, v]) => `${k}: ${v}`).join('\r\n')}\r\n\r\n`);
@@ -53,6 +55,7 @@ export function createProxy() {
     server,
     set: (route, port) => routes.set(route, { port }),
     remove: (route) => routes.delete(route),
+    setDomains: (map) => { domains = new Map(map); },
     get: (route) => routes.get(route),
     listen: (port, host) => new Promise((resolve) => server.listen(port, host, resolve)),
     close: () => new Promise((resolve) => server.close(resolve)),

@@ -4,7 +4,7 @@
 
 Cloud hosting and deployment SaaS: connect a GitHub repository and every push becomes a deploy, with databases, private networking, logs, environment variables, health checks, rollbacks and custom domains.
 
-> **Status: online and connected to Supabase.** Website: https://fbarata03.github.io/FBNEX/ · Dashboard: https://fbarata03.github.io/FBNEX/apps/dashboard/. Accounts use Supabase Auth; projects, services and early access requests are stored in Postgres protected by row level security (24 security tests, and checked on the live project: visitors are refused on all 10 tables). GitHub App `fbnex` is live: users connect GitHub in Settings and pick repositories; each push to a selected repository's default branch queues a deployment (verified live). The FBNEX Cloud Engine (`services/engine`) builds services into containers and runs them with health checks, zero-downtime switches and rollbacks; it runs on an Oracle Cloud Always Free server (Madrid, ARM, 4 cores, 24 GB) set up by `infra/engine-server/setup.sh`. Static sites are served by nginx. First live service: the FBNEX website itself, deployed from GitHub at https://website-61df4bb3.51-170-51-10.sslip.io. See [docs/ROADMAP.md](docs/ROADMAP.md).
+> **Status: online and connected to Supabase.** Website: https://fbarata03.github.io/FBNEX/ · Dashboard: https://fbarata03.github.io/FBNEX/apps/dashboard/. Accounts use Supabase Auth; projects, services and early access requests are stored in Postgres protected by row level security (28 security tests, and checked on the live project: visitors are refused on all 10 tables). GitHub App `fbnex` is live: users connect GitHub in Settings and pick repositories; each push to a selected repository's default branch queues a deployment (verified live). The FBNEX Cloud Engine (`services/engine`) builds services into containers and runs them with health checks, zero-downtime switches and rollbacks; it runs on an Oracle Cloud Always Free server (Madrid, ARM, 4 cores, 24 GB) set up by `infra/engine-server/setup.sh`. Static sites are served by nginx. Services get environment variables, managed PostgreSQL and Redis on a private network per project, CPU and memory monitoring, and custom domains with automatic HTTPS. First live service: the FBNEX website itself, deployed from GitHub at https://website-61df4bb3.51-170-51-10.sslip.io. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## What is here
 
@@ -51,7 +51,7 @@ Connect Supabase (free plan): follow [infra/README.md](infra/README.md), then cr
 ```bash
 npm install
 npm run test:db    # row level security tests for the Supabase schema (PGlite)
-npm run test:engine  # Cloud Engine: build detection, deploy flow, proxy (no Docker needed)
+npm run test:engine  # Cloud Engine: build detection, deploy flow, databases, metrics, domains, proxy (no Docker needed)
 npm run test:e2e   # browser tests: dashboard and early access form (headless Chrome, fake Supabase)
 npm test           # all of them
 ```
@@ -85,7 +85,7 @@ Details: [docs/PROJECT_ARCHITECTURE.md](docs/PROJECT_ARCHITECTURE.md) and [docs/
 - No canonical URL until the domain is chosen.
 - The dashboard needs a Supabase project: add its URL and anon key to `apps/dashboard/config.js` (see [infra/README.md](infra/README.md)).
 - Dashboard forms trim pasted spaces before checking a field, so `Fbarata03/FBNEX` copied with a space is accepted.
-- Services run on the engine's cloud server at `https://<service>-<project>.<ip>.sslip.io` until FBNEX has its own domain. No environment variables, custom domains or managed databases yet.
+- Services run on the engine's cloud server at `https://<service>-<project>.<ip>.sslip.io` until FBNEX has its own domain; custom domains work through a DNS record. Managed databases have no automatic backups yet, and cron jobs cannot be deployed yet.
 - Supabase project: `lcvhxiluuyaqangvpddj` (Free plan). Auth Site URL is the published dashboard, with redirect URLs for it and for `localhost:8080` (see [infra/README.md](infra/README.md)). Free projects pause after a week without activity.
 - New accounts must confirm their email before signing in. The sign-in page says so and offers "Resend confirmation email"; the free Supabase mail service sends only a few emails per hour.
 

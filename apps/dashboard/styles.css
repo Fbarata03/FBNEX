@@ -478,3 +478,10 @@ img, svg { display: block; }
 .log-line time { color: var(--dim); margin-right: 12px; }
 .log-line--system { color: var(--signal); }
 .log-line--runtime { color: var(--text); }
+
+/* ------------------------------------------------------------ variables, usage, DNS targets */
+.usage { font-size: 12px; }
+.var-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.var-list li { display: grid; grid-template-columns: minmax(0, 12rem) minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r-sm); }
+.var-list__value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dns-targets { margin: 8px 0; padding-left: 18px; display: grid; gap: 4px; overflow-wrap: anywhere; }

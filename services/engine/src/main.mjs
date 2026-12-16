@@ -15,6 +15,9 @@ const env = process.env;
 const proxyPort = Number(env.ENGINE_PROXY_PORT || 8088);
 const config = {
   memory: env.ENGINE_MEMORY || '512m',
+  dbMemory: env.ENGINE_DB_MEMORY || '512m',
+  publicIp: env.ENGINE_PUBLIC_IP || '',
+  metricsRetentionMs: 24 * 60 * 60 * 1000,
   cpus: env.ENGINE_CPUS || '0.5',
   pollMs: Number(env.ENGINE_POLL_MS || 5000),
   healthTimeoutMs: Number(env.ENGINE_HEALTH_TIMEOUT_MS || 90000),
@@ -46,6 +49,21 @@ await proxy.listen(proxyPort, env.ENGINE_PROXY_HOST || '127.0.0.1');
 const state = await engine.reconcile();
 console.log(`FBNEX Cloud Engine running. Proxy on port ${proxyPort}; ${state.live} live deployment(s) restored, ${state.interrupted} interrupted one(s) marked failed.`);
 
+// Background work besides the queue: metrics every 30 s, domains and cleanup every minute.
+function every(ms, name, task) {
+  const run = async () => {
+    try { await task(); } catch (error) { console.error(`[${name}] ${error.message}`); }
+  };
+  return setInterval(run, ms);
+}
+const timers = [
+  every(30_000, 'metrics', () => engine.runtime.collectMetrics()),
+  every(60 * 60_000, 'metrics-prune', () => engine.runtime.pruneMetrics()),
+  every(60_000, 'cleanup', () => engine.runtime.cleanup()),
+];
+if (config.publicIp) timers.push(every(60_000, 'domains', () => engine.runtime.syncDomains()));
+else console.log('ENGINE_PUBLIC_IP is not set; custom domains are not verified.');
+
 let stopping = false;
 async function loop() {
   while (!stopping) {
@@ -64,6 +82,7 @@ for (const signal of ['SIGINT', 'SIGTERM']) {
     stopping = true;
     console.log('Stopping. Live containers keep running and are picked up again on the next start.');
     engine.stop();
+    timers.forEach(clearInterval);
     await proxy.close();
     process.exit(0);
   });

@@ -8,6 +8,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { detectBuild, APP_PORT } from './detect.mjs';
 import { createLogWriter } from './logs.mjs';
+import { createRuntime, DATABASE_KINDS, envFile } from './runtime.mjs';
 
 const execFileP = promisify(execFile);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -15,10 +16,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const TAR = process.platform === 'win32' ? join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe') : 'tar';
 
 export const routeFor = (service) => `${service.name}-${service.project_id.slice(0, 8)}`.toLowerCase();
-export const containerFor = (service, deploymentId) => `fbnex-${routeFor(service)}-${deploymentId.slice(0, 8)}`;
+// Databases keep one container (and its volume) across deployments; apps get one per deployment.
+export const containerFor = (service, deploymentId) => (DATABASE_KINDS.includes(service.kind)
+  ? `fbnex-db-${routeFor(service)}`
+  : `fbnex-${routeFor(service)}-${deploymentId.slice(0, 8)}`);
 
 export function createEngine({ sb, docker, dockerStream, followLogs, github, proxy, config }) {
   const runtimeLogs = new Map(); // service id -> { stop }
+  const runtime = createRuntime({ sb, docker, config, proxy, routeFor });
 
   const publicUrl = (route) => config.urlTemplate.replace('{route}', route);
 
@@ -111,6 +116,16 @@ export function createEngine({ sb, docker, dockerStream, followLogs, github, pro
     try {
       log.system(`Deployment ${deployment.id.slice(0, 8)} of ${service.name} started.`);
       if (service.status !== 'running') await setService(service.id, 'building');
+      if (DATABASE_KINDS.includes(service.kind)) {
+        await runtime.provisionDatabase(service, container, log);
+        started = true;
+        attachRuntimeLogs(service, deployment.id, container);
+        const previous = await sb.select('deployments', `service_id=eq.${service.id}&status=eq.live&id=neq.${deployment.id}&select=id`);
+        for (const old of previous) await setDeployment(old.id, { status: 'superseded' });
+        await setDeployment(deployment.id, { status: 'live', finished_at: new Date().toISOString(), error: null });
+        await setService(service.id, 'running');
+        return;
+      }
       const { sha, context } = await fetchSource(deployment, service, workDir, log);
 
       const plan = detectBuild(readFrom(context));
@@ -125,8 +140,15 @@ export function createEngine({ sb, docker, dockerStream, followLogs, github, pro
       await setDeployment(deployment.id, { status: 'deploying' });
       log.system('Starting the new container next to the current one...');
       const publish = service.kind === 'web' ? ['-p', `127.0.0.1::${APP_PORT}`] : [];
+      const network = await runtime.ensureNetwork(service.project_id);
+      // Variables go through a file, so their values never appear in the process list.
+      const variables = await runtime.variablesFor(service);
+      const envPath = join(workDir, 'service.env');
+      writeFileSync(envPath, envFile(variables), { mode: 0o600 });
+      if (Object.keys(variables).length) log.system(`Environment variables: ${Object.keys(variables).sort().join(', ')}`);
       await docker(['run', '-d', '--name', container,
         '--label', `fbnex.service=${service.id}`, '--label', `fbnex.deployment=${deployment.id}`,
+        '--network', network, '--env-file', envPath,
         '-e', `PORT=${APP_PORT}`, '--memory', config.memory, '--cpus', config.cpus,
         '--restart', 'unless-stopped', ...publish, image]);
       started = true;
@@ -148,7 +170,7 @@ export function createEngine({ sb, docker, dockerStream, followLogs, github, pro
       await pruneImages(service, image);
     } catch (error) {
       log.system(`Deployment failed: ${error.message}`);
-      if (started) {
+      if (started && !DATABASE_KINDS.includes(service.kind)) {
         runtimeLogs.get(service.id)?.stop();
         runtimeLogs.delete(service.id);
         await docker(['rm', '-f', container]).catch(() => {});
@@ -214,5 +236,5 @@ export function createEngine({ sb, docker, dockerStream, followLogs, github, pro
     runtimeLogs.clear();
   }
 
-  return { tick, reconcile, deploy, stop };
+  return { tick, reconcile, deploy, stop, runtime };
 }

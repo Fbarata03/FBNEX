@@ -21,7 +21,12 @@ Builds and runs FBNEX services in containers. One Node.js process (no dependenci
 5. **Health check.** A web service must answer HTTP (any status below 500) within 90 s; a worker must still be running after 10 s.
 6. **Traffic switch.** Only then does the built-in proxy route the service's address to the new container. The previous deployment becomes `superseded` and its container is removed. If anything fails, the new container is removed and **the previous deployment keeps serving** (automatic rollback).
 7. **Logs.** Build output and the running container's output are stored in `deployment_logs` and shown on the dashboard Logs page.
-8. **Restart-safe.** On start it marks interrupted deployments as failed and routes traffic to the live containers again.
+8. **Variables.** A service runs with its own variables (dashboard, Variables) plus the connection URLs of the databases in its project, passed through an env file so values never show in the process list.
+9. **Databases.** PostgreSQL 16 and Redis 7 run in one container each with a persistent volume, on the private Docker network of the project (`fbnex-net-<project>`), reachable by service name. Their URL is stored as a managed variable (`DATABASE_URL`, `REDIS_URL`); a redeploy keeps the password and the data. They are never published.
+10. **Monitoring.** Every 30 s the engine stores CPU, memory and restart counts of each container (`service_metrics`, kept 24 h).
+11. **Custom domains.** Every minute the engine resolves each domain; when it points at `ENGINE_PUBLIC_IP` it becomes active, the proxy routes it and Caddy issues its certificate on the first visit.
+12. **Cleanup.** Containers and volumes of services deleted in the dashboard are removed.
+13. **Restart-safe.** On start it marks interrupted deployments as failed and routes traffic to the live containers again.
 
 Rollback by hand: on the dashboard Deployments page, **Roll back** on a replaced deployment queues a new deployment of that commit.
 

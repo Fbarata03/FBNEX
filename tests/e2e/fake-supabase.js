@@ -1,7 +1,7 @@
 // In-memory stand-in for @supabase/supabase-js, used only by the headless UI test.
 // It mimics the calls api.js makes; data lives in sessionStorage so it survives page loads.
 const KEY = 'fake-supabase-db';
-const load = () => JSON.parse(sessionStorage.getItem(KEY) || '{"users":[],"session":null,"profiles":[],"projects":[],"services":[],"deployments":[],"deployment_logs":[],"activity":[]}');
+const load = () => JSON.parse(sessionStorage.getItem(KEY) || '{"users":[],"session":null,"profiles":[],"projects":[],"services":[],"deployments":[],"deployment_logs":[],"activity":[],"service_variables":[],"service_metrics":[],"domains":[]}');
 const save = (db) => sessionStorage.setItem(KEY, JSON.stringify(db));
 const uid = () => crypto.randomUUID();
 const now = () => new Date().toISOString();
@@ -36,6 +36,9 @@ class Query {
       services: db.services.filter((s) => myProjects.includes(s.project_id)),
       deployments: db.deployments.filter((d) => db.services.some((s) => s.id === d.service_id && myProjects.includes(s.project_id))),
       activity: db.activity.filter((a) => a.owner_id === me),
+      service_variables: (db.service_variables ?? []).filter((v) => db.services.some((s) => s.id === v.service_id && myProjects.includes(s.project_id))),
+      service_metrics: (db.service_metrics ?? []).filter((m) => db.services.some((s) => s.id === m.service_id && myProjects.includes(s.project_id))),
+      domains: (db.domains ?? []).filter((d) => db.services.some((s) => s.id === d.service_id && myProjects.includes(s.project_id))),
       deployment_logs: (db.deployment_logs ?? []).filter((l) => db.deployments.some((d) => d.id === l.deployment_id && db.services.some((s) => s.id === d.service_id && myProjects.includes(s.project_id)))),
     }[this.table];
     if (this.op === 'insert') {
@@ -52,6 +55,18 @@ class Query {
         const row = { id: uid(), status: 'not_deployed', created_at: now(), updated_at: now(), ...this.row };
         db.services.push(row); log(db, me, row.project_id, 'service', 'created', row.name); save(db);
         return ok(null);
+      }
+      const mine = (serviceId) => db.services.find((s) => s.id === serviceId && myProjects.includes(s.project_id));
+      if (this.table === 'service_variables') {
+        if (!mine(this.row.service_id)) return err('rls', '42501');
+        if (!/^[A-Z_][A-Z0-9_]{0,63}$/.test(this.row.key)) return err('check', '23514');
+        if (db.service_variables.some((v) => v.service_id === this.row.service_id && v.key === this.row.key)) return err('dup', '23505');
+        db.service_variables.push({ id: uid(), managed: false, created_at: now(), ...this.row }); save(db); return ok(null);
+      }
+      if (this.table === 'domains') {
+        if (mine(this.row.service_id)?.kind !== 'web') return err('rls', '42501');
+        if (db.domains.some((d) => d.hostname === this.row.hostname)) return err('dup', '23505');
+        db.domains.push({ id: uid(), status: 'pending', last_error: null, verified_at: null, created_at: now(), ...this.row }); save(db); return ok(null);
       }
       return err('permission denied', '42501');
     }
@@ -78,6 +93,11 @@ class Query {
       const s = db.services.find((x) => x.id === d.service_id); const p = s && db.projects.find((x) => x.id === s.project_id);
       d.service = s ? { id: s.id, name: s.name, project: p ? { id: p.id, name: p.name } : null } : null;
     });
+    if (this.table === 'domains') out.forEach((d) => {
+      const s = db.services.find((x) => x.id === d.service_id); const p = s && db.projects.find((x) => x.id === s.project_id);
+      d.service = s ? { id: s.id, name: s.name, project: p ? { id: p.id, name: p.name } : null } : null;
+    });
+    if (this.table === 'services') out.forEach((s) => { s.deployments = db.deployments.filter((d) => d.service_id === s.id).map((d) => ({ url: d.url, status: d.status })); });
     if (this.table === 'services') out.forEach((s) => { const p = db.projects.find((x) => x.id === s.project_id); s.project = p ? { id: p.id, name: p.name } : null; });
     if (this.orderBy) { const [c, asc] = this.orderBy; out.sort((a, b) => (a[c] < b[c] ? -1 : a[c] > b[c] ? 1 : 0) * (asc ? 1 : -1)); }
     if (this.max) out = out.slice(0, this.max);

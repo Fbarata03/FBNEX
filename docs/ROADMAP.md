@@ -70,8 +70,13 @@ Phases are done in order. A phase is finished only when its checks pass and the 
 - [x] Apply the migration to the live project (14 Dec 2026)
 - [x] Cloud server setup: `infra/engine-server` (Docker, Node.js, Caddy with on-demand HTTPS on sslip.io, systemd, firewall)
 - [x] Oracle Cloud Always Free VM `fbnex-engine` (Madrid, ARM, 4 cores, 24 GB, 100 GB disk) running the engine; the FBNEX website deployed from GitHub and live with HTTPS at https://website-61df4bb3.51-170-51-10.sslip.io (16 Dec 2026)
-- [ ] An own domain for service addresses, then custom domains with HTTPS
-- [ ] Environment variables per service
+- [x] Environment variables per service (owners), with managed database URLs (engine only); applied on the next deployment
+- [x] Managed PostgreSQL 16 and Redis 7: one container and persistent volume per database, private network per project, `DATABASE_URL` / `REDIS_URL` injected into the project's services
+- [x] Monitoring: CPU, memory and restarts of every container every 30 s (kept 24 h), shown per service; build and runtime logs
+- [x] Custom domains: owners add a domain to a web service, the engine verifies its DNS every minute, routes it and Caddy issues the certificate
+- [x] Cleanup: containers and volumes of deleted services are removed
+- [ ] An own domain for the default service addresses (sslip.io today)
+- [ ] Backups of managed databases; cron jobs
 
 ## Later
 

@@ -36,7 +36,21 @@ const DEPLOY_STATUS = {
   failed: ['Failed', 'danger'], cancelled: ['Cancelled', 'neutral'], superseded: ['Replaced', 'neutral'],
 };
 const IN_PROGRESS = ['queued', 'building', 'deploying'];
-const DEPLOYABLE = ['web', 'worker'];
+const DEPLOYABLE = ['web', 'worker', 'postgres', 'redis'];
+const DATABASES = ['postgres', 'redis'];
+
+/** "52 MB", "1.2 GB": memory for the service rows. */
+export function formatBytes(n) {
+  if (!n) return '0 MB';
+  return n >= 1024 ** 3 ? `${(n / 1024 ** 3).toFixed(1)} GB` : `${Math.round(n / 1024 ** 2)} MB`;
+}
+/** One line of usage under a running service: CPU, memory against its limit, restarts. */
+function usageLine(m) {
+  if (!m || Date.now() - new Date(m.created_at).getTime() > 5 * 60_000) return '';
+  const limit = m.memory_limit_bytes ? ` / ${formatBytes(m.memory_limit_bytes)}` : '';
+  const restarts = m.restarts ? ` · ${m.restarts} restart${m.restarts === 1 ? '' : 's'}` : '';
+  return `<br><span class="mono muted usage">CPU ${Number(m.cpu_percent).toFixed(1)}% · RAM ${formatBytes(m.memory_bytes)}${limit}${restarts}</span>`;
+}
 const statusBadge = (map, status) => { const [label, tone] = map[status] ?? [status, 'neutral']; return Badge(label, tone); };
 
 /** "3 min ago", "2 h ago", "4 Dec": short relative time for lists. */
@@ -52,7 +66,7 @@ const timeTag = (iso) => `<time datetime="${escapeHtml(iso)}" title="${escapeHtm
 
 const createProjectButton = (size = '') => Button({ label: 'Create New Project', variant: 'primary', iconName: 'plus', action: 'create-project', size });
 const docsLink = `<a class="link" href="#/docs">${icon('book', 'sm')}Documentation</a>`;
-const ENGINE_NOTE = 'Web services and workers are built and run in containers by the FBNEX Cloud Engine: push to the repository, or press Deploy. Databases arrive later.';
+const ENGINE_NOTE = 'Web services and workers are built and run in containers by the FBNEX Cloud Engine: push to the repository, or press Deploy. PostgreSQL and Redis are created with Provision and reachable only from the services of this project, through DATABASE_URL and REDIS_URL.';
 
 /* ------------------------------------------------------------ activity */
 
@@ -206,6 +220,8 @@ async function projectDetail(ctx) {
   if (!ctx.live) return notFound();
   const project = await api.getProject(ctx.params.id);
   if (!project) return notFound('This project does not exist or belongs to another account.');
+  const metrics = await api.latestMetrics(project.services.filter((s) => s.status === 'running').map((s) => s.id)).catch(() => ({}));
+  ctx.refreshWhile = project.services.some((s) => ['queued', 'building'].includes(s.status));
   ctx.title = project.name;
   const id = escapeHtml(project.id);
   const actions = `${Button({ label: 'Edit', iconName: 'settings', action: 'edit-project' })}
@@ -217,8 +233,8 @@ async function projectDetail(ctx) {
           <td><strong>${escapeHtml(s.name)}</strong></td>
           <td>${escapeHtml(kindLabel(s.kind))}</td>
           <td>${s.repository ? `<span class="mono">${escapeHtml(s.repository)}</span>` : '<span class="muted">None</span>'}</td>
-          <td>${statusBadge(SERVICE_STATUS, s.status)}</td>
-          <td class="table__actions"><div class="btn-row btn-row--end">${DEPLOYABLE.includes(s.kind) ? `<button class="btn btn--sm" type="button" data-action="deploy-service" data-id="${escapeHtml(s.id)}" data-name="${escapeHtml(s.name)}">Deploy</button>` : ''}<button class="btn btn--ghost btn--sm" type="button" data-action="delete-service" data-id="${escapeHtml(s.id)}" data-name="${escapeHtml(s.name)}">Remove</button></div></td>
+          <td>${statusBadge(SERVICE_STATUS, s.status)}${s.status === 'running' ? usageLine(metrics[s.id]) : ''}</td>
+          <td class="table__actions"><div class="btn-row btn-row--end">${DEPLOYABLE.includes(s.kind) ? `<button class="btn btn--sm" type="button" data-action="deploy-service" data-id="${escapeHtml(s.id)}" data-name="${escapeHtml(s.name)}">${DATABASES.includes(s.kind) ? (s.status === 'running' ? 'Restart' : 'Provision') : 'Deploy'}</button>` : ''}<button class="btn btn--ghost btn--sm" type="button" data-action="service-variables" data-id="${escapeHtml(s.id)}" data-name="${escapeHtml(s.name)}" data-kind="${escapeHtml(s.kind)}">Variables</button><button class="btn btn--ghost btn--sm" type="button" data-action="delete-service" data-id="${escapeHtml(s.id)}" data-name="${escapeHtml(s.name)}">Remove</button></div></td>
         </tr>`).join('')}</tbody></table></div>`
     : EmptyState({ iconName: 'services', title: 'No services yet', text: 'Add the parts of this application: a web service, a worker, a cron job or a database.', actions: Button({ label: 'Add service', variant: 'primary', iconName: 'plus', action: 'add-service' }) });
   return `<p class="back"><a class="link" href="#/projects">${icon('arrowRight', 'sm')}All projects</a></p>
@@ -257,17 +273,38 @@ async function databases(ctx) {
   if (!ctx.live) return header + Card({ body: EmptyState({ iconName: 'databases', title: 'No databases yet', text: 'Databases are created inside a project. Create a project first, then add PostgreSQL or Redis to it.', actions: createProjectButton() }), bodyClass: '' });
   const list = await api.listDatabases();
   if (!list.length) return header + Card({ body: EmptyState({ iconName: 'databases', title: 'No databases yet', text: 'Open a project and add a PostgreSQL or Redis service to it.', actions: Button({ label: 'Go to Projects', variant: 'primary', iconName: 'projects', href: '#/projects' }) }), bodyClass: '' });
-  return header + `<div class="note" role="note">${icon('info', 'sm')}<span>${ENGINE_NOTE}</span></div>` + Card({ body: `<div class="table-wrap"><table class="table">
-      <thead><tr><th scope="col">Name</th><th scope="col">Engine</th><th scope="col">Project</th><th scope="col">Status</th></tr></thead>
+  const metrics = await api.latestMetrics(list.filter((d) => d.status === 'running').map((d) => d.id)).catch(() => ({}));
+  const note = 'Each database runs in its own container with a persistent volume, on the private network of its project. Services of that project receive its address as <span class="mono">DATABASE_URL</span> (PostgreSQL) or <span class="mono">REDIS_URL</span> (Redis); it is never reachable from the internet.';
+  return header + `<div class="note" role="note">${icon('info', 'sm')}<span>${note}</span></div>` + Card({ body: `<div class="table-wrap"><table class="table">
+      <thead><tr><th scope="col">Name</th><th scope="col">Engine</th><th scope="col">Project</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
       <tbody>${list.map((d) => `<tr>
         <td><strong>${escapeHtml(d.name)}</strong></td><td>${escapeHtml(kindLabel(d.kind))}</td>
         <td><a class="link" href="#/projects/${escapeHtml(d.project?.id ?? '')}">${escapeHtml(d.project?.name ?? '')}</a></td>
-        <td>${statusBadge(SERVICE_STATUS, d.status)}</td></tr>`).join('')}</tbody></table></div>`, bodyClass: '' });
+        <td>${statusBadge(SERVICE_STATUS, d.status)}${d.status === 'running' ? usageLine(metrics[d.id]) : ''}</td>
+        <td class="table__actions"><div class="btn-row btn-row--end"><button class="btn btn--sm" type="button" data-action="deploy-service" data-id="${escapeHtml(d.id)}" data-name="${escapeHtml(d.name)}">${d.status === 'running' ? 'Restart' : 'Provision'}</button><button class="btn btn--ghost btn--sm" type="button" data-action="service-variables" data-id="${escapeHtml(d.id)}" data-name="${escapeHtml(d.name)}" data-kind="${escapeHtml(d.kind)}">Connection</button></div></td></tr>`).join('')}</tbody></table></div>`, bodyClass: '' });
 }
 
-async function domains() {
-  return PageHeader({ title: 'Domains', description: 'Custom domains with HTTPS certificates issued and renewed automatically.' })
-    + Card({ body: EmptyState({ iconName: 'domains', title: 'No domains yet', text: 'Custom domains arrive with the FBNEX Cloud Engine: point a CNAME record at a running service and it is listed here with its certificate status.' }), bodyClass: '' });
+async function domains(ctx) {
+  const header = PageHeader({ title: 'Domains', description: 'Point your own domain at a web service. HTTPS certificates are issued and renewed automatically.', actions: ctx.live ? Button({ label: 'Add domain', variant: 'primary', iconName: 'plus', action: 'add-domain' }) : '' });
+  if (!ctx.live) return header + Card({ body: EmptyState({ iconName: 'domains', title: 'No domains yet', text: 'Sign in, deploy a web service, then add a domain such as shop.example.com and point its DNS at the service.' }), bodyClass: '' });
+  const [list, services] = await Promise.all([api.listDomains(), api.listWebServices()]);
+  ctx.refreshWhile = list.some((d) => d.status === 'pending');
+  const targets = services.filter((s) => s.url).map((s) => {
+    const host = new URL(s.url).host;
+    const ip = host.match(/(\d+-\d+-\d+-\d+)\.sslip\.io$/)?.[1].replaceAll('-', '.');
+    return `<li><strong>${escapeHtml(s.name)}</strong> <span class="muted">(${escapeHtml(s.project?.name ?? '')})</span>: CNAME to <span class="mono">${escapeHtml(host)}</span>${ip ? `, or an A record to <span class="mono">${escapeHtml(ip)}</span>` : ''}</li>`;
+  }).join('');
+  const how = `<div class="note" role="note">${icon('info', 'sm')}<span>At your domain registrar, add a DNS record for the name you want. ${targets ? `<ul class="dns-targets">${targets}</ul>` : 'Deploy a web service first: its address is the target of the record.'} FBNEX checks the record every minute and issues the certificate on the first visit.</span></div>`;
+  const DOMAIN_STATUS = { pending: ['Waiting for DNS', 'warning'], active: ['Active', 'success'], error: ['DNS changed', 'danger'] };
+  const body = list.length ? `<div class="table-wrap"><table class="table">
+      <thead><tr><th scope="col">Domain</th><th scope="col">Service</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody>${list.map((d) => `<tr>
+        <td>${d.status === 'active' ? `<a class="link mono" href="https://${escapeHtml(d.hostname)}" target="_blank" rel="noopener">${escapeHtml(d.hostname)}</a>` : `<span class="mono">${escapeHtml(d.hostname)}</span>`}</td>
+        <td>${escapeHtml(d.service?.name ?? '')}<br><span class="muted">${escapeHtml(d.service?.project?.name ?? '')}</span></td>
+        <td>${statusBadge(DOMAIN_STATUS, d.status)}${d.last_error ? `<br><span class="muted">${escapeHtml(d.last_error)}</span>` : ''}</td>
+        <td class="table__actions"><button class="btn btn--ghost btn--sm" type="button" data-action="delete-domain" data-id="${escapeHtml(d.id)}" data-name="${escapeHtml(d.hostname)}">Remove</button></td></tr>`).join('')}</tbody></table></div>`
+    : EmptyState({ iconName: 'domains', title: 'No domains yet', text: services.length ? 'Add a domain you own, such as shop.example.com, and connect it to a web service.' : 'Create a web service in a project first; domains are connected to web services.', actions: services.length ? Button({ label: 'Add domain', variant: 'primary', iconName: 'plus', action: 'add-domain' }) : '' });
+  return header + how + Card({ body, bodyClass: '' });
 }
 
 async function logs(ctx) {
@@ -381,6 +418,30 @@ export function serviceForm() {
       <input id="service-repo" name="repository" type="text" maxlength="201" pattern="[A-Za-z0-9_.\\-]+/[A-Za-z0-9_.\\-]+" placeholder="owner/repository" aria-describedby="service-repo-hint service-repo-error">
       <small id="service-repo-hint">For example Fbarata03/FBNEX. Pushes to it queue deployments once the repository is selected in Settings.</small>
       <small class="field__error" id="service-repo-error" hidden></small></div>`;
+}
+
+/** The variables dialog: current variables (managed ones read-only and masked) and a form to add one. */
+export function variablesForm(list, kind) {
+  const mask = (v) => v.replace(/(:\/\/[^:]*:)[^@]+@/, '$1••••••@');
+  const rows = list.length
+    ? `<ul class="var-list">${list.map((v) => `<li><span class="mono">${escapeHtml(v.key)}</span><span class="mono muted var-list__value">${escapeHtml(v.managed ? mask(v.value) : v.value)}</span>${v.managed ? '<span class="badge badge--neutral">Managed</span>' : `<button class="btn btn--ghost btn--sm" type="button" data-action="delete-variable" data-id="${escapeHtml(v.id)}" data-name="${escapeHtml(v.key)}">Remove</button>`}</li>`).join('')}</ul>`
+    : `<p class="muted">${['postgres', 'redis'].includes(kind) ? 'The connection URL appears here once the database is provisioned.' : 'No variables yet.'}</p>`;
+  return `${rows}
+    <div class="field"><label for="var-key">Name</label>
+      <input id="var-key" name="key" type="text" required maxlength="64" pattern="[A-Z_][A-Z0-9_]{0,63}" placeholder="API_KEY" autocomplete="off" aria-describedby="var-key-hint var-key-error">
+      <small id="var-key-hint">Capital letters, digits and underscores. Applied on the next deployment.</small>
+      <small class="field__error" id="var-key-error" hidden></small></div>
+    <div class="field"><label for="var-value">Value</label>
+      <input id="var-value" name="value" type="text" required maxlength="4000" autocomplete="off" aria-describedby="var-value-error">
+      <small class="field__error" id="var-value-error" hidden></small></div>`;
+}
+
+export function domainForm(services) {
+  return `<div class="field"><label for="domain-host">Domain</label>
+      <input id="domain-host" name="hostname" type="text" required maxlength="253" pattern="([A-Za-z0-9]([A-Za-z0-9\-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,63}" placeholder="shop.example.com" autocomplete="off" aria-describedby="domain-host-error">
+      <small class="field__error" id="domain-host-error" hidden></small></div>
+    <div class="field"><label for="domain-service">Web service</label>
+      <select id="domain-service" name="service_id">${services.map((s) => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)} (${escapeHtml(s.project?.name ?? '')})</option>`).join('')}</select></div>`;
 }
 
 /* ------------------------------------------------------------ routes */

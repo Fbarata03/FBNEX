@@ -2,7 +2,7 @@
 import { icon } from './icons.js';
 import { escapeHtml } from './components.js';
 import * as api from './api.js';
-import { NAV_ITEMS, activityPanel, projectForm, resolveRoute, serviceForm } from './pages.js';
+import { NAV_ITEMS, activityPanel, domainForm, projectForm, resolveRoute, serviceForm, variablesForm } from './pages.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -210,6 +210,38 @@ const ACTIONS = {
   rollback: (target) => openConfirm({
     title: `Roll back to ${target.dataset.commit}?`, text: 'A new deployment of that commit is built and replaces the current one once it is healthy.', confirmLabel: 'Roll back',
     onConfirm: async () => { await api.requestRollback(target.dataset.id); toast(`Rollback to ${target.dataset.commit} queued.`); await render(); },
+  }),
+  'service-variables': async (target) => {
+    const { id, name, kind } = target.dataset;
+    const list = await api.listVariables(id);
+    const database = ['postgres', 'redis'].includes(kind);
+    openForm({
+      title: database ? `${name}: connection` : `${name}: variables`,
+      description: database
+        ? 'Services in this project receive this address automatically. It works only inside the project network.'
+        : 'Environment variables this service runs with, together with the database URLs of its project. Changes apply on the next deployment.',
+      fields: variablesForm(list, kind), submitLabel: 'Add variable',
+      onSubmit: async (v) => { await api.addVariable(id, v); toast(`${v.key} added. Deploy ${name} to apply it.`); },
+    });
+    $('#form-dialog').dataset.serviceId = id;
+  },
+  'delete-variable': async (target) => {
+    await runBusy(target, () => api.deleteVariable(target.dataset.id));
+    target.closest('li')?.remove();
+    toast(`${target.dataset.name} removed. Deploy the service to apply it.`);
+  },
+  'add-domain': async () => {
+    const services = await api.listWebServices();
+    if (!services.length) { toast('Create a web service first: domains point at web services.', 'error'); return; }
+    openForm({
+      title: 'Add a domain', description: 'Use a domain or subdomain you own. After saving, add the DNS record shown on this page at your registrar.',
+      fields: domainForm(services), submitLabel: 'Add domain',
+      onSubmit: async (v) => { await api.addDomain(v.service_id, v.hostname); toast(`${v.hostname.toLowerCase()} added. Waiting for its DNS record.`); location.hash = '#/domains'; await render(); },
+    });
+  },
+  'delete-domain': (target) => openConfirm({
+    title: `Remove ${target.dataset.name}?`, text: 'The domain stops pointing at the service on FBNEX. Remember to remove its DNS record too.', confirmLabel: 'Remove domain',
+    onConfirm: async () => { await api.deleteDomain(target.dataset.id); toast(`${target.dataset.name} removed.`); await render(); },
   }),
   'delete-service': (target) => openConfirm({
     title: `Remove ${target.dataset.name}?`, text: 'The service configuration is removed from this project.', confirmLabel: 'Remove service',

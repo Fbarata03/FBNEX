@@ -240,6 +240,78 @@ export async function listDeploymentLogs(deploymentId, limit = 1000) {
   return data.reverse();
 }
 
+/* ------------------------------------------------------------ runtime: variables, metrics, domains */
+
+/** Variables of one service: the owner's own and, for databases, the managed connection URL. */
+export async function listVariables(serviceId) {
+  const sb = await client();
+  const { data, error } = await sb.from('service_variables')
+    .select('id, key, value, managed, service_id')
+    .eq('service_id', serviceId)
+    .order('key', { ascending: true });
+  fail(error);
+  return data;
+}
+
+export async function addVariable(serviceId, { key, value }) {
+  const sb = await client();
+  const { error } = await sb.from('service_variables').insert({ service_id: serviceId, key, value });
+  fail(error);
+}
+
+export async function deleteVariable(id) {
+  const sb = await client();
+  const { error } = await sb.from('service_variables').delete().eq('id', id);
+  fail(error);
+}
+
+/** The newest CPU and memory sample of each given service. */
+export async function latestMetrics(serviceIds) {
+  if (!serviceIds.length) return {};
+  const sb = await client();
+  const { data, error } = await sb.from('service_metrics')
+    .select('service_id, cpu_percent, memory_bytes, memory_limit_bytes, restarts, created_at')
+    .in('service_id', serviceIds)
+    .order('created_at', { ascending: false })
+    .limit(serviceIds.length * 4);
+  fail(error);
+  const latest = {};
+  for (const m of data) latest[m.service_id] ??= m;
+  return latest;
+}
+
+export async function listDomains() {
+  const sb = await client();
+  const { data, error } = await sb.from('domains')
+    .select('id, hostname, status, last_error, created_at, verified_at, service:services(id, name, project:projects(id, name))')
+    .order('created_at', { ascending: false });
+  fail(error);
+  return data;
+}
+
+export async function addDomain(serviceId, hostname) {
+  const sb = await client();
+  const { error } = await sb.from('domains').insert({ service_id: serviceId, hostname: hostname.toLowerCase() });
+  fail(error);
+}
+
+export async function deleteDomain(id) {
+  const sb = await client();
+  const { error } = await sb.from('domains').delete().eq('id', id);
+  fail(error);
+}
+
+/** Web services with the address of their live deployment (the CNAME target for a domain). */
+export async function listWebServices() {
+  const sb = await client();
+  const { data, error } = await sb.from('services')
+    .select('id, name, project:projects(id, name), deployments(url, status)')
+    .eq('kind', 'web')
+    .order('created_at', { ascending: true });
+  fail(error);
+  return data.map((s) => ({ ...s, url: (s.deployments ?? []).find((d) => d.status === 'live')?.url ?? null }));
+}
+
 /** Queues a deployment of the service from the latest commit of its repository. */
 export async function requestDeploy(serviceId) {
   const sb = await client();

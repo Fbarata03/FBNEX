@@ -213,8 +213,8 @@ test('a user asks for a deployment of their service, never of another user', asy
   assert.deepEqual(deployment, { status: 'queued', created_by: USER_A });
   await assert.rejects(asUser(db, USER_B, () => db.query(`select public.request_deploy('${service.id}')`)), /Service not found/);
   await assert.rejects(as(db, 'anon', null, () => db.query(`select public.request_deploy('${service.id}')`)), /permission denied/);
-  const [db1] = await asUser(db, USER_A, () => rows(db, `insert into public.services (project_id, name, kind) values ('${project.id}', 'db', 'postgres') returning id`));
-  await assert.rejects(asUser(db, USER_A, () => db.query(`select public.request_deploy('${db1.id}')`)), /Only web services and workers/);
+  const [cron] = await asUser(db, USER_A, () => rows(db, `insert into public.services (project_id, name, kind) values ('${project.id}', 'nightly', 'cron') returning id`));
+  await assert.rejects(asUser(db, USER_A, () => db.query(`select public.request_deploy('${cron.id}')`)), /Cron jobs cannot be deployed yet/);
 });
 
 test('only the service role claims deployments, newest first, cancelling older queued ones', async () => {
@@ -252,4 +252,54 @@ test('a rollback redeploys the commit of a deployment that went live', async () 
   assert.equal(rollback.rollback_of, d.id);
   assert.match(rollback.commit_message, /^Rollback to aaaaaaa/);
   await assert.rejects(asUser(db, USER_A, () => db.query(`update public.deployments set status = 'live' where id = '${id}'`)), /permission denied/);
+});
+
+/* ---------------------------------------------------------------- engine runtime */
+
+test('a database service can be provisioned by its owner', async () => {
+  const [project] = await rows(db, "select id from public.projects where name = 'engine'");
+  const [pg] = await asUser(db, USER_A, () => rows(db, `insert into public.services (project_id, name, kind) values ('${project.id}', 'db', 'postgres') returning id`));
+  const [{ request_deploy: id }] = await asUser(db, USER_A, () => rows(db, `select public.request_deploy('${pg.id}')`));
+  const [d] = await rows(db, `select commit_message from public.deployments where id = '${id}'`);
+  assert.equal(d.commit_message, 'Provision database');
+});
+
+test('owners manage their variables; managed ones belong to the engine', async () => {
+  const [api] = await rows(db, "select id from public.services where name = 'api'");
+  await asUser(db, USER_A, () => db.query(`insert into public.service_variables (service_id, key, value) values ('${api.id}', 'API_TOKEN', 'one')`));
+  await asUser(db, USER_A, () => db.query(`update public.service_variables set value = 'two' where key = 'API_TOKEN'`));
+  await assert.rejects(asUser(db, USER_A, () => db.query(`insert into public.service_variables (service_id, key, value) values ('${api.id}', 'port', 'x')`)), /check constraint/);
+  await assert.rejects(asUser(db, USER_A, () => db.query(`insert into public.service_variables (service_id, key, value, managed) values ('${api.id}', 'FAKE_URL', 'x', true)`)), /row-level security/);
+  await as(db, 'service_role', null, () => db.query(`insert into public.service_variables (service_id, key, value, managed) values ('${api.id}', 'DATABASE_URL', 'postgres://x', true)`));
+  const changed = await asUser(db, USER_A, () => db.query(`update public.service_variables set value = 'hijack' where key = 'DATABASE_URL'`));
+  assert.equal(changed.affectedRows, 0);
+  const deleted = await asUser(db, USER_A, () => db.query(`delete from public.service_variables where key = 'DATABASE_URL'`));
+  assert.equal(deleted.affectedRows, 0);
+  assert.equal((await asUser(db, USER_A, () => rows(db, 'select key from public.service_variables order by key'))).length, 2);
+  assert.deepEqual(await asUser(db, USER_B, () => rows(db, 'select key from public.service_variables')), []);
+  await assert.rejects(as(db, 'anon', null, () => db.query('select * from public.service_variables')), /permission denied/);
+});
+
+test('metrics are written by the engine and read only by the owner', async () => {
+  const [api] = await rows(db, "select id from public.services where name = 'api'");
+  await assert.rejects(asUser(db, USER_A, () => db.query(`insert into public.service_metrics (service_id, cpu_percent, memory_bytes) values ('${api.id}', 1, 1)`)), /permission denied/);
+  await as(db, 'service_role', null, () => db.query(`insert into public.service_metrics (service_id, cpu_percent, memory_bytes, memory_limit_bytes, restarts) values ('${api.id}', 12.5, 52428800, 536870912, 0)`));
+  assert.equal((await asUser(db, USER_A, () => rows(db, 'select cpu_percent from public.service_metrics'))).length, 1);
+  assert.deepEqual(await asUser(db, USER_B, () => rows(db, 'select cpu_percent from public.service_metrics')), []);
+});
+
+test('owners add custom domains to web services; only the engine activates them', async () => {
+  const [api] = await rows(db, "select id from public.services where name = 'api'");
+  const [pg] = await rows(db, "select id from public.services where name = 'db' and kind = 'postgres'");
+  await asUser(db, USER_A, () => db.query(`insert into public.domains (service_id, hostname) values ('${api.id}', 'shop.example.com')`));
+  await assert.rejects(asUser(db, USER_A, () => db.query(`insert into public.domains (service_id, hostname) values ('${pg.id}', 'db.example.com')`)), /row-level security/);
+  await assert.rejects(asUser(db, USER_A, () => db.query(`insert into public.domains (service_id, hostname, status) values ('${api.id}', 'fast.example.com', 'active')`)), /row-level security/);
+  await assert.rejects(asUser(db, USER_A, () => db.query(`insert into public.domains (service_id, hostname) values ('${api.id}', 'Bad_Host')`)), /check constraint/);
+  await assert.rejects(asUser(db, USER_A, () => db.query(`insert into public.domains (service_id, hostname) values ('${api.id}', 'x.1-2-3-4.sslip.io')`)), /check constraint/);
+  await assert.rejects(asUser(db, USER_B, () => db.query(`insert into public.domains (service_id, hostname) values ('${api.id}', 'steal.example.com')`)), /row-level security/);
+  await assert.rejects(asUser(db, USER_A, () => db.query(`update public.domains set status = 'active'`)), /permission denied/);
+  await as(db, 'service_role', null, () => db.query(`update public.domains set status = 'active', verified_at = now() where hostname = 'shop.example.com'`));
+  assert.deepEqual(await asUser(db, USER_A, () => rows(db, 'select hostname, status from public.domains')), [{ hostname: 'shop.example.com', status: 'active' }]);
+  const removed = await asUser(db, USER_A, () => db.query(`delete from public.domains where hostname = 'shop.example.com'`));
+  assert.equal(removed.affectedRows, 1);
 });
