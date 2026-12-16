@@ -6,7 +6,7 @@
 
 A cloud hosting and deployment SaaS in the family of Railway, Render, Vercel and Fly.io: connect a GitHub repository and every push becomes a deployment, with databases, private networking, logs, environment variables, health checks, rollbacks and custom domains.
 
-**What sets it apart: it is much simpler.** It must work for people who cannot configure servers or do not understand much about technology (owner, 16 Dec 2026). Paste a GitHub link, FBNEX says in plain words what it found (including whether a database is needed), press Publish, watch the progress until the link appears. Everything technical (projects, services, variables, logs) stays available but never stands in the way of a first site.
+**What sets it apart: it is much simpler.** It must work for people who cannot configure servers or do not understand much about technology (owner, 16 Dec 2026). Paste a GitHub link, or simply drop the site's folder (like Netlify, for people who only have a front end), FBNEX says in plain words what it found (including whether a database is needed), press Publish, watch the progress until the link appears. Everything technical (projects, services, variables, logs) stays available but never stands in the way of a first site.
 
 ## Stage
 

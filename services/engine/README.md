@@ -5,7 +5,7 @@ Builds and runs FBNEX services in containers. One Node.js process (no dependenci
 ## What it does
 
 1. **Queue.** Every few seconds it claims the next queued deployment (`claim_next_deployment()`, service role only). Older queued deployments of the same service are cancelled, so a burst of pushes builds once.
-2. **Source.** It resolves the commit (the push commit, or the latest commit of the default branch for a manual deploy) and downloads that commit from GitHub as a tarball. Public repositories need nothing; private ones need the GitHub App credentials.
+2. **Source.** Uploaded sites: it downloads the ZIP from the private `uploads` bucket, refuses more than 500 MB unzipped and unpacks it safely (TD-22). Otherwise it resolves the commit (the push commit, or the latest commit of the default branch for a manual deploy) and downloads that commit from GitHub as a tarball. Public repositories need nothing; private ones need the GitHub App credentials.
 3. **Build.** It uses the repository's `Dockerfile`, or writes one for a detected stack:
 
    | Found at the root | Image |

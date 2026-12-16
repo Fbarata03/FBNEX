@@ -133,6 +133,16 @@ export function createClient() {
       async getUser() { return ok({ user: load().session?.user ?? null }); },
     },
     from: (table) => new Query(table),
+    // Storage, reduced to the uploads the publish assistant makes.
+    storage: {
+      from: (bucket) => ({
+        async upload(path, blob) {
+          const db = load(); db.uploads = [...(db.uploads ?? []), { bucket, path, size: blob.size }]; save(db);
+          return { data: { path }, error: null };
+        },
+        async createSignedUrl(path) { return { data: { signedUrl: `https://test.supabase.co/storage/v1/object/sign/${bucket}/${path}` }, error: null }; },
+      }),
+    },
     // The two functions users may call to ask the Cloud Engine for a deployment.
     async rpc(fn, args) {
       const db = load(); const me = db.session?.user.id;
@@ -144,6 +154,15 @@ export function createClient() {
         if (!db.profiles.find((p) => p.id === me)?.can_deploy) return err('Your account is waiting for deploy access. We review new accounts before they run code on FBNEX.', '42501');
         const id = uid();
         db.deployments.push({ id, service_id: service.id, status: 'queued', commit_sha: null, commit_message: 'Manual deployment', url: null, error: null, created_at: now() });
+        if (service.status !== 'running') service.status = 'queued';
+        save(db); return ok(id);
+      }
+      if (fn === 'request_upload_deploy') {
+        const service = mine(args.p_service);
+        if (!service) return err('Service not found', '42501');
+        if (!args.p_path.startsWith(`${service.id}/`)) return err('The upload does not belong to this site', '42501');
+        const id = uid();
+        db.deployments.push({ id, service_id: service.id, status: 'queued', commit_sha: null, commit_message: 'Uploaded files', source_path: args.p_path, url: null, error: null, created_at: now() });
         if (service.status !== 'running') service.status = 'queued';
         save(db); return ok(id);
       }

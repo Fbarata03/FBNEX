@@ -237,7 +237,7 @@ async function projectDetail(ctx) {
           <td>${escapeHtml(kindLabel(s.kind))}</td>
           <td>${s.repository ? `<span class="mono">${escapeHtml(s.repository)}</span>` : '<span class="muted">None</span>'}</td>
           <td>${statusBadge(SERVICE_STATUS, s.status)}${s.status === 'running' ? usageLine(metrics[s.id]) : ''}</td>
-          <td class="table__actions"><div class="btn-row btn-row--end">${DEPLOYABLE.includes(s.kind) ? `<button class="btn btn--sm" type="button" data-action="deploy-service" data-id="${escapeHtml(s.id)}" data-name="${escapeHtml(s.name)}">${DATABASES.includes(s.kind) ? (s.status === 'running' ? 'Restart' : 'Provision') : 'Deploy'}</button>` : ''}<button class="btn btn--ghost btn--sm" type="button" data-action="service-variables" data-id="${escapeHtml(s.id)}" data-name="${escapeHtml(s.name)}" data-kind="${escapeHtml(s.kind)}">Variables</button><button class="btn btn--ghost btn--sm" type="button" data-action="delete-service" data-id="${escapeHtml(s.id)}" data-name="${escapeHtml(s.name)}">Remove</button></div></td>
+          <td class="table__actions"><div class="btn-row btn-row--end">${DEPLOYABLE.includes(s.kind) ? `<button class="btn btn--sm" type="button" data-action="deploy-service" data-id="${escapeHtml(s.id)}" data-name="${escapeHtml(s.name)}">${DATABASES.includes(s.kind) ? (s.status === 'running' ? 'Restart' : 'Provision') : 'Deploy'}</button>` : ''}${s.kind === 'web' && !s.repository ? `<button class="btn btn--sm" type="button" data-action="upload-version" data-id="${escapeHtml(s.id)}" data-name="${escapeHtml(s.name)}">Upload a new version</button>` : ''}<button class="btn btn--ghost btn--sm" type="button" data-action="service-variables" data-id="${escapeHtml(s.id)}" data-name="${escapeHtml(s.name)}" data-kind="${escapeHtml(s.kind)}">Variables</button><button class="btn btn--ghost btn--sm" type="button" data-action="delete-service" data-id="${escapeHtml(s.id)}" data-name="${escapeHtml(s.name)}">Remove</button></div></td>
         </tr>`).join('')}</tbody></table></div>`
     : EmptyState({ iconName: 'services', title: 'No services yet', text: 'Add the parts of this application: a web service, a worker, a cron job or a database.', actions: Button({ label: 'Add service', variant: 'primary', iconName: 'plus', action: 'add-service' }) });
   return `<p class="back"><a class="link" href="#/projects">${icon('arrowRight', 'sm')}All projects</a></p>
@@ -472,7 +472,15 @@ async function newSite(ctx) {
         <input id="wizard-repo" name="repo" type="text" required autocomplete="off" placeholder="https://github.com/your-name/your-site" value="${escapeHtml(w.input ?? '')}" aria-describedby="wizard-repo-error"${busy ? ' disabled' : ''}>
         <small class="field__error" id="wizard-repo-error"${w.error ? '' : ' hidden'}>${escapeHtml(w.error ?? '')}</small></div>
       <div><button class="btn btn--primary" type="submit"${busy ? ' disabled aria-busy="true"' : ''}>${busy ? 'Checking your code…' : 'Continue'}</button></div>
-    </form>${picker}` });
+    </form>${picker}
+    <div class="dropzone" data-dropzone tabindex="-1">
+      <p class="dropzone__title">${icon('rocket', 'sm')}<strong>Or upload your site's files</strong></p>
+      <p class="muted">No GitHub needed: drop the folder of your site here, or choose it. A ZIP file works too. Up to 50 MB.</p>
+      <div class="btn-row">
+        <label class="btn btn--sm">Choose a folder<input type="file" id="wizard-folder" webkitdirectory multiple hidden${busy ? ' disabled' : ''}></label>
+        <label class="btn btn--sm">Choose a ZIP file<input type="file" id="wizard-zip" accept=".zip,application/zip" hidden${busy ? ' disabled' : ''}></label>
+      </div>
+    </div>` });
   }
 
   const found = w.result;
@@ -482,7 +490,7 @@ async function newSite(ctx) {
       <div class="btn-row">${Button({ label: 'Back', action: 'wizard-back' })}</div>` });
   }
   const db = (kind, label, checked) => `<label class="wizard-check"><input type="checkbox" name="${kind}"${checked ? ' checked' : ''}> <span>${label}${checked ? '<br><small class="muted">Your code seems to use one. It is connected to your site on its own.</small>' : ''}</span></label>`;
-  return header + steps(2) + Card({ title: 'What FBNEX found', body: `<p class="wizard-kind">${icon('check', 'sm')}<strong>${escapeHtml(found.kind)}</strong> <span class="muted mono">${escapeHtml(found.fullName)}</span></p>
+  return header + steps(2) + Card({ title: 'What FBNEX found', body: `<p class="wizard-kind">${icon('check', 'sm')}<strong>${escapeHtml(found.kind)}</strong> <span class="muted mono">${escapeHtml(found.source === 'upload' ? `${found.fileName} · ${found.fullName}` : found.fullName)}</span></p>
     ${list ? `<ul class="wizard-notes">${list}</ul>` : '<p class="muted">Ready to publish.</p>'}
     <form class="form-grid" data-form="wizard-publish" novalidate>
       <div class="field"><label for="wizard-name">Name of the site</label>

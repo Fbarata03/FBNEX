@@ -1,7 +1,7 @@
 // The FBNEX Cloud Engine: claims queued deployments, builds each one into a container image,
 // starts it, checks its health, switches traffic to it and only then stops the previous one.
 // A deployment that fails leaves the previous one serving (zero-downtime, automatic rollback).
-import { mkdtempSync, rmSync, readFileSync, statSync, statfsSync, writeFileSync, mkdirSync } from 'node:fs';
+import { mkdtempSync, rmSync, readFileSync, readdirSync, statSync, statfsSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFile } from 'node:child_process';
@@ -13,6 +13,9 @@ import { createRuntime, containerLimits, DATABASE_KINDS, envFile } from './runti
 const execFileP = promisify(execFile);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // Windows ships bsdtar here; a GNU tar from Git Bash would read "C:\..." as a remote host.
+const PYTHON = process.platform === 'win32' ? 'python' : 'python3';
+// Uploaded sites: at most this much once unzipped, so a crafted ZIP cannot fill the disk.
+const MAX_UNZIPPED_BYTES = 500 * 1024 * 1024;
 const TAR = process.platform === 'win32' ? join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe') : 'tar';
 
 export const routeFor = (service) => `${service.name}-${service.project_id.slice(0, 8)}`.toLowerCase();
@@ -85,7 +88,26 @@ export function createEngine({ sb, docker, dockerStream, followLogs, github, pro
     runtimeLogs.set(service.id, { stop: () => { follower.stop(); writer.flush(); } });
   }
 
+  /** Files uploaded from the dashboard (a ZIP in the private "uploads" bucket), unpacked for the build. */
+  async function fetchUpload(deployment, workDir, log) {
+    log.system('Source: uploaded files');
+    const zip = join(workDir, 'upload.zip');
+    writeFileSync(zip, await sb.storageDownload('uploads', deployment.source_path));
+    const size = Number((await execFileP(PYTHON, ['-c', 'import sys, zipfile; print(sum(i.file_size for i in zipfile.ZipFile(sys.argv[1]).infolist()))', zip], { windowsHide: true })).stdout);
+    if (!(size > 0)) throw new Error('The uploaded ZIP is empty or damaged.');
+    if (size > MAX_UNZIPPED_BYTES) throw new Error('The uploaded files are larger than 500 MB once unzipped.');
+    const unpacked = join(workDir, 'src');
+    mkdirSync(unpacked);
+    // Python's extractor drops absolute paths and "..", so files cannot land outside the folder.
+    await execFileP(PYTHON, ['-m', 'zipfile', '-e', zip, unpacked], { windowsHide: true });
+    // A ZIP of a folder holds that folder; build from inside it.
+    const entries = readdirSync(unpacked).filter((name) => name !== '__MACOSX');
+    const context = entries.length === 1 && statSync(join(unpacked, entries[0])).isDirectory() ? join(unpacked, entries[0]) : unpacked;
+    return { sha: `upload${deployment.id.replaceAll('-', '').slice(0, 6)}`, context };
+  }
+
   async function fetchSource(deployment, service, workDir, log) {
+    if (deployment.source_path) return fetchUpload(deployment, workDir, log);
     const repo = await repositoryFor(service);
     const token = await github.installationToken(repo.installation_id);
     const sha = deployment.commit_sha ?? await github.resolveCommit(repo.full_name, repo.default_branch ?? 'HEAD', token);

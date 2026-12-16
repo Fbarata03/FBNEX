@@ -183,6 +183,17 @@ const PT = {
   'Add a "start" script to package.json, or FBNEX will not know how to start the app.': 'Junta um script "start" ao package.json, senão o FBNEX não sabe como arrancar a aplicação.',
   'Add a Procfile with a "web:" line, or a main.py or app.py file.': 'Junta um Procfile com uma linha "web:", ou um ficheiro main.py ou app.py.',
 
+  // publishing without GitHub
+  "Or upload your site's files": 'Ou envia os ficheiros do teu site',
+  'No GitHub needed: drop the folder of your site here, or choose it. A ZIP file works too. Up to 50 MB.': 'Não precisas de GitHub: arrasta para aqui a pasta do teu site, ou escolhe-a. Também serve um ficheiro ZIP. Até 50 MB.',
+  'Choose a folder': 'Escolher pasta', 'Choose a ZIP file': 'Escolher ficheiro ZIP', 'Upload a new version': 'Enviar nova versão',
+  'Uploaded files': 'Ficheiros enviados',
+  'The files are larger than 50 MB. Leave out videos or large images, or publish from GitHub.': 'Os ficheiros têm mais de 50 MB. Deixa de fora vídeos ou imagens grandes, ou publica a partir do GitHub.',
+  'This file is not a ZIP FBNEX can open.': 'Este ficheiro não é um ZIP que o FBNEX consiga abrir.',
+  'The ZIP is empty.': 'O ZIP está vazio.', 'Nothing to upload: drop a folder or a ZIP file.': 'Nada para enviar: arrasta uma pasta ou um ficheiro ZIP.',
+  'The uploaded ZIP is empty or damaged.': 'O ZIP enviado está vazio ou estragado.',
+  'The uploaded files are larger than 500 MB once unzipped.': 'Os ficheiros enviados têm mais de 500 MB depois de descompactados.',
+
   // friendly errors
   'Your site started but did not answer. It must listen on 0.0.0.0 and on the port in the PORT variable.': 'O teu site arrancou mas não respondeu. Tem de usar a porta da variável PORT (e o endereço 0.0.0.0).',
   'Preparing the code failed. Open what happened to see which step went wrong; often a missing file or dependency.': 'A preparação do código falhou. Abre "Ver o que aconteceu" para veres o passo que correu mal; muitas vezes falta um ficheiro ou uma dependência.',
@@ -222,6 +233,7 @@ const PT_PATTERNS = [
   [/^Signed in as (.+)\.$/, 'Sessão iniciada como $1.'], [/^Connected account: (.+)$/, 'Conta ligada: $1'],
   [/^Your account can run (\d+) services at once\. Remove one before deploying another\.$/, 'A tua conta pode ter $1 partes a funcionar ao mesmo tempo. Retira uma antes de publicar outra.'],
   [/^Step (\d) of 3$/, 'Passo $1 de 3'],
+  [/^(\d+) files$/, '$1 ficheiros'],
   [/^(.+) · FBNEX$/, (m, page) => `${translateText(page)} · FBNEX`],
 ];
 

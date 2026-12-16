@@ -365,6 +365,23 @@ export async function getServiceProgress(serviceId) {
   return { ...data, deployment: deployments[0] ?? null };
 }
 
+/** Puts a ZIP of the site's files in the private uploads bucket, under the site's folder. */
+export async function uploadSiteFiles(serviceId, blob) {
+  const sb = await client();
+  const path = `${serviceId}/site-${Date.now()}.zip`;
+  const { error } = await sb.storage.from('uploads').upload(path, blob, { contentType: 'application/zip', upsert: false });
+  fail(error);
+  return path;
+}
+
+/** Queues a deployment of uploaded files. */
+export async function requestUploadDeploy(serviceId, path) {
+  const sb = await client();
+  const { data, error } = await sb.rpc('request_upload_deploy', { p_service: serviceId, p_path: path });
+  fail(error);
+  return data;
+}
+
 /** Queues a deployment of the service from the latest commit of its repository. */
 export async function requestDeploy(serviceId) {
   const sb = await client();

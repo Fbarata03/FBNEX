@@ -4,6 +4,7 @@ import { escapeHtml } from './components.js';
 import * as api from './api.js';
 import { startTranslation, setLanguage } from './i18n.js';
 import { inspectRepository, parseRepository } from './inspect.js';
+import { describeZip, filesFromDrop, zipFolderInput } from './upload.js';
 import { NAV_ITEMS, activityPanel, domainForm, projectForm, resolveRoute, serviceForm, variablesForm } from './pages.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -234,6 +235,16 @@ const ACTIONS = {
   },
   'wizard-pick': async (target) => {
     await checkRepository(target.dataset.repo, Number(target.dataset.repoId));
+  },
+  'upload-version': (target) => {
+    let input = document.querySelector('#upload-version-input');
+    if (!input) {
+      input = Object.assign(document.createElement('input'), { type: 'file', id: 'upload-version-input', accept: '.zip,application/zip', hidden: true });
+      document.body.append(input);
+    }
+    input.dataset.id = target.dataset.id;
+    input.value = '';
+    input.click();
   },
   'wizard-back': async () => {
     ctx.wizard = { step: 1, input: ctx.wizard?.input ?? '' };
@@ -471,6 +482,55 @@ async function checkRepository(input, repoId = null) {
   await render();
 }
 
+/** Step 1 to 2 for uploaded files: describes a ZIP (or a folder zipped in the browser). */
+async function checkUpload(getZip) {
+  ctx.wizard = { step: 'checking', input: '' };
+  await render();
+  try {
+    const { blob, name } = await getZip();
+    ctx.wizard = { step: 2, result: await describeZip(blob, name) };
+  } catch (err) {
+    ctx.wizard = { step: 1, input: '', error: err.message };
+  }
+  await render();
+}
+
+document.addEventListener('change', (e) => {
+  if (e.target.id === 'wizard-zip' && e.target.files[0]) {
+    const file = e.target.files[0];
+    checkUpload(async () => ({ blob: file, name: file.name }));
+  } else if (e.target.id === 'wizard-folder' && e.target.files.length) {
+    const files = e.target.files;
+    const name = (files[0].webkitRelativePath || 'site').split('/')[0];
+    checkUpload(async () => ({ blob: await zipFolderInput(files), name }));
+  } else if (e.target.id === 'upload-version-input' && e.target.files[0]) {
+    uploadNewVersion(e.target.dataset.id, e.target.files[0]);
+  }
+});
+document.addEventListener('dragover', (e) => {
+  const zone = e.target.closest?.('[data-dropzone]');
+  if (zone) { e.preventDefault(); zone.classList.add('is-over'); }
+});
+document.addEventListener('dragleave', (e) => e.target.closest?.('[data-dropzone]')?.classList.remove('is-over'));
+document.addEventListener('drop', (e) => {
+  const zone = e.target.closest?.('[data-dropzone]');
+  if (!zone) return;
+  e.preventDefault();
+  const transfer = e.dataTransfer;
+  checkUpload(() => filesFromDrop(transfer));
+});
+
+/** A site published from files: a new ZIP replaces it, with the usual zero-downtime switch. */
+async function uploadNewVersion(serviceId, file) {
+  try {
+    const found = await describeZip(file, file.name);
+    if (!found.ok) throw new Error(found.notes.join(' '));
+    const path = await api.uploadSiteFiles(serviceId, file);
+    await api.requestUploadDeploy(serviceId, path);
+    location.hash = `#/publishing/${serviceId}`;
+  } catch (err) { toast(err.message, 'error'); }
+}
+
 /** Step 2 to publishing: creates the project, the site and its databases, then deploys them. */
 async function publishSite(form) {
   if (!validate(form)) return;
@@ -479,8 +539,9 @@ async function publishSite(form) {
   const { result, repoId } = ctx.wizard;
   const button = form.querySelector('[type="submit"]');
   await runBusy(button, async () => {
-    const project = await api.createProjectWithFreeName(name, `Published from ${result.fullName}`);
-    await api.createService(project.id, { name, kind: 'web', repository: result.fullName });
+    const project = await api.createProjectWithFreeName(name, result.source === 'upload' ? `Published from uploaded files (${result.fileName})` : `Published from ${result.fullName}`);
+    const fromUpload = result.source === 'upload';
+    await api.createService(project.id, { name, kind: 'web', repository: fromUpload ? null : result.fullName });
     if (values.get('postgres')) await api.createService(project.id, { name: 'db', kind: 'postgres' });
     if (values.get('redis')) await api.createService(project.id, { name: 'cache', kind: 'redis' });
     if (repoId) await api.selectGitHubRepository(repoId, true, project.id).catch(() => {});
@@ -488,7 +549,8 @@ async function publishSite(form) {
     const site = created.services.find((s) => s.kind === 'web');
     // Databases first, so their addresses exist when the site starts.
     for (const s of created.services.filter((x) => x.kind !== 'web')) await api.requestDeploy(s.id);
-    await api.requestDeploy(site.id);
+    if (fromUpload) await api.requestUploadDeploy(site.id, await api.uploadSiteFiles(site.id, result.blob));
+    else await api.requestDeploy(site.id);
     ctx.wizard = null;
     location.hash = `#/publishing/${site.id}`;
   }).catch((err) => toast(err.message, 'error'));
@@ -551,7 +613,15 @@ async function start() {
     try { session = await api.getSession(); } catch (err) { console.error(err); }
     if (!session) { location.replace(`auth.html${location.hash ? `?next=${encodeURIComponent(location.hash)}` : ''}`); return; }
     ctx.live = true;
-    ctx.profile = await api.getProfile();
+    try {
+      ctx.profile = await api.getProfile();
+    } catch (err) {
+      // A session whose account no longer exists (deleted elsewhere): end it and sign in again.
+      console.error(err);
+      await api.signOut().catch(() => {});
+      goToSignIn();
+      return;
+    }
     await api.onAuthChange((event) => { if (event === 'SIGNED_OUT') goToSignIn(); });
     renderAccount();
   }

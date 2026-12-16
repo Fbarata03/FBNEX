@@ -519,3 +519,10 @@ img, svg { display: block; }
 .publish-failed h2 { color: var(--flag); }
 .auth__lang { margin-top: 18px; text-align: center; color: var(--muted); }
 .auth__lang button { background: none; border: 0; color: var(--text-2); cursor: pointer; font: inherit; text-decoration: underline; }
+
+/* ------------------------------------------------------------ upload drop zone */
+.dropzone { margin-top: 24px; padding: 20px; border: 2px dashed var(--line-strong); border-radius: var(--r); background: var(--surface); }
+.dropzone.is-over { border-color: var(--signal); background: color-mix(in srgb, var(--signal) 8%, var(--surface)); }
+.dropzone__title { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; }
+.dropzone__title .icon { color: var(--signal); }
+.dropzone p { margin: 0 0 12px; }

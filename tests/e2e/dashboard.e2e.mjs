@@ -240,6 +240,22 @@ try {
   await waitFor(`location.hash.startsWith('#/publishing/') && document.querySelector('.progress-track')`, 'publishing page');
   check('publishing shows the progress, starting in the queue', (await text('.progress-track__step.is-current span')) === 'In the queue');
   check('the site and its database were created and queued', await ev(`(() => { const db = JSON.parse(sessionStorage.getItem('fake-supabase-db')); const p = db.projects.find((x) => x.name === 'shop'); const s = db.services.filter((x) => x.project_id === p.id); return s.length === 2 && s.every((x) => x.status === 'queued'); })()`));
+  // 12c. Publishing without GitHub: a ZIP of a folder, described and published like a repository.
+  const zipPath = path.join(outDir, 'my-site.zip');
+  const { execFileSync } = await import('node:child_process');
+  fs.mkdirSync(path.join(outDir, 'my-site'), { recursive: true });
+  fs.writeFileSync(path.join(outDir, 'my-site', 'index.html'), '<h1>Hello</h1>');
+  execFileSync(process.platform === 'win32' ? 'python' : 'python3', ['-c', 'import sys, zipfile, os; z = zipfile.ZipFile(sys.argv[1], "w"); z.write(os.path.join(sys.argv[2], "my-site", "index.html"), "my-site/index.html"); z.close()', zipPath, outDir]);
+  await ev(`location.hash = '#/new'`);
+  await waitFor(`document.querySelector('#wizard-zip')`, 'upload choice');
+  const { root } = await send('DOM.getDocument', { depth: -1 });
+  const { nodeId } = await send('DOM.querySelector', { nodeId: root.nodeId, selector: '#wizard-zip' });
+  await send('DOM.setFileInputFiles', { nodeId, files: [zipPath] });
+  await waitFor(`document.querySelector('.wizard-kind')`, 'upload described', 15000);
+  check('an uploaded folder is recognised as a static site', (await text('.wizard-kind strong')) === 'A static site (HTML)' && (await ev(`document.querySelector('#wizard-name').value`)) === 'my-site');
+  await click('[data-form="wizard-publish"] [type="submit"]');
+  await waitFor(`location.hash.startsWith('#/publishing/') && document.querySelector('.progress-track')`, 'publishing the upload', 10000);
+  check('the files are uploaded and their deployment is queued', await ev(`(() => { const db = JSON.parse(sessionStorage.getItem('fake-supabase-db')); const d = db.deployments.find((x) => x.source_path); return Boolean(d && d.status === 'queued' && db.uploads?.some((u) => u.bucket === 'uploads' && u.path === d.source_path)); })()`));
   // 13. Sign out, then sign in with the same account.
   await click('[aria-controls="profile-menu"]');
   await click('#profile-action');

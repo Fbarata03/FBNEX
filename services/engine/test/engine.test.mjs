@@ -3,7 +3,7 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer, get } from 'node:http';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -224,4 +224,22 @@ test('a build is refused early when the disk is almost full, and the live deploy
   assert.match(refused.error, /low on disk space/);
   assert.equal(live.status, 'live');
   assert.equal(sb.tables.services[0].status, 'running');
+});
+
+test('a site is built from uploaded files (a ZIP of a folder)', async () => {
+  const dir = mkdtempSync(join(work, 'upload-'));
+  mkdirSync(join(dir, 'my-site'));
+  writeFileSync(join(dir, 'my-site', 'index.html'), '<h1>uploaded</h1>');
+  const zipFile = join(dir, 'site.zip');
+  const python = process.platform === 'win32' ? 'python' : 'python3';
+  execFileSync(python, ['-c', 'import sys, zipfile, os; z = zipfile.ZipFile(sys.argv[1], "w"); z.write(os.path.join(sys.argv[2], "my-site", "index.html"), "my-site/index.html"); z.close()', zipFile, dir]);
+  const { sb, d, engine } = setup();
+  sb.storageDownload = async (bucket, path) => { assert.equal(bucket, 'uploads'); assert.equal(path, 'svc-1/site.zip'); return readFileSync(zipFile); };
+  queue(sb, 'dep-7777-gggg', { source_path: 'svc-1/site.zip' });
+  await engine.tick();
+  const [dep] = sb.tables.deployments;
+  assert.equal(dep.status, 'live', dep.error);
+  const build = d.calls.find((c) => c[0] === 'build');
+  assert.ok(build.at(-1).endsWith('my-site'), 'built from inside the uploaded folder');
+  assert.ok(sb.tables.deployment_logs.some((l) => l.line === 'Source: uploaded files'));
 });

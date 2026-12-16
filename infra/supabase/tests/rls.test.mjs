@@ -32,6 +32,7 @@ const SUPABASE_STUB = `
   $$;
   grant usage on schema storage to anon, authenticated, service_role;
   grant select on storage.objects, storage.buckets to anon, authenticated;
+  grant insert on storage.objects to authenticated;
   grant all on storage.objects, storage.buckets to service_role;
   grant usage on schema public, auth to anon, authenticated, service_role;
   grant execute on function auth.uid() to anon, authenticated, service_role;
@@ -361,6 +362,21 @@ test('every domain gets a secret verification token', async () => {
   const [d] = await asUser(db, USER_A, () => rows(db, "select verification_token from public.domains where hostname = 'proof.example.com'"));
   assert.match(d.verification_token, /^[0-9a-f]{32}$/);
   await assert.rejects(asUser(db, USER_A, () => db.query(`insert into public.domains (service_id, hostname, verification_token) values ('${api.id}', 'chosen.example.com', '${'0'.repeat(32)}')`)), /permission denied|row-level security/);
+});
+
+test('a site can be published from uploaded files, by its owner only', async () => {
+  const [web] = await rows(db, `select s.id from public.services s join public.projects p on p.id = s.project_id where p.owner_id = '${USER_A}' and s.kind = 'web' limit 1`);
+  const [pg] = await rows(db, `select s.id from public.services s join public.projects p on p.id = s.project_id where p.owner_id = '${USER_A}' and s.kind = 'postgres' limit 1`);
+  const path = `${web.id}/site-1.zip`;
+  await asUser(db, USER_A, () => db.query(`insert into storage.objects (bucket_id, name) values ('uploads', '${path}')`));
+  await assert.rejects(asUser(db, USER_A, () => db.query(`insert into storage.objects (bucket_id, name) values ('uploads', '${pg.id}/db.zip')`)), /row-level security/);
+  await assert.rejects(asUser(db, USER_B, () => db.query(`insert into storage.objects (bucket_id, name) values ('uploads', '${web.id}/evil.zip')`)), /row-level security/);
+  assert.deepEqual(await asUser(db, USER_B, () => rows(db, "select name from storage.objects where bucket_id = 'uploads'")), []);
+  const [{ request_upload_deploy: id }] = await asUser(db, USER_A, () => rows(db, `select public.request_upload_deploy('${web.id}', '${path}')`));
+  const [d] = await rows(db, `select status, source_path, commit_message from public.deployments where id = '${id}'`);
+  assert.deepEqual(d, { status: 'queued', source_path: path, commit_message: 'Uploaded files' });
+  await assert.rejects(asUser(db, USER_A, () => db.query(`select public.request_upload_deploy('${web.id}', '${pg.id}/other.zip')`)), /does not belong to this site/);
+  await assert.rejects(asUser(db, USER_B, () => db.query(`select public.request_upload_deploy('${web.id}', '${path}')`)), /Service not found/);
 });
 
 test('deleting an account removes everything it owns', async () => {
