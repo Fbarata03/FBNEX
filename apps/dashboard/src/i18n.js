@@ -29,7 +29,7 @@ export function setLanguage(next) {
 const PT = {
   // navigation and shell
   'Overview': 'Início', 'Projects': 'Projetos', 'Deployments': 'Publicações', 'Databases': 'Bases de dados',
-  'Domains': 'Domínios', 'Logs': 'Registos', 'Settings': 'Definições', 'Documentation': 'Ajuda',
+  'Domains': 'Domínios', 'Logs': 'Registos', 'Settings': 'Definições', 'Documentation': 'Guia',
   'Publish a site': 'Publicar um site', 'Platform': 'Plataforma', 'Skip to content': 'Saltar para o conteúdo',
   'Search…': 'Procurar…', 'Search': 'Procurar', 'Search pages and actions': 'Procurar páginas e ações',
   'Search pages and actions…': 'Procurar páginas e ações…', 'Results': 'Resultados',

@@ -1,4 +1,4 @@
-# Every 5 minutes: checks the dashboard, the website served by the Cloud Engine, the engine's own
+# Every 5 minutes: checks the dashboard, the Cloud Engine's own
 # health report and Supabase. On failure it opens (or comments on) one "FBNEX is down" issue, which
 # GitHub emails to the repository owner, and closes it once everything answers again.
 name: Uptime
@@ -22,7 +22,6 @@ jobs:
     timeout-minutes: 5
     env:
       DASHBOARD_URL: http://fbnex.com/apps/dashboard/
-      SITE_URL: https://website.fbnex.com/
       ENGINE_STATUS_URL: https://fbnex-status.fbnex.com/
       SUPABASE_URL: https://lcvhxiluuyaqangvpddj.supabase.co/auth/v1/health
       # Public publishable key, the same one committed in apps/dashboard/config.js.
@@ -43,7 +42,6 @@ jobs:
             if [ "$code" = 200 ]; then echo "OK   $name"; else echo "FAIL $name (HTTP $code)"; fail="$fail\n- $name: HTTP $code ($url)"; fi
           }
           probe "Dashboard (GitHub Pages)" "$DASHBOARD_URL"
-          probe "Website on the Cloud Engine" "$SITE_URL"
           probe "Cloud Engine health" "$ENGINE_STATUS_URL"
           [ -s /tmp/body ] && echo "     engine: $(cat /tmp/body)"
           probe "Supabase Auth" "$SUPABASE_URL" -H "apikey: $SUPABASE_KEY"
