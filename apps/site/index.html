@@ -128,6 +128,28 @@ main h3 { font-size: clamp(20px, 1.6vw, 24px); }
 .news .field { display: block; width: 100%; }
 .news__row { display: flex; gap: 8px; width: 100%; }
 .news__row input { flex: 1 1 220px; width: 100%; min-height: 44px; min-width: 0; padding: 0 12px; border: 1px solid rgb(255 255 255 / .2); border-radius: 999px; background: rgb(255 255 255 / .04); color: inherit; font: inherit; }
+/* The dashboard window in "O painel" fills a fixed height (the section grows with its content,
+   so a flex "fill" alone would collapse to nothing) */
+#produto .wrap > .app.fill { flex: none; height: clamp(460px, 64vh, 640px); }
+@media (max-width: 639px) { #produto .wrap > .app.fill { height: 520px; } }
+
+/* Orange throughout: the second half of each heading, the main buttons, cards, questions and links */
+main h2 .muted { background: linear-gradient(90deg, #ffc08f, #ff8a3d 45%, #e0601a); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.btn--primary { background: linear-gradient(135deg, #ffa25c 0%, #ff7a1a 50%, #e0601a 100%) !important; color: #1a0c02 !important; border-color: transparent !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 10px 30px -12px rgb(255 106 26 / .8); transition: transform .2s, box-shadow .2s, filter .2s; }
+.btn--primary:hover { transform: translateY(-1px); filter: brightness(1.06); box-shadow: inset 0 1px 0 rgb(255 255 255 / .4), 0 16px 40px -12px rgb(255 106 26 / .95); }
+.btn--primary svg, .btn--primary .m-arrow { color: #1a0c02; stroke: currentColor; }
+main .card:is(.how, .span-4):not(.price--featured) {
+  background: radial-gradient(90% 70% at 0% 0%, rgb(255 122 26 / .10), transparent 60%), rgb(19 20 25 / .75);
+  transition: transform .3s cubic-bezier(.2, .8, .2, 1), border-color .3s, box-shadow .3s; }
+main .card:is(.how, .span-4):not(.price--featured):hover { transform: translateY(-4px); border-color: rgb(255 138 61 / .45); box-shadow: 0 24px 60px -28px rgb(255 106 26 / .6); }
+#confianca .card h3::before { content: ""; display: block; width: 28px; height: 3px; margin-bottom: 14px; border-radius: 3px; background: linear-gradient(90deg, #ff8a3d, #ffc08f); box-shadow: 0 0 12px rgb(255 138 61 / .7); }
+.faq .faq__item > h3 { display: flex; align-items: center; gap: 12px; }
+.faq .faq__item > h3::before { content: ""; display: block; flex: none; width: 8px; height: 8px; border-radius: 50%; background: #ff8a3d; box-shadow: 0 0 12px #ff8a3d; }
+.faq__item p { padding-left: 20px; }
+main .link, footer .link { color: #ffb27a; }
+main .link:hover, footer .link:hover { color: #ff8a3d; }
+.nav a:not(.btn):hover { color: #ffb27a; }
 /* The animated panels (network, deploy notes, settings, languages): the hero window's ground,
    graphite with a dim orange glow and a touch of blue */
 main .panel:not([data-fx], .panel--device) { --ground-bg: #121318; --ground-surface: #1a1b21; --ground-accent: #ff7a1a;
@@ -142,8 +164,6 @@ footer.footer--statement { --ground-bg: #0b0c0f; --ground-surface: #14161b; --gr
   border: 1px solid rgb(255 255 255 / .09); box-shadow: 0 0 80px -30px rgb(255 122 26 / .55); }
 .footer--statement .closing__cta::after { content: ""; position: absolute; width: 520px; height: 520px; right: -200px; bottom: -300px; border-radius: 50%; border: 1px solid rgb(255 138 61 / .22); pointer-events: none; }
 .footer--statement .closing__cta .section-head p { color: rgb(255 255 255 / .92); }
-.footer--statement .closing__cta .btn--primary { --action: #fff; --action-ink: #0b0c10; background: #fff; color: #0b0c10; border-color: #fff; }
-.footer--statement .closing__cta .btn--primary:hover { background: #fff3ea; }
 .footer--statement .footer__col h3 { color: #a6acb8; }
 .footer--statement .footer__col a:hover, .footer--statement .footer__legal a:hover { color: #ff8a3d; }
 .footer--statement .news .btn--outline { border-color: rgb(255 138 61 / .7); color: #ffb27a; }
