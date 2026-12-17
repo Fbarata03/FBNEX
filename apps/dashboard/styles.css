@@ -861,3 +861,8 @@ body.site-look .auth__card::before { content: ""; position: absolute; inset: -1p
 @keyframes auth-edge { to { --auth-angle: 360deg; } }
 @keyframes auth-rise { from { opacity: 0; transform: translateY(24px) scale(.98); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
 @media (prefers-reduced-motion: reduce) { body.site-look::before, body.site-look::after, body.site-look .auth__card, body.site-look .auth__card::before { animation: none; } }
+
+/* Type: crisper text, tighter bolder headings, calmer reading lines */
+body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; line-height: 1.6; }
+h1, h2, h3 { font-weight: 650; letter-spacing: -0.025em; line-height: 1.12; text-wrap: balance; }
+p { text-wrap: pretty; }
