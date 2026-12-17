@@ -182,3 +182,14 @@ test('old uploads are pruned: the newest three and the live one stay, deleted se
   assert.equal(await runtime.pruneUploads(), 2);
   assert.deepEqual(removed.sort(), ['svc-a/site-2.zip', 'svc-gone/site-9.zip']);
 });
+
+test('parts over a smaller plan lose their containers and route, but keep their data volume', async () => {
+  const { sb, docker, calls } = fakes({ containers: 'c1\nc2\n' });
+  const proxy = createProxy();
+  proxy.set('shop-12345678', 4000, 'svc-1');
+  const runtime = createRuntime({ sb, docker, config, proxy, routeFor });
+  assert.equal(await runtime.stopServices(['svc-1']), 1);
+  assert.ok(calls.some((c) => c.join(' ') === 'ps -aq --filter label=fbnex.service=svc-1'));
+  assert.deepEqual(calls.filter((c) => c[0] === 'rm').map((c) => c[2]), ['c1', 'c2']);
+  assert.ok(!calls.some((c) => c[0] === 'volume'), 'the data volume stays');
+});

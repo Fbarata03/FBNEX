@@ -181,6 +181,11 @@ export function createClient() {
         if (service.status !== 'running') service.status = 'queued';
         save(db); return ok(id);
       }
+      if (fn === 'my_plan_usage') {
+        const profile = db.profiles.find((p) => p.id === me) ?? {};
+        const running = db.services.filter((s) => db.projects.some((p) => p.id === s.project_id && p.owner_id === me) && ['queued', 'building', 'running'].includes(s.status)).length;
+        return ok([{ running, databases: 0, service_limit: profile.service_limit ?? 3, database_limit: 3, over_limit_since: profile.over_limit_since ?? null }]);
+      }
       if (fn === 'my_storage') return ok([{ used_bytes: (db.uploads ?? []).reduce((n, u) => n + u.size, 0), limit_bytes: 100 * 1024 * 1024 }]);
       const isAdmin = db.profiles.find((p) => p.id === me)?.is_admin;
       if (fn === 'admin_accounts') {

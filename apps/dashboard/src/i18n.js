@@ -314,6 +314,7 @@ const PT_PATTERNS = [
   [/^Uploaded files: (.+) of (.+)\.$/, 'Ficheiros enviados: $1 de $2.'],
   [/^Your uploaded files use (\d+) MB of your (\d+) MB\. .*$/, 'Os teus ficheiros enviados ocupam $1 MB dos teus $2 MB. Apaga sites de que já não precisas, ou publica a partir do GitHub.'],
   [/^(\d+) days left$/, 'faltam $1 dias'],
+  [/^Your plan runs (\d+) at once and (\d+) are running\. Remove (\d+) by (.+), or the newest will be stopped \(their data is kept\)\.$/, 'O teu plano permite $1 ao mesmo tempo e tens $2 a funcionar. Retira $3 até $4, ou os mais recentes param (os dados ficam guardados).'],
   [/^Free trial with Pro limits: (.+)\. Choose a plan to keep them\.$/, (m, left) => `Teste grátis com os limites do Pro: ${translateText(left)}. Escolhe um plano para os manteres.`],
   [/^(\w+) plan\.(?: Renews on (.+)\.)?$/, (m, plan, date) => `Plano ${plan}.${date ? ` Renova a ${date}.` : ''}`],
   [/^(\w+) plan$/, 'Plano $1'],

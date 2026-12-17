@@ -146,6 +146,13 @@ async function billingPage(name, body) {
   if (!data?.url) throw new Error('The payment page did not open. Try again in a moment.');
   return data.url;
 }
+/** Parts running against the plan's limits, and since when the account is over them (if it is). */
+export async function myPlanUsage() {
+  const sb = await client();
+  const { data, error } = await sb.rpc('my_plan_usage');
+  fail(error);
+  return (Array.isArray(data) ? data[0] : data) ?? null;
+}
 export const startCheckout = (plan) => billingPage('billing-checkout', { plan });
 export const openBillingPortal = () => billingPage('billing-portal', {});
 

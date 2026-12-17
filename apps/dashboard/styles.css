@@ -658,6 +658,7 @@ body.site-look { --r-sm: 2px; --r: 2px; --r-lg: 4px; }
 /* Plans: four cards, Pro highlighted; notices for the trial and after paying */
 .plan-notice { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 0 16px; padding: 12px 16px; border: 1px solid var(--line); border-left: 3px solid var(--signal); border-radius: var(--r-lg); background: var(--surface); }
 .plan-notice--ok { border-left-color: var(--ok); background: var(--ok-soft); }
+.plan-notice--warn { border-left-color: var(--warn); }
 .plan-status { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 0 16px; }
 .plan-status p { margin: 0; }
 .plan-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: stretch; }

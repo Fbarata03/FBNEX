@@ -189,7 +189,7 @@ async function overview(ctx) {
   if (!ctx.live) {
     return `${PreviewBanner()}${overviewHead('')}${publishBand()}<div class="stack">${Card({ title: 'Your sites', body: siteRows([]) })}${activityCard(null)}</div>`;
   }
-  const [sites, events] = await Promise.all([api.listSites(), api.listActivity(20)]);
+  const [sites, events, usage] = await Promise.all([api.listSites(), api.listActivity(20), api.myPlanUsage().catch(() => null)]);
   ctx.activity = events;
   ctx.refreshWhile = sites.some((x) => ['queued', 'building'].includes(x.status));
   const sitesCard = Card({
@@ -197,7 +197,7 @@ async function overview(ctx) {
     headerRight: sites.length ? `<a class="link" href="#/projects">All projects${icon('arrowRight', 'sm')}</a>` : '',
     body: siteRows(sites), bodyClass: '',
   });
-  return `${overviewHead(ctx.profile?.display_name)}${planNotice(ctx.profile)}${publishBand()}<div class="stack">${sitesCard}${activityCard(events)}</div>`;
+  return `${overviewHead(ctx.profile?.display_name)}${overLimitNotice(usage) || planNotice(ctx.profile)}${publishBand()}<div class="stack">${sitesCard}${activityCard(events)}</div>`;
 }
 
 async function projectsPage(ctx) {
@@ -564,6 +564,14 @@ function planStatus(profile) {
   return `${PLAN_NAMES[profile.plan] ?? profile.plan} plan.${renews}`;
 }
 
+/** After moving to a smaller plan: how many parts to remove, and by when, before the newest stop. */
+function overLimitNotice(usage) {
+  if (!usage?.over_limit_since) return '';
+  const deadline = new Date(new Date(usage.over_limit_since).getTime() + 7 * 86_400_000).toLocaleDateString('en-GB');
+  const extra = Math.max(usage.running - usage.service_limit, usage.databases - usage.database_limit, 0);
+  return `<div class="plan-notice plan-notice--warn" role="alert"><span>Your plan runs ${usage.service_limit} at once and ${usage.running} are running. Remove ${extra} by ${deadline}, or the newest will be stopped (their data is kept).</span><a class="btn btn--sm btn--primary" href="#/plans">See plans</a></div>`;
+}
+
 /** A short notice on the overview while on the trial or on Free. */
 function planNotice(profile) {
   if (!profile || !['trial', 'free'].includes(profile.plan)) return '';
@@ -602,13 +610,14 @@ function planCard(plan, current) {
 async function plansPage(ctx) {
   const params = ctx.params;
   const header = PageHeader({ title: 'Plans', description: 'Prices in euros with VAT included. Change plan or cancel at any time.' });
-  const plans = (ctx.live ? await api.listPlans() : PLAN_PREVIEW).filter((p) => p.id !== 'trial');
+  const [allPlans, usage] = ctx.live ? await Promise.all([api.listPlans(), api.myPlanUsage().catch(() => null)]) : [PLAN_PREVIEW, null];
+  const plans = allPlans.filter((p) => p.id !== 'trial');
   const profile = ctx.live ? ctx.profile : null;
   const paidNotice = params?.paid ? '<div class="plan-notice plan-notice--ok" role="status"><span>Thank you! Your payment went through; the new plan appears here within a minute.</span></div>' : '';
   const manage = profile?.stripe_customer_id ? Button({ label: 'Manage payment and invoices', iconName: 'settings', action: 'billing-portal' }) : '';
   const status = `<div class="plan-status"><p><strong>${escapeHtml(PLAN_NAMES[profile?.plan] ?? 'Trial')}</strong> · ${escapeHtml(planStatus(profile))}</p>${manage}</div>`;
   if (ctx.live && params?.paid) ctx.refreshWhile = true; // the webhook updates the plan a few seconds later
-  return `${header}${paidNotice}${status}<div class="plan-grid">${plans.map((p) => planCard(p, profile?.plan)).join('')}</div>
+  return `${header}${paidNotice}${overLimitNotice(usage)}${status}<div class="plan-grid">${plans.map((p) => planCard(p, profile?.plan)).join('')}</div>
     <p class="muted plan-foot">Secure card payment through Stripe. Need an invoice with your company's VAT number, or to pay by bank transfer? Write to us on the <a class="link" href="#/support">Help</a> page.</p>`;
 }
 

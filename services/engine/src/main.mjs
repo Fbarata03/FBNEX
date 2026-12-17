@@ -74,6 +74,11 @@ const timers = [
   // Checked hourly; each database is backed up once per UTC day.
   every(60 * 60_000, 'backups', () => engine.runtime.backupDatabases()),
   every(60 * 60_000, 'uploads', () => engine.runtime.pruneUploads()),
+  // Seven days after moving to a smaller plan, the newest extra sites and databases stop.
+  every(60 * 60_000, 'plan-limits', async () => {
+    const ids = (await sb.rpc('enforce_plan_limits')).map((r) => r.service_id);
+    if (ids.length) console.log(`[plan-limits] stopped ${await engine.runtime.stopServices(ids)} part(s) over their plan.`);
+  }),
   // Trials that ended without a subscription move to the Free plan.
   every(60 * 60_000, 'trials', async () => {
     const moved = await sb.rpc('expire_trials');

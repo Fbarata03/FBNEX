@@ -154,7 +154,7 @@
             <ol class="ui-pipe__steps">
               <li class="ui-pipe__step is-done" data-step="checkout"><span class="ui-pipe__ico"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-pipe__name"><span class="ui-pipe__tool" aria-hidden="true"><img src="assets/ui/icons/github.svg" alt=""></span><span class="ui-pipe__nm">Checkout</span></span><code class="ui-pipe__cmd">git fetch</code><span class="ui-pipe__time" data-time>3s</span><span class="ui-pipe__bar"><i></i></span></li>
               <li class="ui-pipe__step is-done" data-step="install"><span class="ui-pipe__ico"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-pipe__name"><span class="ui-pipe__tool" aria-hidden="true"><img src="assets/ui/icons/npm.svg" alt=""></span><span class="ui-pipe__nm">Instalar</span></span><code class="ui-pipe__cmd">npm ci</code><span class="ui-pipe__time" data-time>14s</span><span class="ui-pipe__bar"><i></i></span></li>
-              <li class="ui-pipe__step is-run" data-step="test" style="--k:0.6"><span class="ui-pipe__ico"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-pipe__name"><span class="ui-pipe__tool" aria-hidden="true"><img src="assets/ui/icons/nodejs.svg" alt=""></span><span class="ui-pipe__nm">Testar</span></span><code class="ui-pipe__cmd">npm test</code><span class="ui-pipe__time" data-time="21s">12s</span><span class="ui-pipe__bar"><i></i></span></li>
+              <li class="ui-pipe__step is-run" data-step="test" style="--k:0.6"><span class="ui-pipe__ico"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-pipe__name"><span class="ui-pipe__tool" aria-hidden="true"><img src="assets/ui/icons/nodejs.svg" alt=""></span><span class="ui-pipe__nm">Detetar</span></span><code class="ui-pipe__cmd">Node.js 22</code><span class="ui-pipe__time" data-time="21s">12s</span><span class="ui-pipe__bar"><i></i></span></li>
               <li class="ui-pipe__step" data-step="build"><span class="ui-pipe__ico"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-pipe__name"><span class="ui-pipe__tool" aria-hidden="true"><img src="assets/ui/icons/docker.svg" alt=""></span><span class="ui-pipe__nm">Build</span></span><code class="ui-pipe__cmd">docker build</code><span class="ui-pipe__time" data-time="9s">Em fila</span><span class="ui-pipe__bar"><i></i></span></li>
               <li class="ui-pipe__step" data-step="deploy"><span class="ui-pipe__ico"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-pipe__name"><span class="ui-pipe__tool" aria-hidden="true"><img src="favicon.svg" alt=""></span><span class="ui-pipe__nm">Publicar</span></span><code class="ui-pipe__cmd">fbnex release</code><span class="ui-pipe__time" data-time="5s">Em fila</span><span class="ui-pipe__bar"><i></i></span></li>
             </ol>
@@ -163,13 +163,13 @@
               <span class="ui-pipe__line" data-step="checkout">HEAD está em 7c2e4b9</span>
               <span class="ui-pipe__line" data-step="install"><b>$</b>npm ci</span>
               <span class="ui-pipe__line" data-step="install">added 486 packages in 9s</span>
-              <span class="ui-pipe__line is-on" data-step="test"><b>$</b>npm test</span>
-              <span class="ui-pipe__line is-on" data-step="test">checkout/iva.test: 12 passed</span>
-              <span class="ui-pipe__line is-on" data-step="test">orders/total.test: 7 passed</span>
+              <span class="ui-pipe__line is-on" data-step="test"><b>$</b>fbnex detect</span>
+              <span class="ui-pipe__line is-on" data-step="test">package.json com o script start</span>
+              <span class="ui-pipe__line is-on" data-step="test">Node.js 22, porta em PORT</span>
               <span class="ui-pipe__line" data-step="build"><b>$</b>docker build -t api:7c2e4b9 .</span>
               <span class="ui-pipe__line" data-step="build">imagem pronta, 148 MB</span>
               <span class="ui-pipe__line" data-step="deploy"><b>$</b>fbnex release api</span>
-              <span class="ui-pipe__line" data-step="deploy">/healthz respondeu 200 em 41 ms</span>
+              <span class="ui-pipe__line" data-step="deploy">a versão nova respondeu 200 em 41 ms</span>
               <span class="ui-pipe__line" data-step="deploy">tráfego movido para 7c2e4b9</span>
             </div>
           </div>
@@ -181,7 +181,7 @@
   <section class="section statement" id="deploy" data-moment="liquid-type" aria-labelledby="deploy-h">
     <div class="wrap">
       <h2 id="deploy-h" class="mo-lt__type">Health check antes de cada deploy</h2>
-      <p class="t-lead">A versão antiga só sai depois de a nova responder em /healthz. Se o health check falhar, o tráfego fica onde estava e recebes o registo do erro.</p>
+      <p class="t-lead">A versão antiga só sai depois de a nova responder. Se o health check falhar, o tráfego fica onde estava e recebes o registo do erro.</p>
     </div>
   </section>
 
@@ -203,7 +203,7 @@
             <div class="ui-win__body">
               <nav class="ui-win__side" aria-hidden="true">
                 <span class="ui-win__nav is-on"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M2.5 9h3l1 1.5h3l1-1.5h3"/><path d="M2.5 9 4 3.5h8L13.5 9v3.5h-11z"/></svg>Deploys<em>11</em></span>
-                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3l2 1.5"/></svg>Previews<em>3</em></span>
+                <span class="ui-win__nav"><svg class="ui-icon" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3l2 1.5"/></svg>Registos</span>
                 <span class="ui-win__label">Serviços</span>
                 <span class="ui-win__nav"><span class="ui-win__hash">#</span>web</span>
                 <span class="ui-win__nav"><span class="ui-win__hash">#</span>api</span>
@@ -242,7 +242,7 @@
                 <div class="ui-term__ln ui-term__meter" data-term-out data-term-meter><span class="ui-term__bar" style="--p:1"><i></i></span><span class="ui-term__count" data-term-count>4 de 4 passos</span></div>
                 <div class="ui-term__ln ui-term__log" data-term-out data-term-step><svg class="ui-term__tick" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span class="ui-term__path">build da imagem</span><span class="ui-term__n">148 MB</span><span class="ui-term__t">9.2s</span></div>
                 <div class="ui-term__ln ui-term__log" data-term-out data-term-step><svg class="ui-term__tick" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span class="ui-term__path">migrações do Postgres</span><span class="ui-term__n">1 nova</span><span class="ui-term__t">0.8s</span></div>
-                <div class="ui-term__ln ui-term__log" data-term-out data-term-step><svg class="ui-term__tick" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span class="ui-term__path">health check /healthz</span><span class="ui-term__n">200</span><span class="ui-term__t">41ms</span></div>
+                <div class="ui-term__ln ui-term__log" data-term-out data-term-step><svg class="ui-term__tick" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span class="ui-term__path">health check</span><span class="ui-term__n">200</span><span class="ui-term__t">41ms</span></div>
                 <div class="ui-term__ln ui-term__log" data-term-out data-term-step><svg class="ui-term__tick" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span class="ui-term__path">tráfego para 7c2e4b9</span><span class="ui-term__n">2 réplicas</span><span class="ui-term__t">3.1s</span></div>
                 <div class="ui-term__ln ui-term__gap" data-term-out aria-hidden="true"></div>
                 <div class="ui-term__ln ui-term__sum" data-term-out><span class="ui-term__key">Serviço</span><span class="ui-term__val">api</span><span class="ui-term__dim">(loja)</span></div>
@@ -290,8 +290,8 @@
       </div>
       <div class="grid">
         <article class="card card--row card--open span-6">
-          <h3>Abre um deploy de preview por pull request</h3>
-          <p>Cada pull request ganha um URL próprio com a sua base de dados. O merge apaga tudo.</p>
+          <h3>Publica sozinho a cada push no GitHub</h3>
+          <p>Liga o repositório uma vez. Cada push para a branch principal publica uma versão nova, e as variáveis secretas ficam fora do código.</p>
           <div class="panel">
             <div class="stage stage--fade-b"><div class="at-right to-edge" style="--ax:32px;--ay:56px">
               <div class="ui ui-panel ui-toggles" data-ui="toggles">
@@ -299,13 +299,13 @@
                   <svg class="ui-icon ui-toggles__ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8 13 4v3.6c0 3-2.1 5.4-5 6.6-2.9-1.2-5-3.6-5-6.6V4z"/><path d="m5.8 8 1.6 1.6 3-3.2"/></svg>
                   <div class="ui-title">Definições do serviço web</div>
                   <span class="ui-spacer"></span>
-                  <div class="ui-meta" data-tg-count>4 de 5 ligadas</div>
+                  <div class="ui-meta" data-tg-count>5 de 5 ligadas</div>
                 </div>
                 <ul class="ui-toggles__list">
-                  <li class="ui-tg"><span class="ui-tg__text"><span class="ui-tg__label">Preview por pull request</span><span class="ui-tg__sub">Apagado no merge</span></span><button class="ui-switch is-on" type="button" role="switch" aria-checked="true" aria-label="Preview por pull request"><i></i></button></li>
-                  <li class="ui-tg"><span class="ui-tg__text"><span class="ui-tg__label">Cópia da base de dados no preview</span><span class="ui-tg__sub">Só o esquema, sem dados de clientes</span></span><button class="ui-switch is-on" type="button" role="switch" aria-checked="true" aria-label="Cópia da base de dados no preview"><i></i></button></li>
+                  <li class="ui-tg"><span class="ui-tg__text"><span class="ui-tg__label">Deploy automático a cada push</span><span class="ui-tg__sub">Branch principal do GitHub</span></span><button class="ui-switch is-on" type="button" role="switch" aria-checked="true" aria-label="Deploy automático a cada push"><i></i></button></li>
+                  <li class="ui-tg"><span class="ui-tg__text"><span class="ui-tg__label">Variáveis secretas</span><span class="ui-tg__sub">Aplicadas no próximo deploy</span></span><button class="ui-switch is-on" type="button" role="switch" aria-checked="true" aria-label="Variáveis secretas"><i></i></button></li>
                   <li class="ui-tg"><span class="ui-tg__text"><span class="ui-tg__label">Domínio próprio com HTTPS</span><span class="ui-tg__sub">loja.pt, certificado renovado sozinho</span></span><button class="ui-switch is-on" type="button" role="switch" aria-checked="true" aria-label="Domínio próprio com HTTPS"><i></i></button></li>
-                  <li class="ui-tg"><span class="ui-tg__text"><span class="ui-tg__label">Desligar sem tráfego</span><span class="ui-tg__sub">Acorda no primeiro pedido</span></span><button class="ui-switch" type="button" role="switch" aria-checked="false" aria-label="Desligar sem tráfego"><i></i></button></li>
+                  <li class="ui-tg"><span class="ui-tg__text"><span class="ui-tg__label">Voltar à versão anterior</span><span class="ui-tg__sub">Um clique em Publicações</span></span><button class="ui-switch is-on" type="button" role="switch" aria-checked="true" aria-label="Voltar à versão anterior"><i></i></button></li>
                   <li class="ui-tg"><span class="ui-tg__text"><span class="ui-tg__label">Backup diário do Postgres</span><span class="ui-tg__sub">Guardado 7 dias</span></span><button class="ui-switch is-on" type="button" role="switch" aria-checked="true" aria-label="Backup diário do Postgres"><i></i></button></li>
                 </ul>
               </div>
@@ -409,7 +409,7 @@
           <p class="footer__lede">Deploy de apps e bases de dados a partir do GitHub.</p>
         </div>
         <div class="span-2 start-7 footer__col"><h3>Produto</h3><ul><li><a href="#produto">Deploys</a></li><li><a href="#deploy">Health check</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>Recursos</h3><ul><li><a href="#recursos">Rede privada</a></li><li><a href="#recursos">Previews</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Recursos</h3><ul><li><a href="#recursos">Rede privada</a></li><li><a href="#recursos">Deploy automático</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Perguntas</h3><ul><li><a href="#precos">Preços</a></li><li><a href="#acesso">Acesso</a></li></ul></div>
       </div>
       <div class="footer__legal">

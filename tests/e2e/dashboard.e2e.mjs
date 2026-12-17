@@ -319,6 +319,11 @@ try {
   await waitFor(`/Payments are not switched on yet/.test(document.querySelector('#toast')?.textContent ?? '')`, 'payments off message');
   check('choosing a plan before Stripe is connected says how to get one', true);
   check('the sidebar has a Plans link', !!(await ev(`document.querySelector('.nav__link[data-path="plans"]')`)));
+  await ev(`(() => { const db = JSON.parse(sessionStorage.getItem('fake-supabase-db')); const me = db.profiles.find((p) => p.id === db.session.user.id); me.over_limit_since = new Date().toISOString(); me.service_limit = 0; sessionStorage.setItem('fake-supabase-db', JSON.stringify(db)); })()`);
+  await ev(`location.hash = '#/overview'`);
+  await waitFor(`document.querySelector('.plan-notice--warn')`, 'over-limit notice');
+  check('after a smaller plan the overview says what to remove and by when', /Remove \d+ by .+, or the newest will be stopped/.test(await text('.plan-notice--warn')));
+  await ev(`(() => { const db = JSON.parse(sessionStorage.getItem('fake-supabase-db')); const me = db.profiles.find((p) => p.id === db.session.user.id); me.over_limit_since = null; me.service_limit = 25; sessionStorage.setItem('fake-supabase-db', JSON.stringify(db)); })()`);
   await ev(`location.hash = '#/admin'`);
   await waitFor(`document.querySelector('[data-action="admin-remove-site"]') || document.querySelector('[aria-labelledby="card-sites"]')`, 'back to administration');
   const sitesBefore = await ev(`document.querySelectorAll('[data-action="admin-remove-site"]').length`);

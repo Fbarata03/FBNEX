@@ -506,6 +506,31 @@ test('plans: an ended trial moves to Free, which allows no database and no own d
   await assert.rejects(asUser(db, USER_B, () => db.query(`insert into public.domains (service_id, hostname) values ('${web.id}', 'my-free-site.pt')`)), /from the Starter plan/);
 });
 
+test('plans: paying approves the account; a smaller plan gives 7 days, then the newest extras stop', async () => {
+  const D = '44444444-4444-4444-8444-444444444444';
+  await rows(db, `insert into auth.users (id, email) values ('${D}', 'd@test.dev')`);
+  assert.equal((await rows(db, `select can_deploy from public.profiles where id = '${D}'`))[0].can_deploy, false);
+  await as(db, 'service_role', null, () => db.query(`select public.apply_plan('${D}', 'starter')`));
+  assert.equal((await rows(db, `select can_deploy from public.profiles where id = '${D}'`))[0].can_deploy, true, 'paying approves');
+  const [project] = await rows(db, `insert into public.projects (owner_id, name) values ('${D}', 'agency') returning id`);
+  for (const [i, name] of ['one', 'two', 'three'].entries()) {
+    await rows(db, `insert into public.services (project_id, name, kind, status, created_at) values ('${project.id}', '${name}', 'web', 'running', now() - interval '${10 - i} days')`);
+  }
+  const [three] = await rows(db, `select id from public.services where project_id = '${project.id}' and name = 'three'`);
+  await rows(db, `insert into public.deployments (service_id, status) values ('${three.id}', 'live')`);
+  await as(db, 'service_role', null, () => db.query(`select public.apply_plan('${D}', 'free')`));
+  const [usage] = await asUser(db, D, () => rows(db, 'select running, service_limit, over_limit_since is not null as warned from public.my_plan_usage()'));
+  assert.deepEqual({ ...usage }, { running: 3, service_limit: 1, warned: true });
+  assert.equal((await as(db, 'service_role', null, () => rows(db, 'select * from public.enforce_plan_limits()'))).length, 0, 'nothing stops during the grace period');
+  await rows(db, `update public.profiles set over_limit_since = now() - interval '8 days' where id = '${D}'`);
+  const stopped = await as(db, 'service_role', null, () => rows(db, 'select service_id from public.enforce_plan_limits()'));
+  const names = (await rows(db, `select name from public.services where id in (${stopped.map((x) => `'${x.service_id}'`).join(',')}) order by name`)).map((x) => x.name);
+  assert.deepEqual(names, ['three', 'two'], 'the newest extras stop, the oldest keeps running');
+  assert.equal((await rows(db, `select status from public.deployments where service_id = '${three.id}'`))[0].status, 'superseded');
+  assert.equal((await rows(db, `select over_limit_since from public.profiles where id = '${D}'`))[0].over_limit_since, null);
+  await assert.rejects(asUser(db, D, () => db.query('select * from public.enforce_plan_limits()')), /permission denied/);
+});
+
 test('deleting an account removes everything it owns', async () => {
   const [before] = await rows(db, `select count(*)::int n from public.projects where owner_id = '${USER_B}'`);
   assert.ok(before.n > 0, 'the account owns projects with services and deployments');

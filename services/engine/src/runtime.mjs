@@ -197,6 +197,16 @@ export function createRuntime({ sb, docker, config, proxy, routeFor, resolve = r
     return active.size;
   }
 
+  /** Stops parts a smaller plan no longer allows: removes their containers, keeps data volumes and images. */
+  async function stopServices(ids) {
+    for (const id of ids) {
+      const list = await docker(['ps', '-aq', '--filter', `label=fbnex.service=${id}`]).catch(() => '');
+      for (const container of list.split('\n').filter(Boolean)) await docker(['rm', '-f', container]).catch(() => {});
+      proxy.removeService(id);
+    }
+    return ids.length;
+  }
+
   /** Removes containers and volumes of services that were deleted in the dashboard. */
   async function cleanup() {
     const services = new Set((await sb.select('services', 'select=id')).map((s) => s.id));
@@ -271,5 +281,5 @@ export function createRuntime({ sb, docker, config, proxy, routeFor, resolve = r
     return doomed.length;
   }
 
-  return { ensureNetwork, variablesFor, provisionDatabase, collectMetrics, pruneMetrics, syncDomains, cleanup, backupDatabases, pruneUploads };
+  return { ensureNetwork, variablesFor, provisionDatabase, collectMetrics, pruneMetrics, syncDomains, stopServices, cleanup, backupDatabases, pruneUploads };
 }
