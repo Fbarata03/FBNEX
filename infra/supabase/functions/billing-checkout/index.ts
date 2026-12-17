@@ -40,7 +40,7 @@ Deno.serve(async (req) => {
     }
     let customer = profile.stripe_customer_id;
     if (!customer) {
-      customer = (await stripe.customers.create({ email: user.email, name: profile.display_name ?? undefined, metadata: { user_id: user.id } })).id;
+      customer = (await stripe.customers.create({ email: user.email, name: profile.display_name ?? undefined, preferred_locales: ['pt-PT'], metadata: { user_id: user.id } })).id;
       await sb.from('profiles').update({ stripe_customer_id: customer }).eq('id', user.id);
     }
     const session = await stripe.checkout.sessions.create({
@@ -50,6 +50,7 @@ Deno.serve(async (req) => {
       line_items: [{ price: addOn ? ipPrice! : prices[plan as keyof typeof prices], quantity: 1 }],
       subscription_data: { metadata: { user_id: user.id } },
       allow_promotion_codes: true,
+      locale: 'pt',
       success_url: `${DASHBOARD}#/plans?paid=1`,
       cancel_url: `${DASHBOARD}#/plans`,
     });

@@ -706,3 +706,15 @@ body.site-look { --r-sm: 2px; --r: 2px; --r-lg: 4px; }
 
 /* The FBNEX logo tile (from the brand artwork) in the sidebar and on the sign-in page */
 .brand__mark--img { width: 28px; height: 28px; border-radius: 7px; flex: none; color: initial; }
+
+/* The sidebar takes the logo's colours: deep navy, light ink, a cyan "you are here".
+   Its tokens are redefined here, so every part inside follows without its own rules. */
+.sidebar {
+  --shell: #050a24; --text: #f2f5ff; --text-2: #dde2f7; --muted: #b9c1e6; --dim: #8f98c6;
+  --line: rgb(255 255 255 / .09); --hover: rgb(255 255 255 / .07);
+  --signal: #6ad8ff; --signal-soft: rgb(0 180 255 / .15);
+  color: var(--text); border-right-color: #050a24;
+}
+.sidebar .workspace__avatar { background: linear-gradient(135deg, #00b4ff, #3a5bff); color: #fff; }
+.sidebar .nav__link[aria-current="page"] { box-shadow: inset 3px 0 0 #00b4ff; }
+.sidebar :focus-visible { outline-color: #6ad8ff; }

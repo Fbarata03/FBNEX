@@ -16,10 +16,12 @@ Deno.serve(async (req) => {
     // Opening the portal also re-reads the subscriptions, so the plan shown is always Stripe's.
     await syncCustomer(stripeClient(), serviceClient(), user.id, profile.stripe_customer_id);
     // The portal greets the customer by name ("Olá, Ana"); older customers were created without one.
-    if (profile.display_name) await stripeClient().customers.update(profile.stripe_customer_id, { name: profile.display_name });
+    // Invoices, receipts and the portal in Portuguese, greeting the customer by name.
+    await stripeClient().customers.update(profile.stripe_customer_id, { preferred_locales: ['pt-PT'], ...(profile.display_name ? { name: profile.display_name } : {}) });
     const portal = await stripeClient().billingPortal.sessions.create({
       customer: profile.stripe_customer_id,
       return_url: 'https://fbnex.com/apps/dashboard/#/plans',
+      locale: 'pt',
     });
     return json({ url: portal.url });
   } catch (error) {
