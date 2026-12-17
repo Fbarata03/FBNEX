@@ -686,3 +686,6 @@ body.site-look { --r-sm: 2px; --r: 2px; --r-lg: 4px; }
 .select--sm { height: 32px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--surface-2); color: var(--text); font: inherit; }
 @media (max-width: 1100px) { .plan-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .plan-grid { grid-template-columns: 1fr; } }
+
+/* The FBNEX logo tile (from the brand artwork) in the sidebar and on the sign-in page */
+.brand__mark--img { width: 28px; height: 28px; border-radius: 7px; flex: none; color: initial; }
