@@ -645,6 +645,9 @@ body.site-look { --r-sm: 2px; --r: 2px; --r-lg: 4px; }
 .support-item__who, .support-item__text, .support-item__reply { margin: 0; }
 .support-item__text { white-space: pre-wrap; }
 .support-item__reply { padding: 10px 12px; border-left: 3px solid var(--signal); background: var(--signal-soft); border-radius: 0 var(--r-sm) var(--r-sm) 0; white-space: pre-wrap; }
+.support-item__reply--assistant { border-left-color: var(--line-strong); background: var(--bg); display: grid; gap: 4px; }
+.support-item__reply--assistant p { margin: 0; }
+.support-item__waiting { font-style: italic; }
 .support-answer { display: grid; gap: 8px; margin-top: 4px; }
 
 /* Administration: limits per account, edited in the table row */

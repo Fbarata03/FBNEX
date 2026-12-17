@@ -279,6 +279,13 @@ try {
   await click('[data-form="support"] [type="submit"]');
   await waitFor(`document.querySelector('.support-item')`, 'help request listed');
   check('the help request is listed as open', (await text('.support-item .badge')) === 'Open');
+  check('a new help request says the assistant is writing', !!(await ev(`document.querySelector('.support-item__waiting')`)));
+  // The engine's assistant writes its answer; the Help page shows it as automatic.
+  await ev(`(() => { const db = JSON.parse(sessionStorage.getItem('fake-supabase-db')); Object.assign(db.support_requests[0], { assistant_reply: 'Abre os Registos do site.', assistant_at: new Date().toISOString() }); sessionStorage.setItem('fake-supabase-db', JSON.stringify(db)); })()`);
+  await ev(`location.hash = '#/'`); await waitFor(`document.querySelector('.publish-band')`, 'overview');
+  await ev(`location.hash = '#/support'`);
+  await waitFor(`document.querySelector('.support-item__reply--assistant')`, 'assistant answer');
+  check('the assistant answer is shown as automatic', (await text('.support-item__reply--assistant')).includes('Abre os Registos do site.') && !(await ev(`document.querySelector('.support-item__waiting')`)));
   // 12d. An administrator approves accounts from the Administration page.
   await ev(`(() => { const db = JSON.parse(sessionStorage.getItem('fake-supabase-db')); db.profiles.forEach((p) => { p.is_admin = true; }); db.users.push({ id: 'u-waiting', email: 'new@test.dev', password: 'x' }); db.profiles.push({ id: 'u-waiting', display_name: 'Nova Conta', created_at: new Date().toISOString(), can_deploy: false, service_limit: 3 }); sessionStorage.setItem('fake-supabase-db', JSON.stringify(db)); })()`);
   await send('Page.reload');
@@ -292,7 +299,7 @@ try {
   check('the administrator sees the help request', (await text('[aria-labelledby="card-help-requests"] .card__head p')) === '1 open');
   await ev(`document.querySelector('.support-answer textarea').value = 'Já está resolvido.'`);
   await click('.support-answer [type="submit"]');
-  await waitFor(`document.querySelector('.support-item__reply')`, 'answered');
+  await waitFor(`[...document.querySelectorAll('.support-item__reply')].some((p) => p.textContent.includes('Já está resolvido.'))`, 'answered');
   check('answering marks the request answered', (await text('.support-item .badge')) === 'Answered');
   await ev(`(() => { const row = document.querySelector('[data-limits="u-waiting"]'); row.querySelector('[data-limit="services"]').value = '9'; row.querySelector('[data-limit="storage"]').value = '400'; })()`);
   await click('[data-limits="u-waiting"] [data-action="admin-limits"]');

@@ -465,7 +465,7 @@ export async function adminAnswerSupport(requestId, reply, close) {
 /** The signed-in person's own help requests, newest first. */
 export async function mySupport() {
   const sb = await client();
-  const { data, error } = await sb.from('support_requests').select('id, subject, message, status, reply, created_at').order('created_at', { ascending: false });
+  const { data, error } = await sb.from('support_requests').select('id, subject, message, status, reply, assistant_reply, assistant_at, created_at').order('created_at', { ascending: false });
   fail(error);
   return data ?? [];
 }

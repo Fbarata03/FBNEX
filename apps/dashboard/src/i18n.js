@@ -192,7 +192,10 @@ const PT = {
   'No sites yet. Publish your first one above: it takes about a minute.': 'Ainda não tens sites. Publica o primeiro aqui em cima: demora cerca de um minuto.',
 
   // help and administration
-  'Help': 'Ajuda', 'Ask us anything about your sites. We answer here, usually the same day.': 'Pergunta-nos o que quiseres sobre os teus sites. Respondemos aqui, normalmente no próprio dia.',
+  'Help': 'Ajuda', 'Ask us anything about your sites. The FBNEX assistant answers in a minute or two, and the team the same day if needed.': 'Pergunta-nos o que quiseres sobre os teus sites. O assistente FBNEX responde num ou dois minutos, e a equipa no próprio dia se for preciso.',
+  'FBNEX assistant:': 'Assistente FBNEX:', 'FBNEX team:': 'Equipa FBNEX:', 'Assistant (automatic):': 'Assistente (automático):',
+  'Automatic answer. The FBNEX team also reads your request and answers here if needed.': 'Resposta automática. A equipa FBNEX também lê o teu pedido e responde aqui se for preciso.',
+  'Automatic answer.': 'Resposta automática.', 'The FBNEX assistant is writing an answer…': 'O assistente FBNEX está a escrever uma resposta…',
   'Ask for help': 'Pedir ajuda', 'What is it about?': 'Sobre o que é?', 'For example: my site does not open': 'Por exemplo: o meu site não abre',
   'Tell us what happened': 'Conta-nos o que aconteceu', 'Send': 'Enviar',
   'The name of the site and what you expected help us most. Never write passwords here.': 'O nome do site e o que esperavas que acontecesse ajudam-nos muito. Nunca escrevas palavras-passe aqui.',

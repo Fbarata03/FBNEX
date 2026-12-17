@@ -7,6 +7,7 @@ import { docker, dockerStream, followLogs, dockerAvailable } from './docker.mjs'
 import { installationToken, resolveCommit, downloadTarball } from './github.mjs';
 import { createProxy } from './proxy.mjs';
 import { createEngine } from './engine.mjs';
+import { createAssistant } from './assistant.mjs';
 
 const envFile = fileURLToPath(new URL('../.env', import.meta.url));
 if (existsSync(envFile)) process.loadEnvFile(envFile);
@@ -80,6 +81,16 @@ const timers = [
   }),
 ];
 setTimeout(() => engine.runtime.backupDatabases().catch((error) => console.error(`[backups] ${error.message}`)), 120_000);
+// FBNEX assistant: first answers to help requests from the open-source model on this server.
+if (env.ASSISTANT_URL) {
+  const assistant = createAssistant({ sb, url: env.ASSISTANT_URL, model: env.ASSISTANT_MODEL || 'qwen2.5:3b' });
+  let answering = false; // one answer at a time; a slow answer must not overlap the next tick
+  timers.push(every(20_000, 'assistant', async () => {
+    if (answering) return;
+    answering = true;
+    try { while (await assistant.answerNext()); } finally { answering = false; }
+  }));
+} else console.log('ASSISTANT_URL is not set; help requests wait for an administrator.');
 if (config.publicIp) timers.push(every(60_000, 'domains', () => engine.runtime.syncDomains()));
 else console.log('ENGINE_PUBLIC_IP is not set; custom domains are not verified.');
 
