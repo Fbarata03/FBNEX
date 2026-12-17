@@ -54,9 +54,9 @@
   --bad-soft: rgb(197 41 31 / .07);
   --bad-ink: #8a1c13;
 
-  --r-sm: 4px;
+  --r-sm: 10px;
   --r: 6px;
-  --r-lg: 10px;
+  --r-lg: 18px;
   --ease: cubic-bezier(.22, .8, .2, 1);
 
   --sidebar: 248px;
@@ -735,3 +735,13 @@ body.site-look { --r-sm: 2px; --r: 2px; --r-lg: 4px; }
 /* The main action above the menu: the brand blue, white text at 7:1 */
 .sidebar .btn--primary { background: #1f2de6; border-color: #1f2de6; color: #fff; }
 .sidebar .btn--primary:hover { background: #2a39f0; }
+
+/* Calm and round, after the references: a soft blue light, pill buttons, a pill for "you are here" */
+.main { background: radial-gradient(40% 32% at 92% 0%, rgb(64 140 255 / .10), transparent 70%), var(--bg); }
+.btn { border-radius: 999px; }
+.sidebar { background: #ffffff; }
+.nav__link { border-radius: 999px; position: relative; }
+.nav__link[aria-current="page"] { background: var(--signal-soft); box-shadow: inset 0 0 0 1px rgb(31 45 230 / .18); }
+.nav__link[aria-current="page"]::before { content: ""; position: absolute; left: -12px; top: 9px; bottom: 9px; width: 3px; border-radius: 0 3px 3px 0; background: var(--signal); }
+.card { box-shadow: 0 1px 2px rgb(10 15 44 / .04), 0 10px 30px -20px rgb(10 15 44 / .18); }
+.toast { box-shadow: 0 12px 32px -12px rgb(10 15 44 / .35); }

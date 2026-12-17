@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-PT" data-type="software" data-radius="sharp" data-ground="sky" data-buttons="arrow" data-motion>
+<html lang="pt-PT" data-type="software" data-radius="round" data-ground="sky" data-buttons="arrow" data-motion>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -67,6 +67,14 @@
 @media (min-width: 1280px) {
   main > section:not(.hero):not(.g2), footer.closing { height: auto; min-height: calc(var(--h, 1) * 100svh); }
 }
+/* Soft blue light on a calm ground, round corners and pill buttons */
+.hero { background: radial-gradient(34% 40% at 84% 14%, rgb(64 140 255 / .26), transparent 70%), radial-gradient(28% 34% at 8% 62%, rgb(0 180 255 / .16), transparent 70%), var(--bg); }
+#precos { background: radial-gradient(40% 50% at 50% 30%, rgb(64 140 255 / .10), transparent 70%), var(--bg); }
+.card { border-radius: 20px; border: 1px solid rgb(10 15 44 / .07); }
+.btn.btn--primary, .btn.btn--outline { border-radius: 999px; }
+.hero__window { border-radius: 24px; overflow: hidden; box-shadow: 0 30px 80px -40px rgb(31 45 230 / .45); }
+.card.price--featured { box-shadow: 0 24px 60px -28px rgb(31 45 230 / .5); }
+.how img { border-radius: 14px; }
 /* Type scale: H1 40-72, H2 28-48, H3 20-24; no H2 larger than the H1 */
 .hero h1 { font-size: clamp(40px, 6vw, 72px); }
 main h2, .closing h2 { font-size: clamp(28px, 3.4vw, 48px); line-height: 1.12; }
