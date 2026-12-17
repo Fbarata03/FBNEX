@@ -296,6 +296,7 @@ try {
   await click('[data-action="admin-access"]');
   await waitFor(`document.querySelector('[aria-labelledby="card-accounts"] .card__head p')?.textContent === 'Nobody is waiting'`, 'approved');
   check('approving gives the account deploy access', await ev(`JSON.parse(sessionStorage.getItem('fake-supabase-db')).profiles.find((p) => p.id === 'u-waiting').can_deploy === true`));
+  check('the administrator sees the server capacity', /3\.0 GB reserved of 23\.4 GB/.test(await text('.capacity__text')));
   check('the administrator sees the help request', (await text('[aria-labelledby="card-help-requests"] .card__head p')) === '1 open');
   await ev(`document.querySelector('.support-answer textarea').value = 'Já está resolvido.'`);
   await click('.support-answer [type="submit"]');

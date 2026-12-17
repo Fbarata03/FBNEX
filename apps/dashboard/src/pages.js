@@ -452,7 +452,7 @@ const supportBadge = (status) => Badge(...(SUPPORT_STATE[status] ?? [status, 'ne
 async function admin(ctx) {
   const header = PageHeader({ title: 'Administration', description: 'Help requests, accounts and every site on FBNEX.' });
   if (!ctx.live || !ctx.profile?.is_admin) return notFound();
-  const [requests, accounts, sites] = await Promise.all([api.adminSupport(), api.adminAccounts(), api.adminSites()]);
+  const [requests, accounts, sites, capacity] = await Promise.all([api.adminSupport(), api.adminAccounts(), api.adminSites(), api.adminServerCapacity().catch(() => null)]);
   const open = requests.filter((r) => r.status === 'open').length;
   const waiting = accounts.filter((a) => !a.can_deploy).length;
 
@@ -506,7 +506,13 @@ async function admin(ctx) {
     body: sites.length ? `<div class="table-wrap"><table class="table"><thead><tr><th scope="col">Site</th><th scope="col">Owner</th><th scope="col">Address</th><th scope="col">State</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead><tbody>${sites.map(site).join('')}</tbody></table></div>` : '<p class="muted card__body">No sites yet.</p>',
     bodyClass: '',
   });
-  return `${header}<div class="stack">${supportCard}${accountsCard}${sitesCard}</div>`;
+  const used = capacity ? Math.round((capacity.reserved_mb / capacity.capacity_mb) * 100) : 0;
+  const capacityCard = capacity ? Card({
+    title: 'Server capacity', description: `${capacity.running} parts running`,
+    body: `<div class="capacity" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${used}" aria-label="Server capacity used"><span class="capacity__bar${used >= 85 ? ' is-high' : ''}" style="width:${Math.min(used, 100)}%"></span></div>
+      <p class="muted capacity__text">${(capacity.reserved_mb / 1024).toFixed(1)} GB reserved of ${(capacity.capacity_mb / 1024).toFixed(1)} GB (${used}%). New sites wait when it is full; running sites are never stopped.</p>`,
+  }) : '';
+  return `${header}<div class="stack">${capacityCard}${supportCard}${accountsCard}${sitesCard}</div>`;
 }
 
 /* ------------------------------------------------------------ help */

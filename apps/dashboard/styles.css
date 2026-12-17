@@ -694,6 +694,10 @@ body.site-look { --r-sm: 2px; --r: 2px; --r-lg: 4px; }
 .view-as { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; margin: 0 0 16px; padding: 10px 14px; border: 1px dashed var(--line-strong); border-radius: var(--r-lg); font-size: 14px; }
 .view-as label { font-weight: 600; }
 .view-as.is-on { border-style: solid; border-color: var(--warn); background: var(--surface); }
+.capacity { height: 10px; border-radius: 999px; background: var(--hover); overflow: hidden; }
+.capacity__bar { display: block; height: 100%; background: var(--signal); border-radius: inherit; }
+.capacity__bar.is-high { background: var(--warn); }
+.capacity__text { margin: 10px 0 0; }
 .check-inline { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 13px; }
 .btn--block { width: 100%; justify-content: center; }
 .select--sm { height: 32px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--surface-2); color: var(--text); font: inherit; }

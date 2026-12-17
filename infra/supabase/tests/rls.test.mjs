@@ -555,6 +555,21 @@ test('fixed outbound IP: only accounts with the add-on (or administrators) see i
   assert.equal(some.ip, '51.170.51.10');
 });
 
+test('server capacity: a new site waits when the server is full; running sites redeploy freely', async () => {
+  const F = '66666666-6666-4666-8666-666666666666';
+  await rows(db, `insert into auth.users (id, email) values ('${F}', 'f@test.dev')`);
+  await rows(db, `update public.profiles set can_deploy = true where id = '${F}'`);
+  const [project] = await rows(db, `insert into public.projects (owner_id, name) values ('${F}', 'cap') returning id`);
+  const [live] = await rows(db, `insert into public.services (project_id, name, kind, status) values ('${project.id}', 'live', 'web', 'running') returning id`);
+  const [fresh] = await rows(db, `insert into public.services (project_id, name, kind) values ('${project.id}', 'fresh', 'web') returning id`);
+  const [{ reserved_mb }] = await as(db, 'service_role', null, () => rows(db, 'select reserved_mb from public.server_capacity()'));
+  await rows(db, `update public.app_settings set value = '${reserved_mb + 100}' where key = 'engine_capacity_mb'`);
+  await assert.rejects(asUser(db, F, () => db.query(`select public.request_deploy('${fresh.id}')`)), /FBNEX is full right now/);
+  await asUser(db, F, () => db.query(`select public.request_deploy('${live.id}')`)); // a new version of a running site
+  await assert.rejects(asUser(db, F, () => db.query('select * from public.admin_server_capacity()')), /Administrators only/);
+  await rows(db, `update public.app_settings set value = '24000' where key = 'engine_capacity_mb'`);
+});
+
 test('deleting an account removes everything it owns', async () => {
   const [before] = await rows(db, `select count(*)::int n from public.projects where owner_id = '${USER_B}'`);
   assert.ok(before.n > 0, 'the account owns projects with services and deployments');

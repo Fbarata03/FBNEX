@@ -205,6 +205,7 @@ export function createClient() {
       if (fn === 'admin_sites') {
         return ok(db.services.map((x) => { const p = db.projects.find((y) => y.id === x.project_id); return { id: x.id, name: x.name, kind: x.kind, status: x.status, slug: null, url: db.deployments.find((d) => d.service_id === x.id && d.status === 'live')?.url ?? null, project_id: p?.id, project_name: p?.name, email: emailOf(p?.owner_id), created_at: x.created_at }; }));
       }
+      if (fn === 'admin_server_capacity') return ok([{ reserved_mb: 3072, capacity_mb: 24000, running: db.services.filter((s) => s.status === 'running').length }]);
       if (fn === 'admin_set_plan') {
         const plan = PLANS.find((x) => x.id === args.p_plan); const target = db.profiles.find((p) => p.id === args.p_user);
         if (!plan) return err('Unknown plan', '22023');

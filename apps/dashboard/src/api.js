@@ -176,6 +176,14 @@ export async function billingSummary() {
 export const startCheckout = (plan) => billingPage('billing-checkout', { plan });
 export const openBillingPortal = () => billingPage('billing-portal', {});
 
+/** Administrators: memory reserved by running parts against the server's capacity. */
+export async function adminServerCapacity() {
+  const sb = await client();
+  const { data, error } = await sb.rpc('admin_server_capacity');
+  fail(error);
+  return (Array.isArray(data) ? data[0] : data) ?? null;
+}
+
 export async function adminSetPlan(userId, plan) {
   const sb = await client();
   const { error } = await sb.rpc('admin_set_plan', { p_user: userId, p_plan: plan });
