@@ -49,6 +49,9 @@
 /* Prices: four plans, Pro marked (selectors beat the generic .card > p rules) */
 .card.price { display: flex; flex-direction: column; gap: var(--s-2); }
 .card.price--featured { outline: 2px solid var(--accent); outline-offset: -2px; }
+.price__head { display: flex; align-items: center; gap: 8px; }
+.price__head h3 { margin: 0; }
+.price__head .price__flag { margin: 0 !important; }
 .card.price > h3 > .price__flag { display: inline-block; vertical-align: middle; margin-left: 8px; letter-spacing: 0; font-weight: 500; }
 .card.price > .price__flag, .card.price > h3 > .price__flag { align-self: flex-start; margin: 0 0 var(--s-1); padding: 2px 10px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-size: 13px; line-height: 1.5; }
 .card.price > h3 > .price__flag { margin: 0 0 0 8px; font-size: 12px; }
@@ -60,17 +63,18 @@
 .nav__logo .brand-icon, .footer .brand-icon { width: 28px; height: 28px; border-radius: 7px; flex: none; }
 .nav__logo { display: inline-flex; align-items: center; gap: 10px; }
 .card.price > .price__list { margin-bottom: var(--s-3); }
+/* Sections grow with their content on wide screens too (at least one screen), so nothing ever lies on the next section */
+@media (min-width: 1280px) {
+  main > section:not(.hero):not(.g2), footer.closing { height: auto; min-height: calc(var(--h, 1) * 100svh); }
+}
 /* Type scale: H1 40-72, H2 28-48, H3 20-24; no H2 larger than the H1 */
 .hero h1 { font-size: clamp(40px, 6vw, 72px); }
 main h2, .closing h2 { font-size: clamp(28px, 3.4vw, 48px); line-height: 1.12; }
 main h3 { font-size: clamp(20px, 1.6vw, 24px); }
 .section-head h2 + p, h2 + .t-lead { margin-top: 20px; }
-.hero__note { margin: 16px 0 0; color: var(--muted); font-size: 15px; }
+.hero__note { margin: 16px 0 0; color: #3f4862; font-size: 15px; }
 /* The logo's gradient on the words that matter, and a soft glow behind the hero */
 .brand-glow { background: linear-gradient(90deg, #00b4ff, #3a6bff 60%, #5b5bff); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.hero.ground-inverse { background: radial-gradient(60% 50% at 50% 0%, rgb(0 140 255 / .22), transparent 70%), var(--bg); }
-/* The product window keeps its own light colours on the dark hero */
-.hero.ground-inverse .hero__window { --fx-bg: #ffffff; --fx-ink: #0a0f2c; --fx-muted: #4f5874; --bg: var(--p-bg); --surface: var(--p-surface); --ink: var(--p-ink); --muted: var(--p-muted); --line: color-mix(in oklab, var(--p-ink) 11%, transparent); --card: var(--p-surface); --accent: var(--p-accent); --accent-ink: var(--p-accent-ink); color: var(--p-ink); }
 .card { box-shadow: 0 1px 2px rgb(10 15 44 / .05), 0 8px 24px -16px rgb(10 15 44 / .18); }
 /* How it works: number, words, then the real dashboard picture */
 .how { display: flex; flex-direction: column; gap: var(--s-3); }
@@ -88,15 +92,11 @@ main h3 { font-size: clamp(20px, 1.6vw, 24px); }
 .trust .card h3 { margin: 0 0 var(--s-2); }
 .trust .card p { margin: 0; }
 /* News in the footer: one email field */
-.footer.closing.ground-inverse, .footer.closing.ground-inverse * { --ink: #eef2ff; --muted: #aab3d9; --line: rgb(255 255 255 / .14); }
-.footer.closing.ground-inverse .link, .footer.closing.ground-inverse .footer__legal a { color: #cfe9ff; }
 .form.news { display: block; width: min(100%, 420px); max-width: none; }
-.footer.closing.ground-inverse { background: radial-gradient(50% 60% at 15% 0%, rgb(0 140 255 / .16), transparent 70%), #050a24; color: #eef2ff; }
-.footer.closing.ground-inverse .btn.btn--outline { color: #eef2ff; }
 .news { width: 100%; max-width: 440px; }
 .news .field { display: block; width: 100%; }
 .news__row { display: flex; gap: 8px; width: 100%; }
-.news__row input { flex: 1 1 220px; width: 100%; min-height: 44px; min-width: 0; padding: 0 12px; border: 1px solid rgb(255 255 255 / .35); border-radius: 8px; background: rgb(255 255 255 / .06); color: inherit; font: inherit; }
+.news__row input { flex: 1 1 220px; width: 100%; min-height: 44px; min-width: 0; padding: 0 12px; border: 1px solid #8a93ad; border-radius: 8px; background: #fff; color: inherit; font: inherit; }
 </style>
 <link rel="stylesheet" href="assets/ui/base.css">
 <link rel="stylesheet" href="assets/ui/window/fragment.css">
@@ -169,7 +169,7 @@ main h3 { font-size: clamp(20px, 1.6vw, 24px); }
 </header>
 
 <main id="top">
-  <section class="hero hero--centred ground-inverse" data-enter aria-labelledby="hero-h">
+  <section class="hero hero--centred" data-enter aria-labelledby="hero-h">
     <div class="wrap"><div class="hero-text">
       <div class="hero__c">
         <h1 id="hero-h">Põe o teu site no ar <span class="brand-glow">em minutos</span></h1>
@@ -227,7 +227,7 @@ main h3 { font-size: clamp(20px, 1.6vw, 24px); }
   <section class="section" id="como-funciona" aria-labelledby="como-h">
     <div class="wrap">
       <div class="section-head">
-        <h2 id="como-h">Como funciona. <span class="muted">Três passos, sem configurar servidores.</span></h2>
+        <h2 id="como-h">Três passos até ao teu site no ar. <span class="muted">Sem configurar servidores.</span></h2>
       </div>
       <div class="grid how-grid">
         <article class="card how span-4">
@@ -263,7 +263,7 @@ main h3 { font-size: clamp(20px, 1.6vw, 24px); }
     <div class="wrap">
       <div class="group">
         <div class="section-head">
-          <h2 id="recursos-h">O que a plataforma de deploy inclui. <span class="muted">Serviços, bases de dados e rede no mesmo sítio.</span></h2>
+          <h2 id="recursos-h">Tudo o que o teu site precisa, no mesmo sítio. <span class="muted">Serviços, bases de dados e rede.</span></h2>
         </div>
         <div class="grid">
           <article class="card card--row card--open span-6">
@@ -325,7 +325,7 @@ main h3 { font-size: clamp(20px, 1.6vw, 24px); }
     </div>
   </section>
 
-  <section class="section ground-inverse" id="produto" aria-labelledby="produto-h">
+  <section class="section" id="produto" aria-labelledby="produto-h">
     <div class="wrap">
       <div class="grid grid--top">
         <h2 id="produto-h" class="span-5">Cada deploy da loja num só ecrã</h2>
@@ -407,23 +407,23 @@ main h3 { font-size: clamp(20px, 1.6vw, 24px); }
         <article class="card price span-4" data-plan="starter">
           <h3>Starter</h3><p class="muted price__for">Para freelancers</p>
           <p class="price__amount"><span data-price>9</span> € <small>/ mês</small></p>
-          <ul class="price__list"><li>3 sites ou bases de dados a funcionar</li><li>512 MB de memória por site</li><li>1 base de dados com cópias diárias</li><li>250 MB de ficheiros enviados</li><li>O teu próprio domínio com HTTPS</li><li>Atualizações automáticas pelo GitHub</li><li>Ajuda em português, com o assistente FBNEX</li></ul>
+          <ul class="price__list"><li>3 sites ou bases de dados a funcionar</li><li>512 MB de memória por site</li><li>1 base de dados com cópias diárias</li><li>250 MB de ficheiros enviados</li><li>O teu próprio domínio com HTTPS</li></ul>
           <a class="btn btn--outline" href="apps/dashboard/auth.html#sign-up">Começar 7 dias grátis</a>
         </article>
         <article class="card price price--featured span-4" data-plan="pro">
-          <h3>Pro <span class="price__flag">Recomendado</span></h3><p class="muted price__for">Para programadores</p>
+          <div class="price__head"><h3>Pro</h3><span class="price__flag">Recomendado</span></div><p class="muted price__for">Para programadores</p>
           <p class="price__amount"><span data-price>19</span> € <small>/ mês</small></p>
-          <ul class="price__list"><li>10 sites ou bases de dados a funcionar</li><li>1 GB de memória por site</li><li>3 bases de dados com cópias diárias</li><li>1 GB de ficheiros enviados</li><li>O teu próprio domínio com HTTPS</li><li>Atualizações automáticas pelo GitHub</li><li>Ajuda em português, com o assistente FBNEX</li></ul>
+          <ul class="price__list"><li>10 sites ou bases de dados a funcionar</li><li>1 GB de memória por site</li><li>3 bases de dados com cópias diárias</li><li>1 GB de ficheiros enviados</li><li>O teu próprio domínio com HTTPS</li></ul>
           <a class="btn btn--primary" href="apps/dashboard/auth.html#sign-up">Escolher o Pro</a>
         </article>
         <article class="card price span-4" data-plan="business">
           <h3>Business</h3><p class="muted price__for">Para agências e empresas</p>
           <p class="price__amount"><span data-price>39</span> € <small>/ mês</small></p>
-          <ul class="price__list"><li>25 sites ou bases de dados a funcionar</li><li>2 GB de memória por site</li><li>10 bases de dados com cópias diárias</li><li>3 GB de ficheiros enviados</li><li>O teu próprio domínio com HTTPS</li><li>Atualizações automáticas pelo GitHub</li><li>Ajuda em português, com o assistente FBNEX</li></ul>
+          <ul class="price__list"><li>25 sites ou bases de dados a funcionar</li><li>2 GB de memória por site</li><li>10 bases de dados com cópias diárias</li><li>3 GB de ficheiros enviados</li><li>O teu próprio domínio com HTTPS</li></ul>
           <a class="btn btn--outline" href="apps/dashboard/auth.html#sign-up">Escolher o Business</a>
         </article>
       </div>
-      <p class="price-note"><strong>7 dias grátis no Starter. Pedimos cartão; só cobramos ao 8.º dia.</strong> Pro e Business são cobrados no momento. <strong>IP de saída fixo, +5 € por mês:</strong> os teus sites saem sempre pelo mesmo endereço, para o autorizares na firewall de um banco ou de um serviço de pagamentos. Preços com IVA incluído, pagos através do Stripe.</p>
+      <p class="price-note"><strong>Todos os planos incluem</strong> HTTPS, atualizações automáticas pelo GitHub e ajuda em português. <strong>7 dias grátis no Starter</strong>: pedimos cartão e só cobramos ao 8.º dia. IP de saída fixo: +5 € por mês. Preços com IVA incluído.</p>
     </div>
   </section>
 
@@ -461,7 +461,7 @@ main h3 { font-size: clamp(20px, 1.6vw, 24px); }
   </section>
 </main>
 
-<footer class="footer closing footer--statement ground-inverse" id="contact" aria-labelledby="close-h">
+<footer class="footer closing footer--statement" id="contact" aria-labelledby="close-h">
   <div class="wrap">
     <div class="closing__cta close--type">
       <div class="section-head">

@@ -643,8 +643,6 @@ function planCard(plan, current, trialOpen = false) {
     plan.database_limit ? `${plan.database_limit} ${plan.database_limit === 1 ? 'database' : 'databases'} with daily backups` : 'No database',
     `${plan.storage_limit_mb >= 1000 ? `${plan.storage_limit_mb / 1000} GB` : `${plan.storage_limit_mb} MB`} of uploaded files`,
     plan.custom_domains ? 'Your own domain with HTTPS' : 'Address on fbnex.com with HTTPS',
-    'Automatic updates from GitHub',
-    'Help in Portuguese, with the FBNEX assistant',
   ];
   const isCurrent = plan.id === current;
   const action = isCurrent
@@ -773,6 +771,7 @@ async function plansPage(ctx) {
   const status = `<div class="plan-status"><p><strong>${escapeHtml(PLAN_NAMES[profile?.plan] ?? 'Trial')}</strong> · ${escapeHtml(planStatus(profile))}</p>${manage}</div>`;
   return `${header}${viewAsBar(ctx)}${paidNotice}${overLimitNotice(usage)}${status}${billingPanel(billing)}<div class="plan-grid">${plans.map((p) => planCard(p, profile?.plan, !profile?.stripe_customer_id && !profile?.trial_ends_at)).join('')}</div>${staticIpCard(profile, staticIp)}
     <p class="plan-trial-note">7 free days on Starter. We ask for a card and charge only from day 8.</p>
+    <p class="muted plan-all">Every plan includes HTTPS, automatic updates from GitHub and help in Portuguese.</p>
     <p class="muted plan-foot">Daily database backups can be downloaded on the Databases page; to restore one, ask on the Help page. Secure card payment through Stripe. Need an invoice with your company's VAT number, or to pay by bank transfer? Write to us in <a class="link" href="#/support">Help</a>.</p>`;
 }
 

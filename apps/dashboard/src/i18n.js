@@ -228,7 +228,7 @@ const PT = {
   'Connect your domain': 'Liga o teu domínio', 'Use your own address, such as mysite.pt.': 'Usa o teu próprio endereço, como meusite.pt.', '(optional)': '(opcional)', 'Done': 'Feito', 'To do': 'Por fazer',
   '7 free days on Starter. We ask for a card and charge only from day 8.': '7 dias grátis no Starter. Pedimos cartão; só cobramos ao 8.º dia.',
   'Limits': 'Limites',
-  'Charged today': 'Cobrado hoje',
+  'Charged today': 'Cobrado hoje', 'Every plan includes HTTPS, automatic updates from GitHub and help in Portuguese.': 'Todos os planos incluem HTTPS, atualizações automáticas pelo GitHub e ajuda em português.',
   'Plans': 'Planos', 'Plan': 'Plano', 'See plans': 'Ver planos', 'Trial': 'Teste', 'Your plan': 'O teu plano', 'Most chosen': 'O mais escolhido',
   'Choose Starter': 'Escolher Starter', 'Choose Pro': 'Escolher Pro', 'Choose Business': 'Escolher Business',
   'To try one simple site': 'Para experimentar um site simples', 'For freelancers': 'Para freelancers', 'For developers': 'Para programadores', 'For agencies and companies': 'Para agências e empresas',

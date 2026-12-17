@@ -14,8 +14,6 @@ export function features(plan) {
     plan.database_limit ? `${plan.database_limit} ${plan.database_limit === 1 ? 'base de dados com cópias diárias' : 'bases de dados com cópias diárias'}` : 'Sem base de dados',
     `${size(plan.storage_limit_mb)} de ficheiros enviados`,
     plan.custom_domains ? 'O teu próprio domínio com HTTPS' : 'Endereço em fbnex.com com HTTPS',
-    'Atualizações automáticas pelo GitHub',
-    'Ajuda em português, com o assistente FBNEX',
   ];
 }
 
