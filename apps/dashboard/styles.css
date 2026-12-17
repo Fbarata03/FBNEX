@@ -745,3 +745,35 @@ body.site-look { --r-sm: 2px; --r: 2px; --r-lg: 4px; }
 .nav__link[aria-current="page"]::before { content: ""; position: absolute; left: -12px; top: 9px; bottom: 9px; width: 3px; border-radius: 0 3px 3px 0; background: var(--signal); }
 .card { box-shadow: 0 1px 2px rgb(10 15 44 / .04), 0 10px 30px -20px rgb(10 15 44 / .18); }
 .toast { box-shadow: 0 12px 32px -12px rgb(10 15 44 / .35); }
+
+/* ============================================================ graphite glass (the owner's references)
+   A near-black ground with soft beams of light, glass panels with a thin light edge, monochrome text,
+   white pill buttons and one glowing accent: the logo's blue. Declared last, so it wins. */
+:root {
+  --shell: #0e0f12; --bg: #08090b; --surface: #121317; --surface-2: #17181d; --hover: #1c1e24;
+  --line: rgb(255 255 255 / .08); --line-strong: rgb(255 255 255 / .18);
+  --text: #f4f5f7; --text-2: #d9dbe1; --muted: #a1a6b2; --dim: #8d92a0;
+  --signal: #6b97ff; --signal-hover: #86abff; --signal-press: #5582f0; --signal-ink: #050a24;
+  --signal-soft: rgb(107 151 255 / .14); --signal-line: rgb(107 151 255 / .5);
+  --flag: #ff8a3d; --flag-hover: #ff9d5c; --flag-ink: #1a0c02;
+  --ok: #3ecf8e; --ok-soft: rgb(62 207 142 / .13); --ok-ink: #8ee8bd;
+  --warn: #f5a524; --warn-soft: rgb(245 165 36 / .13); --warn-ink: #f9c873;
+  --bad: #ff6b6b; --bad-soft: rgb(255 107 107 / .13); --bad-ink: #ffa3a3;
+  --r: 12px; --r-sm: 12px; --r-lg: 22px;
+  color-scheme: dark;
+}
+body { background: radial-gradient(45% 40% at 72% -8%, rgb(255 255 255 / .08), transparent 70%), radial-gradient(40% 40% at 8% 108%, rgb(58 107 255 / .16), transparent 70%), #08090b; background-attachment: fixed; color: var(--text); }
+.main { background: transparent; }
+.sidebar { background: rgb(255 255 255 / .03); border-right: 1px solid var(--line); backdrop-filter: blur(20px); }
+.topbar { background: rgb(8 9 11 / .72); backdrop-filter: blur(14px); }
+.card, .account-state, .first-steps, .bill, .addon, .plan-card, .view-as, .plan-notice {
+  background: rgb(255 255 255 / .035); border: 1px solid var(--line); backdrop-filter: blur(16px);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .06), 0 20px 50px -30px rgb(0 0 0 / .8);
+}
+.plan-card--featured { border: 1px solid rgb(107 151 255 / .55); box-shadow: inset 0 1px 0 rgb(255 255 255 / .08), 0 0 40px -12px rgb(58 107 255 / .55); }
+.btn--primary, .sidebar .btn--primary { background: #ffffff; border-color: #ffffff; color: #0b0b0c; }
+.btn--primary:hover, .sidebar .btn--primary:hover { background: #e8e9ee; border-color: #e8e9ee; }
+.nav__link[aria-current="page"] { background: rgb(255 255 255 / .07); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .12); color: var(--text); }
+.nav__link[aria-current="page"]::before { background: var(--signal); box-shadow: 0 0 12px var(--signal); }
+input, select, textarea { color: var(--text); }
+.toast { background: #17181d; }

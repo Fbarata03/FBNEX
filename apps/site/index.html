@@ -32,9 +32,10 @@
 <link rel="stylesheet" href="assets/icons/icon.css">
 <style>
 :root {
-  /* The logo's colours: a night-navy ground, the brand blue for actions, a cyan light */
-  --p-bg: #f4f6fb; --p-surface: #ffffff; --p-ink: #0a0f2c; --p-muted: #4f5874;
-  --p-accent: #1f2de6; --p-accent-ink: #ffffff; --p-action: #1f2de6; --p-action-ink: #ffffff;
+  /* Graphite glass (the owner's references): a near-black ground, glass panels, white pill actions,
+     one glowing accent from the logo's blue */
+  --p-bg: #08090b; --p-surface: #121317; --p-ink: #f4f5f7; --p-muted: #a1a6b2;
+  --p-accent: #6b97ff; --p-accent-ink: #050a24; --p-action: #ffffff; --p-action-ink: #0b0b0c;
   --p-inv-bg: #050a24; --p-inv-surface: #0d1640; --p-inv-ink: #eef2ff; --p-inv-muted: #aab3d9;
   --p-inv-accent: #6ad8ff; --p-inv-accent-ink: #050a24; --p-inv-action: #ffffff; --p-inv-action-ink: #050a24;
   --font-display: "Instrument Sans", system-ui, sans-serif;
@@ -51,7 +52,9 @@
 .card.price--featured { outline: 2px solid var(--accent); outline-offset: -2px; }
 .price__head { display: flex; align-items: center; gap: 8px; }
 .price__head h3 { margin: 0; }
-.price__head .price__flag { margin: 0 !important; }
+.price__head .price__flag { margin: 0 !important; padding: 2px 10px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-size: 12px; font-weight: 600; line-height: 1.6; }
+/* The product window keeps its own light colours on the dark ground */
+.hero__window { --fx-bg: #ffffff; --fx-ink: #0a0f2c; --fx-muted: #4f5874; }
 .card.price > h3 > .price__flag { display: inline-block; vertical-align: middle; margin-left: 8px; letter-spacing: 0; font-weight: 500; }
 .card.price > .price__flag, .card.price > h3 > .price__flag { align-self: flex-start; margin: 0 0 var(--s-1); padding: 2px 10px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-size: 13px; line-height: 1.5; }
 .card.price > h3 > .price__flag { margin: 0 0 0 8px; font-size: 12px; }
@@ -68,22 +71,22 @@
   main > section:not(.hero):not(.g2), footer.closing { height: auto; min-height: calc(var(--h, 1) * 100svh); }
 }
 /* Soft blue light on a calm ground, round corners and pill buttons */
-.hero { background: radial-gradient(34% 40% at 84% 14%, rgb(64 140 255 / .26), transparent 70%), radial-gradient(28% 34% at 8% 62%, rgb(0 180 255 / .16), transparent 70%), var(--bg); }
-#precos { background: radial-gradient(40% 50% at 50% 30%, rgb(64 140 255 / .10), transparent 70%), var(--bg); }
-.card { border-radius: 20px; border: 1px solid rgb(10 15 44 / .07); }
+.hero { background: radial-gradient(40% 46% at 78% -6%, rgb(255 255 255 / .10), transparent 70%), radial-gradient(34% 40% at 6% 70%, rgb(58 107 255 / .20), transparent 70%), var(--bg); }
+#precos { background: radial-gradient(40% 50% at 50% 30%, rgb(58 107 255 / .14), transparent 70%), var(--bg); }
+.card { border-radius: 22px; border: 1px solid rgb(255 255 255 / .08); background: rgb(255 255 255 / .035); backdrop-filter: blur(16px); }
 .btn.btn--primary, .btn.btn--outline { border-radius: 999px; }
-.hero__window { border-radius: 24px; overflow: hidden; box-shadow: 0 30px 80px -40px rgb(31 45 230 / .45); }
-.card.price--featured { box-shadow: 0 24px 60px -28px rgb(31 45 230 / .5); }
+.hero__window { border-radius: 24px; overflow: hidden; border: 1px solid rgb(255 255 255 / .1); box-shadow: 0 0 80px -30px rgb(58 107 255 / .6); }
+.card.price--featured { border-color: rgb(107 151 255 / .55); box-shadow: 0 0 50px -16px rgb(58 107 255 / .6); }
 .how img { border-radius: 14px; }
 /* Type scale: H1 40-72, H2 28-48, H3 20-24; no H2 larger than the H1 */
 .hero h1 { font-size: clamp(40px, 6vw, 72px); }
 main h2, .closing h2 { font-size: clamp(28px, 3.4vw, 48px); line-height: 1.12; }
 main h3 { font-size: clamp(20px, 1.6vw, 24px); }
 .section-head h2 + p, h2 + .t-lead { margin-top: 20px; }
-.hero__note { margin: 16px 0 0; color: #3f4862; font-size: 15px; }
+.hero__note { margin: 16px 0 0; color: var(--muted); font-size: 15px; }
 /* The logo's gradient on the words that matter, and a soft glow behind the hero */
 .brand-glow { background: linear-gradient(90deg, #00b4ff, #3a6bff 60%, #5b5bff); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.card { box-shadow: 0 1px 2px rgb(10 15 44 / .05), 0 8px 24px -16px rgb(10 15 44 / .18); }
+.card { box-shadow: inset 0 1px 0 rgb(255 255 255 / .06), 0 24px 60px -36px rgb(0 0 0 / .9); }
 /* How it works: number, words, then the real dashboard picture */
 .how { display: flex; flex-direction: column; gap: var(--s-3); }
 .card.how > .how__n { color: var(--accent-ink); }
@@ -104,7 +107,7 @@ main h3 { font-size: clamp(20px, 1.6vw, 24px); }
 .news { width: 100%; max-width: 440px; }
 .news .field { display: block; width: 100%; }
 .news__row { display: flex; gap: 8px; width: 100%; }
-.news__row input { flex: 1 1 220px; width: 100%; min-height: 44px; min-width: 0; padding: 0 12px; border: 1px solid #8a93ad; border-radius: 8px; background: #fff; color: inherit; font: inherit; }
+.news__row input { flex: 1 1 220px; width: 100%; min-height: 44px; min-width: 0; padding: 0 12px; border: 1px solid rgb(255 255 255 / .2); border-radius: 999px; background: rgb(255 255 255 / .04); color: inherit; font: inherit; }
 </style>
 <link rel="stylesheet" href="assets/ui/base.css">
 <link rel="stylesheet" href="assets/ui/window/fragment.css">
