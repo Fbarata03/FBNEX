@@ -8,6 +8,12 @@ Cloud hosting and deployment SaaS: connect a GitHub repository and every push be
 
 ## What is here
 
+## Folder map: browser and server
+
+- **Browser** (runs in the visitor's browser): `apps/site` (fbnex.com), `apps/dashboard` (dashboard and sign-in).
+- **Server** (runs on servers): `services/engine` (the Cloud Engine on Oracle), `infra/supabase` (database, migrations, payment and GitHub functions), `infra/engine-server` (server setup).
+- **Around them**: `tests` (browser tests), `docs`, `.github` (publishing, CI and uptime), `packages` (not started).
+
 | Path | What it is | State |
 | `apps/site/` | The website (pt-PT): landing page that invites people to create a free account and publish (folder or GitHub), with an Entrar link to the dashboard and an email form for news; privacy and terms pages; the early access form script; the audited production assets with their icon credits | Live on fbnex.com; GitHub Pages publishes this folder |
 | `apps/site/` | The website (pt-PT): landing page that (pt-PT): invites people to create a free account and publish (folder or GitHub), with an Entrar link to the dashboard; the email form stays for news plus privacy and terms pages, the early access form script and the audited production assets | Live on fbnex.com; GitHub Pages publishes this folder |
