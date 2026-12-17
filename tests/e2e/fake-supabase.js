@@ -9,7 +9,7 @@ const ok = (data, extra = {}) => ({ data, error: null, ...extra });
 const err = (message, code) => ({ data: null, error: { message, code } });
 const PLANS = [
   { id: 'free', name: 'No plan', price_cents: 0, service_limit: 0, storage_limit_mb: 25, memory_mb: 256, database_limit: 0, custom_domains: false, sort: 0 },
-  { id: 'trial', name: 'Trial', price_cents: 0, service_limit: 10, storage_limit_mb: 1000, memory_mb: 1024, database_limit: 3, custom_domains: true, sort: 1 },
+  { id: 'trial', name: 'Trial', price_cents: 0, service_limit: 3, storage_limit_mb: 250, memory_mb: 512, database_limit: 1, custom_domains: true, sort: 1 },
   { id: 'starter', name: 'Starter', price_cents: 900, service_limit: 3, storage_limit_mb: 250, memory_mb: 512, database_limit: 1, custom_domains: true, sort: 2 },
   { id: 'pro', name: 'Pro', price_cents: 1900, service_limit: 10, storage_limit_mb: 1000, memory_mb: 1024, database_limit: 3, custom_domains: true, sort: 3 },
   { id: 'business', name: 'Business', price_cents: 3900, service_limit: 25, storage_limit_mb: 3000, memory_mb: 2048, database_limit: 10, custom_domains: true, sort: 4 },

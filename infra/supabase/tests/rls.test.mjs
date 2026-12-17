@@ -479,7 +479,7 @@ test('plans: anyone reads the prices; new accounts start a 7-day trial with its 
   const C = '33333333-3333-4333-8333-333333333333';
   await rows(db, `insert into auth.users (id, email) values ('${C}', 'c@test.dev')`);
   const [p] = await rows(db, `select plan, service_limit, storage_limit_mb, memory_mb, database_limit, custom_domains, trial_ends_at > now() + interval '6 days' as week from public.profiles where id = '${C}'`);
-  assert.deepEqual({ ...p }, { plan: 'trial', service_limit: 10, storage_limit_mb: 1000, memory_mb: 1024, database_limit: 3, custom_domains: true, week: true });
+  assert.deepEqual({ ...p }, { plan: 'trial', service_limit: 3, storage_limit_mb: 250, memory_mb: 512, database_limit: 1, custom_domains: true, week: true });
 });
 
 test('plans: users cannot change their own plan or limits; only the service role and administrators can', async () => {

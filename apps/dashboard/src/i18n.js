@@ -325,7 +325,7 @@ const PT_PATTERNS = [
   [/^Fixed IP (added|removed) for (.+)\.$/, (m, what, name) => `IP fixo ${what === 'added' ? 'juntado' : 'retirado'} a ${name}.`],
   [/^(.+) Fixed outbound IP included\.$/, (m, rest) => `${translateText(rest)} IP de saída fixo incluído.`],
   [/^Your plan runs (\d+) at once and (\d+) are running\. Remove (\d+) by (.+), or the newest will be stopped \(their data is kept\)\.$/, 'O teu plano permite $1 ao mesmo tempo e tens $2 a funcionar. Retira $3 até $4, ou os mais recentes param (os dados ficam guardados).'],
-  [/^Free trial with Pro limits: (.+)\. Choose a plan to keep them\.$/, (m, left) => `Teste grátis com os limites do Pro: ${translateText(left)}. Escolhe um plano para os manteres.`],
+  [/^Free trial of the Starter plan: (.+)\. Choose a plan to keep your sites online\.$/, (m, left) => `Teste grátis do plano Starter: ${translateText(left)}. Escolhe um plano para manteres os sites no ar.`],
   [/^(\w+) plan\.(?: Renews on (.+)\.)?$/, (m, plan, date) => `Plano ${plan}.${date ? ` Renova a ${date}.` : ''}`],
   [/^(\w+) plan$/, 'Plano $1'],
   [/^(.+) is now on the (.+) plan\.$/, '$1 passou para o plano $2.'],

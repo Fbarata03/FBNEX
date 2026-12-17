@@ -557,7 +557,7 @@ function daysLeft(until) {
 /** One sentence about the account's plan: trial days left, renewal date, or what Free includes. */
 function planStatus(profile) {
   if (!profile) return 'Start with a 7-day free trial. No card needed.';
-  if (profile.plan === 'trial') return `Free trial with Pro limits: ${daysLeft(profile.trial_ends_at)}. Choose a plan to keep them.`;
+  if (profile.plan === 'trial') return `Free trial of the Starter plan: ${daysLeft(profile.trial_ends_at)}. Choose a plan to keep your sites online.`;
   if (profile.plan === 'free') return 'Your free trial has ended. Choose a plan to publish your sites again; their files and data are kept.';
   const renews = profile.plan_renews_at ? ` Renews on ${new Date(profile.plan_renews_at).toLocaleDateString('en-GB')}.` : '';
   return `${PLAN_NAMES[profile.plan] ?? profile.plan} plan.${renews}`;
