@@ -5,7 +5,7 @@ import * as api from './api.js';
 import { startTranslation, setLanguage } from './i18n.js';
 import { inspectRepository, parseRepository } from './inspect.js';
 import { describeZip, filesFromDrop, zipFolderInput } from './upload.js';
-import { NAV_GROUPS, NAV_ITEMS, PLAN_NAMES, viewAsPlan, activityPanel, domainForm, projectForm, resolveRoute, serviceForm, variablesForm } from './pages.js';
+import { NAV_GROUPS, NAV_ITEMS, PLAN_NAMES, viewAsPlan, activityPanel, canPublish, domainForm, projectForm, resolveRoute, serviceForm, variablesForm } from './pages.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -521,11 +521,19 @@ async function checkUpload(getZip) {
   ctx.wizard = { step: 'checking', input: '' };
   if (location.hash !== '#/new') location.hash = '#/new'; // the overview's drop zone continues in the assistant
   await render();
+  let result;
   try {
     const { blob, name } = await getZip();
-    ctx.wizard = { step: 2, result: await describeZip(blob, name) };
+    result = await describeZip(blob, name);
+    ctx.wizard = { step: 2, result };
   } catch (err) {
     ctx.wizard = { step: 1, input: '', error: err.message };
+  }
+  // Like a drop on Netlify: when there is nothing to decide (no database, a usable name, an account
+  // that can publish), the files go live at once under the folder's name. Otherwise step 2 asks.
+  const nothingToAsk = result?.ok && !result.postgres && !result.redis && /^[a-z][a-z0-9-]{0,39}$/.test(result.suggestedName ?? '');
+  if (nothingToAsk && ctx.live && !viewAsPlan(ctx) && canPublish(ctx.profile)) {
+    try { await publishFound(result.suggestedName, {}); return; } catch (err) { toast(err.message, 'error'); }
   }
   await render();
 }
@@ -583,25 +591,28 @@ async function uploadNewVersion(serviceId, file) {
 async function publishSite(form) {
   if (!validate(form)) return;
   const values = new FormData(form);
-  const name = String(values.get('name')).trim();
-  const { result, repoId } = ctx.wizard;
   const button = form.querySelector('[type="submit"]');
-  await runBusy(button, async () => {
-    const project = await api.createProjectWithFreeName(name, result.source === 'upload' ? `Published from uploaded files (${result.fileName})` : `Published from ${result.fullName}`);
-    const fromUpload = result.source === 'upload';
-    await api.createService(project.id, { name, kind: 'web', repository: fromUpload ? null : result.fullName });
-    if (values.get('postgres')) await api.createService(project.id, { name: 'db', kind: 'postgres' });
-    if (values.get('redis')) await api.createService(project.id, { name: 'cache', kind: 'redis' });
-    if (repoId) await api.selectGitHubRepository(repoId, true, project.id).catch(() => {});
-    const created = await api.getProject(project.id);
-    const site = created.services.find((s) => s.kind === 'web');
-    // Databases first, so their addresses exist when the site starts.
-    for (const s of created.services.filter((x) => x.kind !== 'web')) await api.requestDeploy(s.id);
-    if (fromUpload) await api.requestUploadDeploy(site.id, await api.uploadSiteFiles(site.id, result.blob));
-    else await api.requestDeploy(site.id);
-    ctx.wizard = null;
-    location.hash = `#/publishing/${site.id}`;
-  }).catch((err) => toast(err.message, 'error'));
+  await runBusy(button, () => publishFound(String(values.get('name')).trim(), { postgres: values.get('postgres'), redis: values.get('redis') }))
+    .catch((err) => toast(err.message, 'error'));
+}
+
+/** Creates the project, its site (and any databases asked for) and starts publishing. */
+async function publishFound(name, wants) {
+  const { result, repoId } = ctx.wizard;
+  const project = await api.createProjectWithFreeName(name, result.source === 'upload' ? `Published from uploaded files (${result.fileName})` : `Published from ${result.fullName}`);
+  const fromUpload = result.source === 'upload';
+  await api.createService(project.id, { name, kind: 'web', repository: fromUpload ? null : result.fullName });
+  if (wants.postgres) await api.createService(project.id, { name: 'db', kind: 'postgres' });
+  if (wants.redis) await api.createService(project.id, { name: 'cache', kind: 'redis' });
+  if (repoId) await api.selectGitHubRepository(repoId, true, project.id).catch(() => {});
+  const created = await api.getProject(project.id);
+  const site = created.services.find((s) => s.kind === 'web');
+  // Databases first, so their addresses exist when the site starts.
+  for (const s of created.services.filter((x) => x.kind !== 'web')) await api.requestDeploy(s.id);
+  if (fromUpload) await api.requestUploadDeploy(site.id, await api.uploadSiteFiles(site.id, result.blob));
+  else await api.requestDeploy(site.id);
+  ctx.wizard = null;
+  location.hash = `#/publishing/${site.id}`;
 }
 
 document.addEventListener('submit', async (e) => {

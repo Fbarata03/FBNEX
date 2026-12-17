@@ -265,10 +265,9 @@ try {
   const { root } = await send('DOM.getDocument', { depth: -1 });
   const { nodeId } = await send('DOM.querySelector', { nodeId: root.nodeId, selector: '#wizard-zip' });
   await send('DOM.setFileInputFiles', { nodeId, files: [zipPath] });
-  await waitFor(`document.querySelector('.wizard-kind')`, 'upload described', 15000);
-  check('an uploaded folder is recognised as a static site', (await text('.wizard-kind strong')) === 'A static site (HTML)' && (await ev(`document.querySelector('#wizard-name').value`)) === 'my-site');
-  await click('[data-form="wizard-publish"] [type="submit"]');
-  await waitFor(`location.hash.startsWith('#/publishing/') && document.querySelector('.progress-track')`, 'publishing the upload', 10000);
+  // Like a drop on Netlify: a static folder needs no answers, so it is published at once.
+  await waitFor(`location.hash.startsWith('#/publishing/') && document.querySelector('.progress-track')`, 'publishing the upload', 15000);
+  check('a dropped static folder is published at once under its own name', await ev(`(() => { const db = JSON.parse(sessionStorage.getItem('fake-supabase-db')); return db.services.some((s) => s.name === 'my-site' && s.kind === 'web'); })()`));
   check('the files are uploaded and their deployment is queued', await ev(`(() => { const db = JSON.parse(sessionStorage.getItem('fake-supabase-db')); const d = db.deployments.find((x) => x.source_path); return Boolean(d && d.status === 'queued' && db.uploads?.some((u) => u.bucket === 'uploads' && u.path === d.source_path)); })()`));
   // 12c. Anyone asks for help from the Help page.
   await ev(`location.hash = '#/support'`);
