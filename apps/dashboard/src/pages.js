@@ -741,7 +741,8 @@ function staticIpCard(profile, ip) {
       : '<p class="muted">Available with any paid plan.</p>';
   return `<section class="addon" data-addon="static-ip" aria-labelledby="addon-ip-title">
     <div><h2 id="addon-ip-title" class="addon__title">Fixed outbound IP <span class="addon__price">€5 / month</span></h2>
-      <p class="muted">Your sites always reach the internet from the same address, so you can allow it in the firewall of a bank, a payment provider or a database. It is shared by the sites on FBNEX and never changes without notice.</p></div>
+      <p class="muted">Your sites always reach the internet from the same address, so you can allow it in the firewall of a bank, a payment provider or a database. It is shared by the sites on FBNEX and never changes without notice.</p>
+      <ol class="addon__steps"><li>Add it to your plan for 5 € a month.</li><li>Your fixed address appears right here.</li><li>Copy it into the allow list of your bank, payment provider or database.</li></ol></div>
     <div class="addon__action">${action}</div>
   </section>`;
 }

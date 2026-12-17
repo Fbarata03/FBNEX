@@ -866,3 +866,5 @@ body.site-look .auth__card::before { content: ""; position: absolute; inset: -1p
 body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; line-height: 1.6; }
 h1, h2, h3 { font-weight: 650; letter-spacing: -0.025em; line-height: 1.12; text-wrap: balance; }
 p { text-wrap: pretty; }
+
+.addon__steps { margin: 10px 0 0; padding-left: 20px; display: grid; gap: 4px; color: var(--text-2); font-size: 14px; }
