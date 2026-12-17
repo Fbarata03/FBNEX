@@ -333,6 +333,11 @@ try {
   await click('[data-action="choose-plan"][data-plan="pro"]');
   await waitFor(`/Payments are not switched on yet/.test(document.querySelector('#toast')?.textContent ?? '')`, 'payments off message');
   check('choosing a plan before Stripe is connected says how to get one', true);
+  await ev(`(() => { const db = JSON.parse(sessionStorage.getItem('fake-supabase-db')); const me = db.profiles.find((p) => p.id === db.session.user.id); me.was_plan = me.plan; me.plan = 'starter'; sessionStorage.setItem('fake-supabase-db', JSON.stringify(db)); })()`);
+  await ev(`location.hash = '#/plans/paid'`);
+  await waitFor(`/Starter plan is active/.test(document.querySelector('.plan-notice--ok')?.textContent ?? '')`, 'back from Stripe');
+  check('coming back from Stripe confirms the new plan on its own', /Publish a site/.test(await text('.plan-notice--ok')));
+  await ev(`(() => { const db = JSON.parse(sessionStorage.getItem('fake-supabase-db')); const me = db.profiles.find((p) => p.id === db.session.user.id); me.plan = me.was_plan; sessionStorage.setItem('fake-supabase-db', JSON.stringify(db)); })()`);
   check('the sidebar has a Plans link', !!(await ev(`document.querySelector('.nav__link[data-path="plans"]')`)));
   await ev(`(() => { const db = JSON.parse(sessionStorage.getItem('fake-supabase-db')); const me = db.profiles.find((p) => p.id === db.session.user.id); me.over_limit_since = new Date().toISOString(); me.service_limit = 0; sessionStorage.setItem('fake-supabase-db', JSON.stringify(db)); })()`);
   await ev(`location.hash = '#/overview'`);

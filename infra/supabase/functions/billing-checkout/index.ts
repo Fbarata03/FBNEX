@@ -56,7 +56,7 @@ Deno.serve(async (req) => {
       payment_method_collection: 'always',
       allow_promotion_codes: true,
       locale: 'pt',
-      success_url: `${DASHBOARD}#/plans?paid=1`,
+      success_url: `${DASHBOARD}#/plans/paid`,
       cancel_url: `${DASHBOARD}#/plans`,
     });
     return json({ url: session.url });

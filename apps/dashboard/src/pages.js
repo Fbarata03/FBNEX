@@ -702,11 +702,20 @@ async function plansPage(ctx) {
     : simulated ? [await api.listPlans(), null, null, simulated in PLAN_PRICE ? sampleBilling(simulated) : null]
     : await Promise.all([api.listPlans(), api.myPlanUsage().catch(() => null), api.myStaticIp().catch(() => null), ctx.profile?.stripe_customer_id ? api.billingSummary().catch(() => null) : null]);
   const plans = allPlans.filter((p) => !['trial', 'free'].includes(p.id));
+  // Back from Stripe Checkout: read the profile again until the webhook has given the account its plan.
+  let confirmed = false;
+  if (ctx.live && params?.paid && !simulated) {
+    ctx.profile = { ...ctx.profile, ...(await api.getProfile()) };
+    confirmed = ['starter', 'pro', 'business'].includes(ctx.profile.plan) || ctx.profile.static_ip;
+    ctx.refreshWhile = !confirmed;
+  }
   const profile = ctx.live ? customerProfile(ctx) : null;
-  const paidNotice = params?.paid ? '<div class="plan-notice plan-notice--ok" role="status"><span>Thank you! Your payment went through; the new plan appears here within a minute.</span></div>' : '';
+  const paidNotice = !params?.paid ? ''
+    : confirmed
+      ? `<div class="plan-notice plan-notice--ok" role="status"><span>Thank you! Your ${escapeHtml(PLAN_NAMES[profile.plan] ?? '')} plan is active. You can publish your sites now.</span><a class="btn btn--sm btn--primary" href="#/new">Publish a site</a></div>`
+      : '<div class="plan-notice plan-notice--ok" role="status"><span>Thank you! We are confirming your payment with Stripe; this page updates on its own in a few seconds.</span></div>';
   const manage = profile?.stripe_customer_id && !billing ? Button({ label: 'Manage payment and invoices', iconName: 'settings', action: 'billing-portal' }) : '';
   const status = `<div class="plan-status"><p><strong>${escapeHtml(PLAN_NAMES[profile?.plan] ?? 'Trial')}</strong> · ${escapeHtml(planStatus(profile))}</p>${manage}</div>`;
-  if (ctx.live && params?.paid) ctx.refreshWhile = true; // the webhook updates the plan a few seconds later
   return `${header}${viewAsBar(ctx)}${paidNotice}${overLimitNotice(usage)}${status}${billingPanel(billing)}<div class="plan-grid">${plans.map((p) => planCard(p, profile?.plan, !profile?.stripe_customer_id && !profile?.trial_ends_at)).join('')}</div>${staticIpCard(profile, staticIp)}
     <p class="muted plan-foot">Secure card payment through Stripe. Need an invoice with your company's VAT number, or to pay by bank transfer? Write to us on the <a class="link" href="#/support">Help</a> page.</p>`;
 }
