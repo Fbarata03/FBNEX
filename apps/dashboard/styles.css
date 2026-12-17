@@ -876,3 +876,58 @@ p { text-wrap: pretty; }
 /* Sign-in: the page layers are transparent so the drifting light shows */
 body.site-look .auth, body.site-look .auth__main, body.site-look .auth__top { background: transparent !important; }
 body.site-look::before, body.site-look::after { z-index: 0; opacity: 1; }
+
+/* Sign-in: the form and an orange panel swap sides when the view changes (wide screens only) */
+.auth__panel { display: none; }
+.auth__duo { width: 100%; display: grid; justify-items: center; }
+@media (min-width: 860px) {
+  body.site-look .auth__duo {
+    position: relative; display: grid; grid-template-columns: 1fr 1fr; justify-items: stretch; width: min(920px, 100%); min-height: 600px;
+    border-radius: 28px; background: rgb(18 19 24 / .62); backdrop-filter: blur(22px); border: 1px solid rgb(255 255 255 / .08);
+    box-shadow: 0 0 0 1px rgb(255 160 90 / .18), 0 0 60px -20px rgb(255 122 26 / .55), 0 0 80px -30px rgb(58 107 255 / .45), 0 30px 80px -40px rgb(0 0 0 / .9);
+    animation: auth-rise .9s cubic-bezier(.2, .8, .2, 1) both;
+  }
+  body.site-look .auth__duo::before { content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none;
+    background: conic-gradient(from var(--auth-angle, 0deg), transparent 0 70%, rgb(255 160 90 / .9) 80%, rgb(107 151 255 / .8) 88%, transparent 96%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+    animation: auth-edge 6s linear infinite; }
+  /* the card loses its own glass: the pair is one glass panel now */
+  body.site-look .auth__duo .auth__card { width: auto; align-self: center; background: none; backdrop-filter: none; border: 0; box-shadow: none; animation: none;
+    transition: transform .8s cubic-bezier(.7, 0, .2, 1); }
+  body.site-look .auth__duo .auth__card::before { display: none; }
+  body.site-look .auth__duo .auth__switch:has([data-view="sign-up"]),
+  body.site-look .auth__duo .auth__switch:has([data-view="sign-in"]) { display: none; }
+
+  body.site-look .auth__panel {
+    position: relative; z-index: 2; display: grid; overflow: hidden; margin: 10px; color: #fff; text-align: center;
+    border-radius: 120px 22px 22px 120px;
+    background: radial-gradient(120% 80% at 80% 0%, rgb(255 190 130 / .55), transparent 60%), linear-gradient(150deg, #f2711f 0%, #d4520c 55%, #a83a06 100%);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 20px 60px -20px rgb(255 106 26 / .7);
+    transition: transform .8s cubic-bezier(.7, 0, .2, 1), border-radius .8s cubic-bezier(.7, 0, .2, 1);
+  }
+  /* soft rings that turn slowly inside the panel */
+  body.site-look .auth__panel::before, body.site-look .auth__panel::after { content: ""; position: absolute; border-radius: 50%; border: 1px solid rgb(255 255 255 / .22); pointer-events: none; }
+  body.site-look .auth__panel::before { width: 420px; height: 420px; right: -180px; bottom: -200px; animation: auth-ring 18s linear infinite; }
+  body.site-look .auth__panel::after { width: 260px; height: 260px; left: -110px; top: -120px; border-style: dashed; animation: auth-ring 26s linear infinite reverse; }
+  @keyframes auth-ring { to { transform: rotate(360deg); } }
+
+  body.site-look .auth__face { grid-area: 1 / 1; align-self: center; display: grid; justify-items: center; gap: 18px; padding: 40px 44px;
+    transition: opacity .5s ease, transform .8s cubic-bezier(.7, 0, .2, 1); }
+  body.site-look .auth__face h2 { margin: 0; font-size: clamp(34px, 3.4vw, 44px); font-weight: 700; letter-spacing: -.03em; line-height: 1.05; }
+  body.site-look .auth__face p { margin: 0; max-width: 30ch; font-size: 16px; line-height: 1.55; color: rgb(255 255 255 / .92); }
+  body.site-look .auth__panel-btn { margin-top: 6px; padding: 12px 34px; border-radius: 999px; border: 1.5px solid #fff; background: transparent; color: #fff;
+    font: inherit; font-weight: 600; letter-spacing: .02em; cursor: pointer; transition: background .2s, color .2s, transform .2s; }
+  body.site-look .auth__panel-btn:hover { background: #fff; color: #a83a06; transform: translateY(-1px); }
+  body.site-look .auth__panel-btn:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
+  /* sign in: form left, panel right. Every other view: they swap */
+  body.site-look .auth__duo [data-face="sign-up"] { opacity: 0; transform: translateX(-40%); pointer-events: none; }
+  body.site-look .auth__duo:not([data-view="sign-in"]) .auth__card { transform: translateX(100%); }
+  body.site-look .auth__duo:not([data-view="sign-in"]) .auth__panel { transform: translateX(calc(-100% - 20px)); border-radius: 22px 120px 120px 22px; }
+  body.site-look .auth__duo:not([data-view="sign-in"]) [data-face="sign-in"] { opacity: 0; transform: translateX(40%); pointer-events: none; }
+  body.site-look .auth__duo:not([data-view="sign-in"]) [data-face="sign-up"] { opacity: 1; transform: none; pointer-events: auto; }
+}
+@media (min-width: 860px) and (prefers-reduced-motion: reduce) {
+  body.site-look .auth__duo, body.site-look .auth__duo::before, body.site-look .auth__panel::before, body.site-look .auth__panel::after { animation: none; }
+  body.site-look .auth__duo .auth__card, body.site-look .auth__panel, body.site-look .auth__face { transition: opacity .2s; }
+}

@@ -315,8 +315,12 @@ const PT = {
 
   // auth page
   'Push to GitHub, FBNEX builds and runs it.': 'Envia o teu código para o GitHub e o FBNEX põe-no na internet.',
-  'Create your account': 'Criar conta', 'Reset your password': 'Recuperar a palavra-passe', 'Choose a new password': 'Escolhe uma palavra-passe nova',
+  'Create your account': 'Criar conta', 'Create account': 'Criar conta', 'Reset your password': 'Recuperar a palavra-passe', 'Choose a new password': 'Escolhe uma palavra-passe nova',
   'Password': 'Palavra-passe', 'At least 8 characters.': 'Pelo menos 8 caracteres.', 'Forgot your password?': 'Esqueceste-te da palavra-passe?',
+  'Hello!': 'Olá!', 'Welcome back': 'Bem-vindo de volta',
+  'New to FBNEX? Create your account and start Starter with 7 free days.': 'Ainda não tens conta? Cria a tua conta e começa o Starter com 7 dias grátis.',
+  'Already have an account? Sign in to see your sites.': 'Já tens conta? Entra para veres os teus sites.',
+  'Switch between sign in and create account': 'Trocar entre entrar e criar conta',
   'New to FBNEX?': 'Ainda não tens conta?', 'Create an account': 'Criar conta', 'Already have an account?': 'Já tens conta?',
   'Use at least 8 characters.': 'Usa pelo menos 8 caracteres.',
   'Profile saved.': 'Perfil guardado.', 'Project updated.': 'Projeto atualizado.', 'Repository selected.': 'Repositório escolhido.',

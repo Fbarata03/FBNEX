@@ -26,6 +26,9 @@
     </a>
   </header>
   <div class="auth__main">
+  <!-- On wide screens the form and the orange panel sit side by side and swap places when the
+       view changes (src/auth.js sets data-view); on phones only the form shows. -->
+  <div class="auth__duo" data-view="sign-in">
   <section class="auth__card" aria-labelledby="auth-title">
     <div class="auth__head">
       <h1 id="auth-title">Sign in</h1>
@@ -75,6 +78,19 @@
     <p class="auth__switch" data-for="sign-up forgot update-password">Already have an account? <button type="button" data-view="sign-in">Sign in</button></p>
     <p class="auth__lang" data-no-translate><button type="button" data-lang="pt">Português</button> · <button type="button" data-lang="en">English</button></p>
   </section>
+  <aside class="auth__panel" aria-label="Switch between sign in and create account">
+    <div class="auth__face" data-face="sign-in">
+      <h2>Hello!</h2>
+      <p>New to FBNEX? Create your account and start Starter with 7 free days.</p>
+      <button class="auth__panel-btn" type="button" data-view="sign-up">Create an account</button>
+    </div>
+    <div class="auth__face" data-face="sign-up">
+      <h2>Welcome back</h2>
+      <p>Already have an account? Sign in to see your sites.</p>
+      <button class="auth__panel-btn" type="button" data-view="sign-in">Sign in</button>
+    </div>
+  </aside>
+  </div>
   </div>
 </main>
 </body>

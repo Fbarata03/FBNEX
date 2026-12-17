@@ -34,6 +34,8 @@ function show(name) {
   $('#auth-lead').textContent = v.lead;
   submit.textContent = v.button;
   document.title = `${v.title} · FBNEX`;
+  // The orange panel slides to the other side for every view but sign in.
+  document.querySelector('.auth__duo')?.setAttribute('data-view', name);
   document.querySelectorAll('[data-for]').forEach((el) => {
     // The GitHub/Google block also waits until showProviders() knows a provider is switched on.
     el.hidden = !el.dataset.for.split(' ').includes(name) || (el.id === 'auth-social' && el.dataset.available !== 'yes');
@@ -181,7 +183,7 @@ async function start() {
   if (!api.isConfigured) {
     show('sign-in');
     form.querySelectorAll('input, button').forEach((el) => { el.disabled = true; });
-    document.querySelectorAll('.auth__switch').forEach((el) => { el.hidden = true; });
+    document.querySelectorAll('.auth__switch, .auth__panel').forEach((el) => { el.hidden = true; });
     notice('The backend is not configured yet. Add the Supabase URL and anon key to apps/dashboard/config.js. Until then, open the dashboard in preview mode.', 'warning');
     const preview = document.createElement('a');
     preview.className = 'btn btn--block';
