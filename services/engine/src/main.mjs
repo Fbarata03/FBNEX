@@ -84,6 +84,11 @@ const timers = [
     const moved = await sb.rpc('expire_trials');
     if (moved) console.log(`[trials] ${moved} ended trial(s) moved to the Free plan.`);
   }),
+  // Recent activity keeps the last 90 days, like Railway, Render, Vercel and Netlify.
+  every(60 * 60_000, 'activity', async () => {
+    const removed = await sb.rpc('prune_activity');
+    if (removed) console.log(`[activity] ${removed} event(s) older than 90 days removed.`);
+  }),
   // Free disk: build cache older than 3 days and images no container uses.
   every(6 * 60 * 60_000, 'disk', async () => {
     await docker(['builder', 'prune', '-f', '--filter', 'until=72h'], { timeout: 10 * 60_000 });

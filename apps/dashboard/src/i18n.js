@@ -287,6 +287,7 @@ const PT = {
   'Sign-in with that account did not work. Try again.': 'Não foi possível entrar com essa conta. Tenta outra vez.',
 
   // administration and quotas
+  'The last 90 days are kept. Nobody can edit or delete them, so you can always see who changed what.': 'Guardamos os últimos 90 dias. Ninguém os pode alterar nem apagar, por isso vês sempre quem mudou o quê.',
   'created': 'criado', 'updated': 'alterado', 'deleted': 'apagado', 'added': 'adicionada', 'changed': 'alterada', 'removed': 'removida',
   'Administration': 'Administração', 'Accounts': 'Contas', 'Created': 'Criada',
   'Projects / running': 'Projetos / a funcionar', 'Can publish': 'Pode publicar', 'Approved': 'Aprovada', 'Waiting': 'À espera',

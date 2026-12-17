@@ -595,3 +595,15 @@ test('deleting an account removes everything it owns', async () => {
     assert.equal(n, 0, table);
   }
 });
+
+test('recent activity: customers only read it; events older than 90 days are pruned by the engine', async () => {
+  await assert.rejects(asUser(db, USER_A, () => db.query('delete from public.activity')), /permission denied/);
+  await assert.rejects(asUser(db, USER_A, () => db.query('select public.prune_activity()')), /permission denied/);
+  await rows(db, `insert into public.activity (owner_id, kind, action, subject, created_at) values
+    ('${USER_A}', 'project', 'created', 'old one', now() - interval '91 days'),
+    ('${USER_A}', 'project', 'created', 'recent one', now() - interval '89 days')`);
+  const [{ prune_activity }] = await as(db, 'service_role', null, () => rows(db, 'select public.prune_activity()'));
+  assert.equal(prune_activity, 1);
+  const left = await rows(db, `select subject from public.activity where subject in ('old one', 'recent one')`);
+  assert.deepEqual(left.map((r) => r.subject), ['recent one']);
+});

@@ -107,7 +107,8 @@ export function activityPanel(tabId, events = null) {
       <p><span class="feed__kind">${e.kind === 'service' ? 'Service' : e.kind === 'project' ? 'Project' : 'Event'}</span>
         <strong>${escapeHtml(e.subject)}</strong> <span class="feed__action">${escapeHtml(activityVerb(e))}</span></p>
       ${timeTag(e.created_at)}
-    </li>`).join('')}</ul>`;
+    </li>`).join('')}</ul>
+    <p class="feed__note">The last 90 days are kept. Nobody can edit or delete them, so you can always see who changed what.</p>`;
 }
 
 /* ------------------------------------------------------------ shared pieces */
