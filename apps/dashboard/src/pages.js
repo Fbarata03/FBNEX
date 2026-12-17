@@ -590,7 +590,7 @@ function overLimitNotice(usage) {
   return `<div class="plan-notice plan-notice--warn" role="alert"><span>Your plan runs ${usage.service_limit} at once and ${usage.running} are running. Remove ${extra} by ${deadline}, or the newest will be stopped (their data is kept).</span><a class="btn btn--sm btn--primary" href="#/plans">See plans</a></div>`;
 }
 
-const inDays = (n) => new Date(Date.now() + n * 86_400_000).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
+const inDays = (n) => new Date(Date.now() + n * 86_400_000).toLocaleDateString(document.documentElement.lang || 'pt-PT', { day: 'numeric', month: 'long' });
 const isPaid = (p) => ['starter', 'pro', 'business'].includes(p?.plan);
 /** Whether the account may publish now: a plan (or the old trial) and approval. */
 export const canPublish = (p) => !p || p.is_admin || (p.can_deploy && p.plan !== 'free');
@@ -610,7 +610,7 @@ function accountStatus(p) {
     return box('ended', 'Your free trial has ended', 'Your sites are offline, but their files and databases are kept. Choose a plan to publish them again.', Button({ label: 'See plans', variant: 'primary', href: '#/plans' }));
   }
   if (p.plan === 'trial') {
-    return box('active', `Free trial active, ends on ${new Date(p.trial_ends_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}`, 'Choose a plan before then to keep your sites online.', Button({ label: 'See plans', href: '#/plans' }));
+    return box('active', `Free trial active, ends on ${new Date(p.trial_ends_at).toLocaleDateString(document.documentElement.lang || 'pt-PT', { day: 'numeric', month: 'long' })}`, 'Choose a plan before then to keep your sites online.', Button({ label: 'See plans', href: '#/plans' }));
   }
   if (!p.can_deploy) {
     return box('waiting', 'Your account is waiting for approval', 'You can prepare projects now. Publishing opens when we approve the account, usually the same day; choosing a plan with a card approves it at once.', Button({ label: 'See plans', href: '#/plans' }));

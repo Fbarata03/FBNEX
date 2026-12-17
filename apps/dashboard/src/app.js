@@ -331,7 +331,7 @@ function renderAccount() {
   $('#profile-sub').textContent = ctx.profile.email;
   $('#workspace-name').textContent = `${name}'s workspace`;
   $('#workspace-avatar').textContent = name.slice(0, 1).toUpperCase();
-  $('.workspace__plan').textContent = ctx.profile.plan === 'free' ? 'No plan yet' : `${PLAN_NAMES[ctx.profile.plan] ?? ''} plan`;
+  $('.workspace__plan').textContent = ctx.profile.plan === 'free' ? 'No plan yet' : ctx.profile.plan === 'trial' ? 'Free trial' : `${PLAN_NAMES[ctx.profile.plan] ?? ''} plan`;
   $('#crumb-root').textContent = `${name}'s workspace`;
   $('#brand-tag').hidden = true; // ready to use: no preview label once signed in
   $('#status-line').hidden = true;
