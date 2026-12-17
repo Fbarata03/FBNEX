@@ -47,12 +47,12 @@
 .card.price { display: flex; flex-direction: column; gap: var(--s-2); }
 .card.price--featured { outline: 2px solid var(--accent); outline-offset: -2px; }
 .card.price > .price__flag { align-self: flex-start; margin: 0 0 var(--s-1); padding: 2px 10px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-size: 13px; line-height: 1.5; }
-.card.price > .price__amount { margin: var(--s-2) 0; color: var(--ink); font-family: var(--font-display); font-size: 44px; line-height: 1; letter-spacing: var(--display-tracking); }
+.card.price > .price__amount { margin: var(--s-2) 0; color: var(--ink); font-family: var(--font-display); font-size: clamp(32px, 3.2vw, 44px); line-height: 1; letter-spacing: var(--display-tracking); }
 .card.price > .price__amount small { font-size: 16px; color: var(--muted); letter-spacing: 0; }
 .card.price > .price__list { margin: 0 0 var(--s-4); padding: 0 0 0 1.1em; display: grid; gap: var(--s-2); flex: 1; align-content: start; }
 .card.price > .price__list li { margin: 0; }
-.price-addon { margin-top: var(--s-5); }
-.price-addon h3 .muted { font-weight: 400; }
+.price-note { margin: var(--s-5) 0 0; max-width: 72ch; }
+.card.price > .price__list { margin-bottom: var(--s-3); }
 </style>
 <link rel="stylesheet" href="assets/ui/base.css">
 <link rel="stylesheet" href="assets/ui/window/fragment.css">
@@ -128,15 +128,15 @@
   <section class="hero hero--centred" data-enter aria-labelledby="hero-h">
     <div class="wrap"><div class="hero-text">
       <div class="hero__c">
-        <a class="pill" href="apps/dashboard/auth.html#sign-up"><span>Grátis para começar</span><span class="muted">Cria a tua conta</span></a>
+        <a class="pill" href="apps/dashboard/auth.html#sign-up"><span>7 dias grátis</span><span class="muted">Sem cartão</span></a>
         <h1 id="hero-h">Deploy de apps a partir do GitHub</h1>
         <p class="hero__lead">Arrasta a pasta do teu site ou liga um repositório do GitHub: o FBNEX põe-no na internet com HTTPS num endereço teu.fbnex.com. Cada push passa a ser uma nova versão, sem tirar o site do ar. Postgres e Redis ficam no mesmo projeto.</p>
         <div class="btn-row">
-          <a class="btn btn--primary" href="apps/dashboard/auth.html#sign-up">Começar grátis<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+          <a class="btn btn--primary" href="apps/dashboard/auth.html#sign-up">Experimentar 7 dias<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
           <a class="btn btn--secondary" href="#produto">Ver um deploy</a>
         </div>
       </div>
-      <div class="hero__window" role="img" aria-label="Um deploy da FBNEX: checkout no GitHub, instalação, testes, build da imagem Docker e publicação, com o registo de cada passo">
+      <div class="hero__window" data-fx="silk-folds" data-fx-seed="17" role="img" aria-label="Um deploy da FBNEX: checkout no GitHub, instalação, deteção da linguagem, build da imagem Docker e publicação, com o registo de cada passo">
         <div class="ly-piece" aria-hidden="true" data-ui-loop>
           <div class="ui ui-panel ui-pipe" data-ui="pipeline-board">
             <div class="ui-pipe__head">
@@ -267,7 +267,7 @@
         </div>
         <div class="grid">
           <article class="card card--row card--open span-6">
-            <h3>Liga os serviços na cloud por rede privada</h3>
+            <h3>Rede privada entre os serviços</h3>
             <p>A api fala com o Postgres e o Redis por nomes internos. Nada disto fica exposto à internet.</p>
             <div class="panel">
               <div class="dg" data-dg-still data-diagram><script type="application/json">{"layout":"hub","alt":"O serviço api liga-se por rede privada ao Postgres, ao Redis, ao worker e ao site.","center":{"label":"api","icon":"ui:server"},"spokes":[{"label":"Postgres","icon":"postgres"},{"label":"Redis","icon":"redis"},{"label":"worker","icon":"nodejs"},{"label":"web","icon":"ui:globe"}],"motion":{"pulse":"none"}}</script></div>
@@ -328,7 +328,7 @@
   <section class="section" id="precos" aria-labelledby="precos-h">
     <div class="wrap">
       <div class="section-head">
-        <h2 id="precos-h">Preços simples, em euros. <span class="muted">7 dias de teste grátis, sem cartão. Muda de plano ou cancela quando quiseres.</span></h2>
+        <h2 id="precos-h">Preços em euros, sem surpresas. <span class="muted">7 dias grátis, sem cartão.</span></h2>
       </div>
       <div class="grid">
         <article class="card price span-4">
@@ -351,11 +351,7 @@
           <a class="btn btn--secondary" href="apps/dashboard/auth.html#sign-up">Experimentar 7 dias</a>
         </article>
       </div>
-      <div class="card price-addon">
-        <div><h3>IP de saída fixo <span class="muted">+5 € / mês</span></h3>
-          <p>Os teus sites saem sempre para a internet pelo mesmo endereço, para o autorizares na firewall de um banco, de um serviço de pagamentos ou de uma base de dados. Junta-se a qualquer plano.</p></div>
-      </div>
-      <p class="t-small muted">Preços com IVA incluído. Pagamento seguro com cartão através do Stripe. Depois dos 7 dias grátis escolhes um plano para manter os sites no ar.</p>
+      <p class="price-note"><strong>IP de saída fixo, +5 € por mês:</strong> os teus sites saem sempre pelo mesmo endereço, para o autorizares na firewall de um banco ou de um serviço de pagamentos. Preços com IVA incluído, pagos com cartão através do Stripe.</p>
     </div>
   </section>
 
@@ -376,13 +372,12 @@
               <p class="field__error" id="f-app-err" hidden>Escreve a linguagem ou o projeto, por exemplo uma api em Node.</p></div>
             <div class="btn-row"><button class="btn btn--secondary" type="submit">Receber novidades</button></div>
             <p class="form__status" role="status" data-form-status></p>
-            <p class="t-small muted">Guardamos o email e a resposta só para te convidar. Lê a <a class="link" href="privacidade.html">política de privacidade</a>.</p>
+            <p class="t-small">Guardamos o email e a resposta só para te convidar. Lê a <a class="link" href="privacidade.html">política de privacidade</a>.</p>
           </form>
         </div>
         <div class="span-6 start-7" id="perguntas">
           <div class="faq">
-            <div class="faq__item"><h3>Quanto custa?</h3><p>Começas com 7 dias grátis, sem cartão, com tudo do plano Pro. Depois escolhes Starter (9 €), Pro (19 €) ou Business (39 €) por mês, com IVA incluído, e o IP fixo por mais 5 €. Sem custos escondidos. <a class="link" href="#precos">Ver os planos</a></p></div>
-            <div class="faq__item"><h3>E se não escolher um plano?</h3><p>No fim dos 7 dias os sites param, mas os ficheiros e as bases de dados ficam guardados. Escolhes um plano e voltam ao ar.</p></div>
+            <div class="faq__item"><h3>Quanto custa?</h3><p>Começas com 7 dias grátis, sem cartão, com tudo do plano Pro. Depois escolhes Starter (9 €), Pro (19 €) ou Business (39 €) por mês, com IVA incluído, e o IP fixo por mais 5 €. Se não escolheres, os sites param mas os dados ficam guardados. <a class="link" href="#precos">Ver os planos</a></p></div>
             <div class="faq__item"><h3>Que linguagens funcionam?</h3><p>Node, Python e Go são detetados sozinhos. Qualquer outra linguagem funciona com um Dockerfile no repositório.</p></div>
             <div class="faq__item"><h3>Preciso de usar o GitHub?</h3><p>Não. Podes arrastar a pasta do teu site no painel e fica no ar. Com o GitHub ganhas o deploy automático: cada push publica uma versão nova.</p></div>
             <div class="faq__item"><h3>Posso usar o meu domínio?</h3><p>Sim. Apontas um registo CNAME para o serviço e o certificado HTTPS é emitido e renovado sozinho.</p></div>
