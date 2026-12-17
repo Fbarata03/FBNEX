@@ -836,3 +836,28 @@ body {
 .launch__card--drop.is-over { border-color: var(--signal); background: rgb(255 138 61 / .08); }
 .launch__card .link { cursor: pointer; color: var(--signal); font-weight: 600; text-decoration: underline; }
 @media (max-width: 860px) { .launch__cards { grid-template-columns: 1fr; } .launch { padding-top: 16px; } }
+
+/* ---------- sign-in: drifting light behind a glass card that rises into place */
+body.site-look { position: relative; overflow-x: hidden; background: #08090b; }
+body.site-look::before, body.site-look::after { content: ""; position: fixed; z-index: 0; width: 55vw; height: 55vw; max-width: 760px; max-height: 760px; border-radius: 50%; filter: blur(80px); pointer-events: none; }
+body.site-look::before { top: -20vw; right: -12vw; background: radial-gradient(circle, rgb(255 122 26 / .45), transparent 65%); animation: auth-drift-a 16s ease-in-out infinite alternate; }
+body.site-look::after { bottom: -24vw; left: -14vw; background: radial-gradient(circle, rgb(58 107 255 / .38), transparent 65%); animation: auth-drift-b 20s ease-in-out infinite alternate; }
+@keyframes auth-drift-a { to { transform: translate(-10vw, 8vw) scale(1.15); } }
+@keyframes auth-drift-b { to { transform: translate(10vw, -6vw) scale(1.1); } }
+body.site-look .auth { position: relative; z-index: 1; }
+body.site-look .auth__card {
+  position: relative; padding: clamp(24px, 4vw, 40px); border-radius: 28px;
+  background: rgb(18 19 24 / .62); backdrop-filter: blur(22px);
+  border: 1px solid rgb(255 255 255 / .08);
+  box-shadow: 0 0 0 1px rgb(255 160 90 / .18), 0 0 60px -20px rgb(255 122 26 / .55), 0 0 80px -30px rgb(58 107 255 / .45), 0 30px 80px -40px rgb(0 0 0 / .9);
+  animation: auth-rise .9s cubic-bezier(.2, .8, .2, 1) both;
+}
+/* a light that runs slowly around the card's edge */
+body.site-look .auth__card::before { content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none;
+  background: conic-gradient(from var(--auth-angle, 0deg), transparent 0 70%, rgb(255 160 90 / .9) 80%, rgb(107 151 255 / .8) 88%, transparent 96%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: auth-edge 6s linear infinite; }
+@property --auth-angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@keyframes auth-edge { to { --auth-angle: 360deg; } }
+@keyframes auth-rise { from { opacity: 0; transform: translateY(24px) scale(.98); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+@media (prefers-reduced-motion: reduce) { body.site-look::before, body.site-look::after, body.site-look .auth__card, body.site-look .auth__card::before { animation: none; } }
