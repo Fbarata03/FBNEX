@@ -128,6 +128,23 @@ main h3 { font-size: clamp(20px, 1.6vw, 24px); }
 .news .field { display: block; width: 100%; }
 .news__row { display: flex; gap: 8px; width: 100%; }
 .news__row input { flex: 1 1 220px; width: 100%; min-height: 44px; min-width: 0; padding: 0 12px; border: 1px solid rgb(255 255 255 / .2); border-radius: 999px; background: rgb(255 255 255 / .04); color: inherit; font: inherit; }
+/* The animated panels (network, deploy notes, toggles): an orange ground like the sign-in panel */
+main .panel:not([data-fx], .panel--device) { --ground-bg: #d4520c; --ground-surface: #f68a3e; --ground-accent: #7a2804; --calm: #ffb27a; --calm-k: 26%;
+  box-shadow: 0 24px 60px -30px rgb(255 106 26 / .55); }
+/* The close: graphite ground, the call to action in an orange slab like the sign-in panel */
+footer.footer--statement { --ground-bg: #0b0c0f; --ground-surface: #14161b; --ground-ink: #f3f4f6; --ground-muted: #a6acb8; --ground-accent: #ff8a3d;
+  position: relative; overflow: hidden; background: radial-gradient(60% 50% at 85% 0%, rgb(255 122 26 / .16), transparent 70%), #0b0c0f; color: #f3f4f6; }
+.footer--statement .closing__cta { position: relative; overflow: hidden; padding: clamp(32px, 5vw, 64px); margin-bottom: var(--s-8); border-radius: 32px; color: #fff;
+  background: radial-gradient(120% 90% at 85% 0%, rgb(255 190 130 / .5), transparent 60%), linear-gradient(150deg, #f2711f 0%, #d4520c 55%, #a83a06 100%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 30px 80px -30px rgb(255 106 26 / .6); border-bottom: 0; }
+.footer--statement .closing__cta::after { content: ""; position: absolute; width: 520px; height: 520px; right: -200px; bottom: -300px; border-radius: 50%; border: 1px solid rgb(255 255 255 / .25); pointer-events: none; }
+.footer--statement .closing__cta .section-head p { color: rgb(255 255 255 / .92); }
+.footer--statement .closing__cta .btn--primary { --action: #fff; --action-ink: #a83a06; background: #fff; color: #a83a06; border-color: #fff; }
+.footer--statement .closing__cta .btn--primary:hover { background: #fff3ea; }
+.footer--statement .footer__col h3 { color: #a6acb8; }
+.footer--statement .footer__col a:hover, .footer--statement .footer__legal a:hover { color: #ff8a3d; }
+.footer--statement .news .btn--outline { border-color: rgb(255 138 61 / .7); color: #ffb27a; }
+.footer--statement .news .btn--outline:hover { background: #ff8a3d; border-color: #ff8a3d; color: #1a0d05; }
 </style>
 <link rel="stylesheet" href="assets/ui/base.css">
 <link rel="stylesheet" href="assets/ui/window/fragment.css">
