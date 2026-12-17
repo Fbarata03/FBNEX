@@ -312,7 +312,7 @@ try {
   // 12e. Plans: four prices, the trial's days left, and a clear message while payments are off.
   await ev(`location.hash = '#/plans'`);
   await waitFor(`document.querySelectorAll('.plan-card').length === 3`, 'plans page');
-  check('the plans page shows Starter, Pro and Business with prices (no free plan)', (await ev(`[...document.querySelectorAll('.plan-card__price strong')].map((p) => p.textContent).join(' ')`)) === '€9 €19 €39');
+  check('the plans page shows Starter, Pro and Business with prices (no free plan)', (await ev(`[...document.querySelectorAll('.plan-card__price strong')].map((p) => p.textContent).join(' ')`)) === '9 € 19 € 39 €');
   await ev(`(() => { const db = JSON.parse(sessionStorage.getItem('fake-supabase-db')); db.profiles.find((p) => p.id === db.session.user.id).stripe_customer_id = 'cus_test'; sessionStorage.setItem('fake-supabase-db', JSON.stringify(db)); })()`);
   await send('Page.reload');
   await waitFor(`document.querySelector('.bill')`, 'payments panel');

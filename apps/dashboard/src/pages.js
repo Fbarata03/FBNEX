@@ -634,7 +634,7 @@ function planNotice(profile) {
   return `<div class="plan-notice" role="status"><span>${escapeHtml(planStatus(profile))}</span><a class="btn btn--sm btn--primary" href="#/plans">See plans</a></div>`;
 }
 
-const euros = (cents) => `€${(cents / 100).toFixed(cents % 100 ? 2 : 0)}`;
+const euros = (cents) => `${(cents / 100).toFixed(cents % 100 ? 2 : 0).replace('.', ',')} €`;
 
 function planCard(plan, current, trialOpen = false) {
   const features = [
@@ -652,13 +652,17 @@ function planCard(plan, current, trialOpen = false) {
     : plan.price_cents
       ? `<button class="btn btn--block${plan.id === 'pro' ? ' btn--primary' : ''}" type="button" data-action="choose-plan" data-plan="${plan.id}">${plan.id === 'starter' && trialOpen ? 'Start 7 free days' : `Choose ${PLAN_NAMES[plan.id]}`}</button>`
       : '';
+  // When the money is taken, said under each button: the Starter trial or today.
+  const charge = isCurrent || !plan.price_cents ? '' : plan.id === 'starter' && trialOpen
+    ? `<p class="plan-card__charge">Free for 7 days, then ${euros(plan.price_cents)} / month</p>`
+    : '<p class="plan-card__charge">Charged today</p>';
   return `<article class="plan-card${plan.id === 'pro' ? ' plan-card--featured' : ''}${isCurrent ? ' plan-card--current' : ''}" data-plan-card="${plan.id}">
     ${plan.id === 'pro' ? '<p class="plan-card__flag">Recommended</p>' : ''}
     <h2 class="plan-card__name" translate="no">${PLAN_NAMES[plan.id]}</h2>
     <p class="plan-card__for muted">${PLAN_FOR[plan.id] ?? ''}</p>
     <p class="plan-card__price"><strong>${euros(plan.price_cents)}</strong><span class="muted"> / month</span></p>
     <ul class="plan-card__features">${features.map((f) => `<li>${icon('check', 'sm')}<span>${escapeHtml(f)}</span></li>`).join('')}</ul>
-    ${action}
+    ${action}${charge}
   </article>`;
 }
 
