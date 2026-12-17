@@ -808,3 +808,31 @@ body {
 .first-steps__step:not(.is-done) .first-steps__mark::before { content: counter(step); }
 .first-steps__step.is-done .first-steps__mark { background: var(--ok); color: #04140c; }
 @media (max-width: 760px) { .first-steps ol { grid-template-columns: 1fr; } }
+
+/* A running trial: one slim line above the work */
+.trial-bar { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 18px; padding: 8px 14px; border: 1px solid rgb(255 138 61 / .35); border-radius: 999px; background: rgb(255 138 61 / .10); font-size: 14px; }
+.trial-bar__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--signal); box-shadow: 0 0 10px var(--signal); }
+.trial-bar .link { font-weight: 600; }
+
+/* ---------- the launchpad: a big personal title, one glowing box for the GitHub link, three ways in */
+.launch { position: relative; display: block; margin: 8px auto 28px; max-width: 1040px; padding: 40px 0 8px; background: none; border: 0; text-align: center; }
+.launch::before { content: ""; position: absolute; inset: -40px -10% auto; height: 420px; z-index: -1; pointer-events: none;
+  background: radial-gradient(40% 55% at 30% 40%, rgb(255 122 26 / .28), transparent 70%), radial-gradient(40% 55% at 75% 45%, rgb(58 107 255 / .26), transparent 70%); filter: blur(20px); }
+.launch__title { margin: 0 0 24px; font-size: clamp(30px, 4vw, 48px); letter-spacing: -0.02em; }
+.launch__box { position: relative; display: grid; gap: 14px; padding: 18px; text-align: left; border-radius: 22px; background: rgb(14 15 18 / .9);
+  border: 1px solid transparent; background-clip: padding-box; box-shadow: 0 0 0 1px rgb(255 160 90 / .55), 0 0 40px -6px rgb(255 122 26 / .45), 0 0 60px -10px rgb(58 107 255 / .35); }
+.launch__box input { width: 100%; min-height: 56px; padding: 0 6px; border: 0; background: transparent; color: var(--text); font: inherit; font-size: 17px; outline: none; }
+.launch__box input::placeholder { color: var(--muted); }
+.launch__bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.launch__hint { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: 14px; }
+.launch__box .btn--primary { min-height: 42px; padding: 0 22px; }
+.launch__box:focus-within { box-shadow: 0 0 0 2px rgb(255 160 90 / .9), 0 0 50px -4px rgb(255 122 26 / .55), 0 0 70px -10px rgb(58 107 255 / .4); }
+.launch__cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 18px; text-align: left; }
+.launch__card { display: block; padding: 18px; border: 1px solid var(--line); border-radius: 18px; background: rgb(14 15 18 / .85); color: var(--text); text-decoration: none; transition: border-color .15s, transform .15s; }
+.launch__card:hover { border-color: var(--line-strong); transform: translateY(-2px); }
+.launch__card p { margin: 6px 0 0; color: var(--muted); }
+.launch__card .launch__card-title { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--text); }
+.launch__card--drop { border: 1.5px dashed rgb(255 255 255 / .28); }
+.launch__card--drop.is-over { border-color: var(--signal); background: rgb(255 138 61 / .08); }
+.launch__card .link { cursor: pointer; color: var(--signal); font-weight: 600; text-decoration: underline; }
+@media (max-width: 860px) { .launch__cards { grid-template-columns: 1fr; } .launch { padding-top: 16px; } }

@@ -146,27 +146,24 @@ function activityCard(events) {
 /* ------------------------------------------------------------ pages */
 
 /** The first thing on the overview: publish a site, from a folder dropped right here or a GitHub link. */
-function publishBand() {
-  return `<section class="publish-band" aria-labelledby="publish-band-title">
-    <div class="publish-band__text">
-      <h2 id="publish-band-title">Publish a site</h2>
-      <p>Drop the folder of your site here, or paste the link of its GitHub repository. FBNEX does the rest.</p>
-    </div>
-    <div class="publish-band__drop" data-dropzone>
-      <p>${icon('rocket', 'sm')}<strong>Drop your site's folder here</strong></p>
-      <div class="btn-row">
-        <label class="btn btn--primary btn--sm">Choose a folder<input type="file" id="wizard-folder" webkitdirectory multiple hidden></label>
-        <label class="btn btn--sm">Choose a ZIP file<input type="file" id="wizard-zip" accept=".zip,application/zip" hidden></label>
-      </div>
-    </div>
-    <form class="publish-band__link" data-form="wizard-repo" novalidate>
-      <label for="wizard-repo">Or paste a GitHub link</label>
-      <div class="publish-band__row">
-        <input id="wizard-repo" name="repo" type="text" required autocomplete="off" placeholder="https://github.com/your-name/your-site" aria-describedby="wizard-repo-error">
-        <button class="btn" type="submit">Continue</button>
-      </div>
+function publishBand(name = '') {
+  const title = name ? `Put your first site online, ${escapeHtml(name.split(' ')[0])}` : 'Put your site online';
+  return `<section class="publish-band launch" aria-labelledby="publish-band-title">
+    <h2 id="publish-band-title" class="launch__title">${title}</h2>
+    <form class="launch__box publish-band__link" data-form="wizard-repo" novalidate>
+      <label class="sr-only" for="wizard-repo">Link of your GitHub repository</label>
+      <input id="wizard-repo" name="repo" type="text" required autocomplete="off" placeholder="Paste the link of your GitHub repository" aria-describedby="wizard-repo-error">
+      <div class="launch__bar"><span class="launch__hint">${icon('github', 'sm')}<span>GitHub</span></span><button class="btn btn--primary" type="submit">Publish</button></div>
       <small class="field__error" id="wizard-repo-error" hidden></small>
     </form>
+    <div class="launch__cards">
+      <div class="launch__card launch__card--drop publish-band__drop" data-dropzone>
+        <p class="launch__card-title">${icon('rocket', 'sm')}<strong>Drop files to publish</strong></p>
+        <p>Drop a folder or a .zip here, or <label class="link">choose a folder<input type="file" id="wizard-folder" webkitdirectory multiple hidden></label> or <label class="link">a ZIP file<input type="file" id="wizard-zip" accept=".zip,application/zip" hidden></label>.</p>
+      </div>
+      <a class="launch__card" href="#/settings"><p class="launch__card-title">${icon('github', 'sm')}<strong>Import from GitHub</strong></p><p>Connect your repository and publish on every push.</p></a>
+      <a class="launch__card" href="#/docs"><p class="launch__card-title">${icon('book', 'sm')}<strong>Read the guide</strong></p><p>What runs on FBNEX, domains, databases and limits.</p></a>
+    </div>
   </section>`;
 }
 
@@ -208,8 +205,9 @@ async function overview(ctx) {
   });
   const who = customerProfile(ctx);
   const notice = (!viewAsPlan(ctx) && overLimitNotice(usage)) || accountStatus(who);
-  const first = sites.length ? '' : firstSteps(who);
-  return `${overviewHead(ctx.profile?.display_name)}${notice}${first}${canPublish(who) ? publishBand() : ''}<div class="stack">${sites.length ? sitesCard : ''}${events.length ? activityCard(events) : ''}</div>`;
+  const first = sites.length || canPublish(who) ? '' : firstSteps(who);
+  const launch = canPublish(who) && !sites.length;
+  return `${launch ? '' : overviewHead(ctx.profile?.display_name)}${notice}${first}${canPublish(who) ? publishBand(launch ? ctx.profile?.display_name : '') : ''}<div class="stack">${sites.length ? sitesCard : ''}${events.length ? activityCard(events) : ''}</div>`;
 }
 
 async function projectsPage(ctx) {
@@ -609,11 +607,13 @@ function accountStatus(p) {
   if (p.plan === 'free') {
     return box('ended', 'Your free trial has ended', 'Your sites are offline, but their files and databases are kept. Choose a plan to publish them again.', Button({ label: 'See plans', variant: 'primary', href: '#/plans' }));
   }
-  if (p.plan === 'trial') {
-    return box('active', `Free trial active, ends on ${new Date(p.trial_ends_at).toLocaleDateString(document.documentElement.lang || 'pt-PT', { day: 'numeric', month: 'long' })}`, 'Choose a plan before then to keep your sites online.', Button({ label: 'See plans', href: '#/plans' }));
-  }
   if (!p.can_deploy) {
     return box('waiting', 'Your account is waiting for approval', 'You can prepare projects now. Publishing opens when we approve the account, usually the same day; choosing a plan with a card approves it at once.', Button({ label: 'See plans', href: '#/plans' }));
+  }
+  if (p.plan === 'trial') {
+    // A running trial is a slim line, not a card: the page belongs to publishing.
+    const ends = new Date(p.trial_ends_at).toLocaleDateString(document.documentElement.lang || 'pt-PT', { day: 'numeric', month: 'long' });
+    return `<p class="trial-bar"><span class="trial-bar__dot" aria-hidden="true"></span><span>Free trial · ends on ${escapeHtml(ends)}</span><a class="link" href="#/plans">See plans</a></p>`;
   }
   return '';
 }
