@@ -310,8 +310,9 @@ try {
   check('the administrator sets the plan of an account by hand', await ev(`JSON.parse(sessionStorage.getItem('fake-supabase-db')).profiles.find((p) => p.id === 'u-waiting').service_limit === 3`));
   // 12e. Plans: four prices, the trial's days left, and a clear message while payments are off.
   await ev(`location.hash = '#/plans'`);
-  await waitFor(`document.querySelectorAll('.plan-card').length === 4`, 'plans page');
-  check('the plans page shows Free, Starter, Pro and Business with prices', (await ev(`[...document.querySelectorAll('.plan-card__price strong')].map((p) => p.textContent).join(' ')`)) === '€0 €9 €19 €39');
+  await waitFor(`document.querySelectorAll('.plan-card').length === 3`, 'plans page');
+  check('the plans page shows Starter, Pro and Business with prices (no free plan)', (await ev(`[...document.querySelectorAll('.plan-card__price strong')].map((p) => p.textContent).join(' ')`)) === '€9 €19 €39');
+  check('the fixed IP add-on is offered at €5', /€5 \/ month/.test(await text('[data-addon="static-ip"]')));
   await shot('live-plans');
   check('Pro is the highlighted plan', !!(await ev(`document.querySelector('[data-plan-card="pro"].plan-card--featured')`)));
   check('the plan status names the trial', /Trial|Business/.test(await text('.plan-status')));

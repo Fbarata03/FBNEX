@@ -2,6 +2,7 @@
 //   STRIPE_SECRET_KEY        sk_live_... or sk_test_...
 //   STRIPE_WEBHOOK_SECRET    whsec_... of the endpoint .../functions/v1/stripe-webhook
 //   STRIPE_PRICE_STARTER, STRIPE_PRICE_PRO, STRIPE_PRICE_BUSINESS   price_... (monthly, EUR)
+//   STRIPE_PRICE_STATIC_IP   price_... of the fixed outbound IP add-on (5 EUR monthly; optional)
 // Without them the dashboard says payments are not switched on yet.
 import Stripe from 'npm:stripe@17';
 
@@ -16,6 +17,15 @@ export function priceIds(env: (name: string) => string | undefined = (n) => Deno
     business: env('STRIPE_PRICE_BUSINESS') ?? '',
   };
   return env('STRIPE_SECRET_KEY') && Object.values(prices).every(Boolean) ? prices : null;
+}
+
+/** The fixed outbound IP add-on's price, or null when it is not sold yet. */
+export const staticIpPrice = (env: (name: string) => string | undefined = (n) => Deno.env.get(n)) => env('STRIPE_PRICE_STATIC_IP') || null;
+
+/** Whether any subscription still running includes the given price (an add-on). */
+export function hasActivePrice(subscriptions: SubscriptionLike[], priceId: string | null): boolean {
+  if (!priceId) return false;
+  return subscriptions.some((s) => KEEPS_PLAN.includes(s.status) && s.items.data.some((i) => i.price?.id === priceId));
 }
 
 export function stripeClient(): Stripe {
@@ -72,10 +82,12 @@ export async function syncCustomer(stripe: Stripe, sb: any, userId: string, cust
     const { error } = await sb.rpc('apply_plan', { p_user: userId, p_plan: result.plan });
     if (error) throw error;
   }
+  const ipPrice = staticIpPrice();
   await sb.from('profiles').update({
     stripe_customer_id: customer,
     stripe_subscription_id: result.subscription?.id ?? null,
     plan_renews_at: result.renewsAt,
+    ...(ipPrice ? { static_ip: hasActivePrice(data as unknown as SubscriptionLike[], ipPrice) } : {}),
   }).eq('id', userId);
   return result;
 }

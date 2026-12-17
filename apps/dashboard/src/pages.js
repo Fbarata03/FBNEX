@@ -338,7 +338,7 @@ async function settings(ctx) {
   const billing = Card({
     title: 'Plan and billing',
     headerRight: Badge(PLAN_NAMES[ctx.profile?.plan] ?? 'Trial', 'accent'),
-    body: `<p class="muted" style="margin:0 0 16px">${escapeHtml(planStatus(ctx.live ? ctx.profile : null))}</p>${Button({ label: 'See plans', iconName: 'sparkle', action: 'upgrade' })}`,
+    body: `<p class="muted" style="margin:0 0 16px">${escapeHtml(planStatus(ctx.live ? ctx.profile : null))}${ctx.profile?.static_ip ? ' Fixed outbound IP included.' : ''}</p>${Button({ label: 'See plans', iconName: 'sparkle', action: 'upgrade' })}`,
   });
   if (!ctx.live) {
     const general = Card({ title: 'Workspace', description: 'These settings can be saved once a backend is connected.', body: `<div class="form-grid">
@@ -476,7 +476,7 @@ async function admin(ctx) {
   const account = (a) => `<tr>
     <td><strong>${escapeHtml(a.display_name)}</strong>${a.is_admin ? ` ${Badge('Admin', 'neutral')}` : ''}<br><span class="muted mono">${escapeHtml(a.email)}</span></td>
     <td>${timeTag(a.created_at)}</td>
-    <td><select class="select select--sm" data-change="admin-plan" data-id="${escapeHtml(a.id)}" data-name="${escapeHtml(a.display_name)}" aria-label="Plan of ${escapeHtml(a.display_name)}">${Object.entries(PLAN_NAMES).map(([id, name]) => `<option value="${id}"${a.plan === id ? ' selected' : ''}>${name}</option>`).join('')}</select>${a.plan === 'trial' && a.trial_ends_at ? `<br><span class="muted">${escapeHtml(daysLeft(a.trial_ends_at))}</span>` : ''}</td>
+    <td><select class="select select--sm" data-change="admin-plan" data-id="${escapeHtml(a.id)}" data-name="${escapeHtml(a.display_name)}" aria-label="Plan of ${escapeHtml(a.display_name)}">${Object.entries(PLAN_NAMES).map(([id, name]) => `<option value="${id}"${a.plan === id ? ' selected' : ''}>${name}</option>`).join('')}</select>${a.plan === 'trial' && a.trial_ends_at ? `<br><span class="muted">${escapeHtml(daysLeft(a.trial_ends_at))}</span>` : ''}<br><label class="check-inline"><input type="checkbox" data-change="admin-static-ip" data-id="${escapeHtml(a.id)}" data-name="${escapeHtml(a.display_name)}"${a.static_ip ? ' checked' : ''}> Fixed IP</label></td>
     <td>${escapeHtml(String(a.projects))} / ${escapeHtml(String(a.running))}</td>
     <td><div class="limits" data-limits="${escapeHtml(a.id)}">
       <input type="number" min="0" max="100" value="${escapeHtml(String(a.service_limit))}" data-limit="services" aria-label="Parts that may run">
@@ -540,11 +540,10 @@ async function support(ctx) {
 
 /* ------------------------------------------------------------ plans */
 
-export const PLAN_NAMES = { free: 'Free', trial: 'Trial', starter: 'Starter', pro: 'Pro', business: 'Business' };
-const PLAN_FOR = { free: 'To try one simple site', starter: 'For freelancers', pro: 'For developers', business: 'For agencies and companies' };
+export const PLAN_NAMES = { free: 'No plan', trial: 'Trial', starter: 'Starter', pro: 'Pro', business: 'Business' };
+const PLAN_FOR = { starter: 'For freelancers', pro: 'For developers', business: 'For agencies and companies' };
 // Shown when Supabase is not connected (preview); the same values as the plans table.
 const PLAN_PREVIEW = [
-  { id: 'free', price_cents: 0, service_limit: 1, storage_limit_mb: 25, memory_mb: 256, database_limit: 0, custom_domains: false },
   { id: 'starter', price_cents: 900, service_limit: 3, storage_limit_mb: 250, memory_mb: 512, database_limit: 1, custom_domains: true },
   { id: 'pro', price_cents: 1900, service_limit: 10, storage_limit_mb: 1000, memory_mb: 1024, database_limit: 3, custom_domains: true },
   { id: 'business', price_cents: 3900, service_limit: 25, storage_limit_mb: 3000, memory_mb: 2048, database_limit: 10, custom_domains: true },
@@ -559,7 +558,7 @@ function daysLeft(until) {
 function planStatus(profile) {
   if (!profile) return 'Start with a 7-day free trial. No card needed.';
   if (profile.plan === 'trial') return `Free trial with Pro limits: ${daysLeft(profile.trial_ends_at)}. Choose a plan to keep them.`;
-  if (profile.plan === 'free') return 'Free plan: 1 site, no database and no own domain.';
+  if (profile.plan === 'free') return 'Your free trial has ended. Choose a plan to publish your sites again; their files and data are kept.';
   const renews = profile.plan_renews_at ? ` Renews on ${new Date(profile.plan_renews_at).toLocaleDateString('en-GB')}.` : '';
   return `${PLAN_NAMES[profile.plan] ?? profile.plan} plan.${renews}`;
 }
@@ -595,7 +594,7 @@ function planCard(plan, current) {
     ? '<button class="btn btn--block" type="button" disabled>Your plan</button>'
     : plan.price_cents
       ? `<button class="btn btn--block${plan.id === 'pro' ? ' btn--primary' : ''}" type="button" data-action="choose-plan" data-plan="${plan.id}">Choose ${PLAN_NAMES[plan.id]}</button>`
-      : '<p class="muted plan-card__note">Included after the trial</p>';
+      : '';
   return `<article class="plan-card${plan.id === 'pro' ? ' plan-card--featured' : ''}${isCurrent ? ' plan-card--current' : ''}" data-plan-card="${plan.id}">
     ${plan.id === 'pro' ? '<p class="plan-card__flag">Most chosen</p>' : ''}
     <h2 class="plan-card__name">${PLAN_NAMES[plan.id]}</h2>
@@ -606,18 +605,33 @@ function planCard(plan, current) {
   </article>`;
 }
 
+/** The fixed outbound IP add-on: what it is for, and the address once it is active. */
+function staticIpCard(profile, ip) {
+  const paid = ['starter', 'pro', 'business'].includes(profile?.plan);
+  const action = ip
+    ? `<p class="addon__ip">Your fixed IP: <strong class="mono">${escapeHtml(ip)}</strong></p>`
+    : paid
+      ? '<button class="btn" type="button" data-action="choose-plan" data-plan="static_ip">Add the fixed IP</button>'
+      : '<p class="muted">Available with any paid plan.</p>';
+  return `<section class="addon" data-addon="static-ip" aria-labelledby="addon-ip-title">
+    <div><h2 id="addon-ip-title" class="addon__title">Fixed outbound IP <span class="addon__price">€5 / month</span></h2>
+      <p class="muted">Your sites always reach the internet from the same address, so you can allow it in the firewall of a bank, a payment provider or a database. It is shared by the sites on FBNEX and never changes without notice.</p></div>
+    <div class="addon__action">${action}</div>
+  </section>`;
+}
+
 /** Prices and limits; choosing a paid plan opens Stripe Checkout. */
 async function plansPage(ctx) {
   const params = ctx.params;
   const header = PageHeader({ title: 'Plans', description: 'Prices in euros with VAT included. Change plan or cancel at any time.' });
-  const [allPlans, usage] = ctx.live ? await Promise.all([api.listPlans(), api.myPlanUsage().catch(() => null)]) : [PLAN_PREVIEW, null];
-  const plans = allPlans.filter((p) => p.id !== 'trial');
+  const [allPlans, usage, staticIp] = ctx.live ? await Promise.all([api.listPlans(), api.myPlanUsage().catch(() => null), api.myStaticIp().catch(() => null)]) : [PLAN_PREVIEW, null, null];
+  const plans = allPlans.filter((p) => !['trial', 'free'].includes(p.id));
   const profile = ctx.live ? ctx.profile : null;
   const paidNotice = params?.paid ? '<div class="plan-notice plan-notice--ok" role="status"><span>Thank you! Your payment went through; the new plan appears here within a minute.</span></div>' : '';
   const manage = profile?.stripe_customer_id ? Button({ label: 'Manage payment and invoices', iconName: 'settings', action: 'billing-portal' }) : '';
   const status = `<div class="plan-status"><p><strong>${escapeHtml(PLAN_NAMES[profile?.plan] ?? 'Trial')}</strong> · ${escapeHtml(planStatus(profile))}</p>${manage}</div>`;
   if (ctx.live && params?.paid) ctx.refreshWhile = true; // the webhook updates the plan a few seconds later
-  return `${header}${paidNotice}${overLimitNotice(usage)}${status}<div class="plan-grid">${plans.map((p) => planCard(p, profile?.plan)).join('')}</div>
+  return `${header}${paidNotice}${overLimitNotice(usage)}${status}<div class="plan-grid">${plans.map((p) => planCard(p, profile?.plan)).join('')}</div>${staticIpCard(profile, staticIp)}
     <p class="muted plan-foot">Secure card payment through Stripe. Need an invoice with your company's VAT number, or to pay by bank transfer? Write to us on the <a class="link" href="#/support">Help</a> page.</p>`;
 }
 

@@ -51,6 +51,8 @@
 .card.price > .price__amount small { font-size: 16px; color: var(--muted); letter-spacing: 0; }
 .card.price > .price__list { margin: 0 0 var(--s-4); padding: 0 0 0 1.1em; display: grid; gap: var(--s-2); flex: 1; align-content: start; }
 .card.price > .price__list li { margin: 0; }
+.price-addon { margin-top: var(--s-5); }
+.price-addon h3 .muted { font-weight: 400; }
 </style>
 <link rel="stylesheet" href="assets/ui/base.css">
 <link rel="stylesheet" href="assets/ui/window/fragment.css">
@@ -329,33 +331,31 @@
         <h2 id="precos-h">Preços simples, em euros. <span class="muted">7 dias de teste grátis, sem cartão. Muda de plano ou cancela quando quiseres.</span></h2>
       </div>
       <div class="grid">
-        <article class="card price span-3">
-          <h3>Free</h3><p class="muted">Para experimentar um site simples</p>
-          <p class="price__amount">0 € <small>/ mês</small></p>
-          <ul class="price__list"><li>1 site</li><li>256 MB de memória</li><li>Endereço nome.fbnex.com com HTTPS</li><li>Ajuda em português</li></ul>
-          <a class="btn btn--secondary" href="apps/dashboard/auth.html#sign-up">Começar grátis</a>
-        </article>
-        <article class="card price span-3">
+        <article class="card price span-4">
           <h3>Starter</h3><p class="muted">Para freelancers</p>
           <p class="price__amount">9 € <small>/ mês</small></p>
           <ul class="price__list"><li>3 sites ou bases de dados</li><li>512 MB de memória por site</li><li>1 base de dados com cópias diárias</li><li>O teu domínio com HTTPS</li></ul>
           <a class="btn btn--secondary" href="apps/dashboard/auth.html#sign-up">Experimentar 7 dias</a>
         </article>
-        <article class="card price price--featured span-3">
+        <article class="card price price--featured span-4">
           <p class="price__flag">O mais escolhido</p>
           <h3>Pro</h3><p class="muted">Para programadores</p>
           <p class="price__amount">19 € <small>/ mês</small></p>
           <ul class="price__list"><li>10 sites ou bases de dados</li><li>1 GB de memória por site</li><li>3 bases de dados com cópias diárias</li><li>Deploy automático pelo GitHub</li></ul>
           <a class="btn btn--primary" href="apps/dashboard/auth.html#sign-up">Experimentar 7 dias</a>
         </article>
-        <article class="card price span-3">
+        <article class="card price span-4">
           <h3>Business</h3><p class="muted">Para agências e empresas</p>
           <p class="price__amount">39 € <small>/ mês</small></p>
           <ul class="price__list"><li>25 sites ou bases de dados</li><li>2 GB de memória por site</li><li>10 bases de dados com cópias diárias</li><li>Fatura com o NIF da empresa</li></ul>
           <a class="btn btn--secondary" href="apps/dashboard/auth.html#sign-up">Experimentar 7 dias</a>
         </article>
       </div>
-      <p class="t-small muted">Preços com IVA incluído. Pagamento seguro com cartão através do Stripe.</p>
+      <div class="card price-addon">
+        <div><h3>IP de saída fixo <span class="muted">+5 € / mês</span></h3>
+          <p>Os teus sites saem sempre para a internet pelo mesmo endereço, para o autorizares na firewall de um banco, de um serviço de pagamentos ou de uma base de dados. Junta-se a qualquer plano.</p></div>
+      </div>
+      <p class="t-small muted">Preços com IVA incluído. Pagamento seguro com cartão através do Stripe. Depois dos 7 dias grátis escolhes um plano para manter os sites no ar.</p>
     </div>
   </section>
 
@@ -381,7 +381,8 @@
         </div>
         <div class="span-6 start-7" id="perguntas">
           <div class="faq">
-            <div class="faq__item"><h3>Quanto custa?</h3><p>Começas com 7 dias de teste grátis, sem cartão. Depois escolhes: Free (0 €), Starter (9 €), Pro (19 €) ou Business (39 €) por mês, com IVA incluído. Sem custos escondidos. <a class="link" href="#precos">Ver os planos</a></p></div>
+            <div class="faq__item"><h3>Quanto custa?</h3><p>Começas com 7 dias grátis, sem cartão, com tudo do plano Pro. Depois escolhes Starter (9 €), Pro (19 €) ou Business (39 €) por mês, com IVA incluído, e o IP fixo por mais 5 €. Sem custos escondidos. <a class="link" href="#precos">Ver os planos</a></p></div>
+            <div class="faq__item"><h3>E se não escolher um plano?</h3><p>No fim dos 7 dias os sites param, mas os ficheiros e as bases de dados ficam guardados. Escolhes um plano e voltam ao ar.</p></div>
             <div class="faq__item"><h3>Que linguagens funcionam?</h3><p>Node, Python e Go são detetados sozinhos. Qualquer outra linguagem funciona com um Dockerfile no repositório.</p></div>
             <div class="faq__item"><h3>Preciso de usar o GitHub?</h3><p>Não. Podes arrastar a pasta do teu site no painel e fica no ar. Com o GitHub ganhas o deploy automático: cada push publica uma versão nova.</p></div>
             <div class="faq__item"><h3>Posso usar o meu domínio?</h3><p>Sim. Apontas um registo CNAME para o serviço e o certificado HTTPS é emitido e renovado sozinho.</p></div>

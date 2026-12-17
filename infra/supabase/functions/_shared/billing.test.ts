@@ -1,6 +1,6 @@
 // Which FBNEX plan a Stripe subscription gives, and when billing counts as switched on.
 // Run: deno test --node-modules-dir=auto infra/supabase/functions/_shared/billing.test.ts
-import { bestPlan, planForSubscription, priceIds } from './billing.ts';
+import { bestPlan, hasActivePrice, planForSubscription, priceIds } from './billing.ts';
 
 const prices = { starter: 'price_s', pro: 'price_p', business: 'price_b' };
 const sub = (status: string, price: string) => ({ status, items: { data: [{ price: { id: price } }] } });
@@ -40,4 +40,12 @@ Deno.test('with several subscriptions the best active plan wins, with its renewa
   assertEquals(best.renewsAt, new Date(1_900_000_000 * 1000).toISOString());
   assertEquals(bestPlan([s('sub_4', 'canceled', 'price_b')], prices).plan, 'free');
   assertEquals(bestPlan([], prices).renewsAt, null);
+});
+
+Deno.test('the fixed IP add-on counts only while its subscription runs', () => {
+  const s = (status: string, price: string) => ({ id: 'x', status, items: { data: [{ price: { id: price } }] } });
+  assertEquals(hasActivePrice([s('active', 'price_ip')], 'price_ip'), true);
+  assertEquals(hasActivePrice([s('canceled', 'price_ip'), s('active', 'price_p')], 'price_ip'), false);
+  assertEquals(hasActivePrice([s('active', 'price_ip')], null), false);
+  assertEquals(bestPlan([s('active', 'price_ip')], prices).plan, 'free'); // the add-on alone is not a plan
 });

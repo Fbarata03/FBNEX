@@ -538,6 +538,11 @@ document.addEventListener('change', (e) => {
     checkUpload(async () => ({ blob: await zipFolderInput(files), name }));
   } else if (e.target.id === 'upload-version-input' && e.target.files[0]) {
     uploadNewVersion(e.target.dataset.id, e.target.files[0]);
+  } else if (e.target.dataset.change === 'admin-static-ip') {
+    const box = e.target;
+    api.adminSetStaticIp(box.dataset.id, box.checked)
+      .then(() => toast(box.checked ? `Fixed IP added for ${box.dataset.name}.` : `Fixed IP removed for ${box.dataset.name}.`))
+      .catch((err) => { box.checked = !box.checked; toast(err.message, 'error'); });
   } else if (e.target.dataset.change === 'admin-plan') {
     const select = e.target;
     api.adminSetPlan(select.dataset.id, select.value)

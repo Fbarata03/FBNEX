@@ -110,7 +110,7 @@ export async function updatePassword(password) {
 export async function getProfile() {
   const sb = await client();
   const [{ data: profile, error }, { data: userData }] = await Promise.all([
-    sb.from('profiles').select('id, display_name, created_at, can_deploy, service_limit, storage_limit_mb, is_admin, plan, trial_ends_at, memory_mb, database_limit, custom_domains, stripe_customer_id, plan_renews_at').single(),
+    sb.from('profiles').select('id, display_name, created_at, can_deploy, service_limit, storage_limit_mb, is_admin, plan, trial_ends_at, memory_mb, database_limit, custom_domains, stripe_customer_id, plan_renews_at, static_ip').single(),
     sb.auth.getUser(),
   ]);
   fail(error);
@@ -152,6 +152,19 @@ export async function myPlanUsage() {
   const { data, error } = await sb.rpc('my_plan_usage');
   fail(error);
   return (Array.isArray(data) ? data[0] : data) ?? null;
+}
+/** The fixed outbound IP, when the account has the add-on (null otherwise). */
+export async function myStaticIp() {
+  const sb = await client();
+  const { data, error } = await sb.rpc('my_static_ip');
+  fail(error);
+  return data ?? null;
+}
+
+export async function adminSetStaticIp(userId, on) {
+  const sb = await client();
+  const { error } = await sb.rpc('admin_set_static_ip', { p_user: userId, p_on: on });
+  fail(error);
 }
 export const startCheckout = (plan) => billingPage('billing-checkout', { plan });
 export const openBillingPortal = () => billingPage('billing-portal', {});

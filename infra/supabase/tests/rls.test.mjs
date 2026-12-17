@@ -497,11 +497,11 @@ test('plans: an ended trial moves to Free, which allows no database and no own d
   const [{ expire_trials }] = await as(db, 'service_role', null, () => rows(db, 'select public.expire_trials()'));
   assert.equal(expire_trials, 1);
   const [p] = await rows(db, `select plan, service_limit, database_limit, custom_domains from public.profiles where id = '${USER_B}'`);
-  assert.deepEqual({ ...p }, { plan: 'free', service_limit: 1, database_limit: 0, custom_domains: false });
+  assert.deepEqual({ ...p }, { plan: 'free', service_limit: 0, database_limit: 0, custom_domains: false });
   await rows(db, `update public.profiles set service_limit = 10 where id = '${USER_B}'`);
   const [project] = await rows(db, "select id from public.projects where name = 'mine'");
   const [pg] = await asUser(db, USER_B, () => rows(db, `insert into public.services (project_id, name, kind) values ('${project.id}', 'db', 'postgres') returning id`));
-  await assert.rejects(asUser(db, USER_B, () => db.query(`select public.request_deploy('${pg.id}')`)), /plan includes 0 databases/);
+  await assert.rejects(asUser(db, USER_B, () => db.query(`select public.request_deploy('${pg.id}')`)), /free trial has ended/);
   const [web] = await rows(db, `select id from public.services where project_id = '${project.id}' and kind = 'web' limit 1`);
   await assert.rejects(asUser(db, USER_B, () => db.query(`insert into public.domains (service_id, hostname) values ('${web.id}', 'my-free-site.pt')`)), /from the Starter plan/);
 });
@@ -519,6 +519,7 @@ test('plans: paying approves the account; a smaller plan gives 7 days, then the 
   const [three] = await rows(db, `select id from public.services where project_id = '${project.id}' and name = 'three'`);
   await rows(db, `insert into public.deployments (service_id, status) values ('${three.id}', 'live')`);
   await as(db, 'service_role', null, () => db.query(`select public.apply_plan('${D}', 'free')`));
+  await rows(db, `update public.profiles set service_limit = 1 where id = '${D}'`); // as if the smaller plan ran one
   const [usage] = await asUser(db, D, () => rows(db, 'select running, service_limit, over_limit_since is not null as warned from public.my_plan_usage()'));
   assert.deepEqual({ ...usage }, { running: 3, service_limit: 1, warned: true });
   assert.equal((await as(db, 'service_role', null, () => rows(db, 'select * from public.enforce_plan_limits()'))).length, 0, 'nothing stops during the grace period');
@@ -529,6 +530,29 @@ test('plans: paying approves the account; a smaller plan gives 7 days, then the 
   assert.equal((await rows(db, `select status from public.deployments where service_id = '${three.id}'`))[0].status, 'superseded');
   assert.equal((await rows(db, `select over_limit_since from public.profiles where id = '${D}'`))[0].over_limit_since, null);
   await assert.rejects(asUser(db, D, () => db.query('select * from public.enforce_plan_limits()')), /permission denied/);
+});
+
+test('no plan after the trial: publishing is refused with a clear reason, and running sites stop at once', async () => {
+  const E = '55555555-5555-4555-8555-555555555555';
+  await rows(db, `insert into auth.users (id, email) values ('${E}', 'e@test.dev')`);
+  await rows(db, `update public.profiles set can_deploy = true where id = '${E}'`);
+  const [project] = await rows(db, `insert into public.projects (owner_id, name) values ('${E}', 'site') returning id`);
+  const [web] = await rows(db, `insert into public.services (project_id, name, kind, status) values ('${project.id}', 'web', 'web', 'running') returning id`);
+  await rows(db, `update public.profiles set trial_ends_at = now() - interval '1 minute' where id = '${E}'`);
+  await as(db, 'service_role', null, () => db.query('select public.expire_trials()'));
+  const stopped = await as(db, 'service_role', null, () => rows(db, 'select service_id from public.enforce_plan_limits()'));
+  assert.ok(stopped.some((x) => x.service_id === web.id), 'the site stops when the trial ends');
+  await assert.rejects(asUser(db, E, () => db.query(`select public.request_deploy('${web.id}')`)), /free trial has ended/);
+});
+
+test('fixed outbound IP: only accounts with the add-on (or administrators) see it', async () => {
+  const [none] = await asUser(db, USER_B, () => rows(db, 'select public.my_static_ip() as ip'));
+  assert.equal(none.ip, null);
+  await assert.rejects(asUser(db, USER_B, () => db.query('select * from public.app_settings')), /permission denied/);
+  await assert.rejects(asUser(db, USER_B, () => db.query(`update public.profiles set static_ip = true where id = '${USER_B}'`)), /permission denied/);
+  await rows(db, `update public.profiles set static_ip = true where id = '${USER_B}'`);
+  const [some] = await asUser(db, USER_B, () => rows(db, 'select public.my_static_ip() as ip'));
+  assert.equal(some.ip, '51.170.51.10');
 });
 
 test('deleting an account removes everything it owns', async () => {

@@ -1,7 +1,7 @@
 // Starts a Stripe Checkout for a paid plan and returns its address. The dashboard sends the person there.
 import { corsHeaders, json } from '../_shared/cors.ts';
 import { authenticatedUser, serviceClient } from '../_shared/github.ts';
-import { isPaidPlan, priceIds, stripeClient } from '../_shared/billing.ts';
+import { isPaidPlan, priceIds, staticIpPrice, stripeClient } from '../_shared/billing.ts';
 
 const DASHBOARD = 'https://fbnex.com/apps/dashboard/';
 
@@ -14,18 +14,25 @@ Deno.serve(async (req) => {
     const prices = priceIds();
     if (!prices) return json({ error: 'Payments are not switched on yet. Write to us on the Help page to choose a plan.' }, 503);
     const { plan } = await req.json();
-    if (!isPaidPlan(plan)) return json({ error: 'Choose Starter, Pro or Business.' }, 400);
+    const addOn = plan === 'static_ip';
+    if (!isPaidPlan(plan) && !addOn) return json({ error: 'Choose Starter, Pro or Business.' }, 400);
+    const ipPrice = staticIpPrice();
+    if (addOn && !ipPrice) return json({ error: 'The fixed IP is not on sale yet. Write to us on the Help page.' }, 503);
 
     const sb = serviceClient();
-    const { data: profile, error } = await sb.from('profiles').select('stripe_customer_id, stripe_subscription_id').eq('id', user.id).single();
+    const { data: profile, error } = await sb.from('profiles').select('plan, static_ip, stripe_customer_id, stripe_subscription_id').eq('id', user.id).single();
     if (error) throw error;
+    if (addOn && !isPaidPlan(profile.plan)) return json({ error: 'The fixed IP is added to a paid plan. Choose Starter, Pro or Business first.' }, 400);
+    if (addOn && profile.static_ip) return json({ error: 'Your fixed IP is already active.' }, 400);
     const stripe = stripeClient();
-    // Someone who already pays changes plan in the Stripe customer portal, not with a second
-    // subscription. Stripe is asked directly, in case a webhook has not arrived yet.
-    const active = profile.stripe_customer_id
-      ? (await stripe.subscriptions.list({ customer: profile.stripe_customer_id, status: 'active', limit: 1 })).data.length > 0
+    // Someone who already pays for a plan changes it in the Stripe customer portal, not with a
+    // second subscription. Stripe is asked directly, in case a webhook has not arrived yet.
+    const planPrices = Object.values(prices);
+    const activePlan = !addOn && profile.stripe_customer_id
+      ? (await stripe.subscriptions.list({ customer: profile.stripe_customer_id, status: 'active', limit: 20 })).data
+        .some((s) => s.items.data.some((i) => planPrices.includes(i.price.id)))
       : false;
-    if (profile.stripe_customer_id && (active || profile.stripe_subscription_id)) {
+    if (!addOn && profile.stripe_customer_id && (activePlan || profile.stripe_subscription_id)) {
       const portal = await stripe.billingPortal.sessions.create({ customer: profile.stripe_customer_id, return_url: `${DASHBOARD}#/plans` });
       return json({ url: portal.url });
     }
@@ -38,7 +45,7 @@ Deno.serve(async (req) => {
       mode: 'subscription',
       customer,
       client_reference_id: user.id,
-      line_items: [{ price: prices[plan], quantity: 1 }],
+      line_items: [{ price: addOn ? ipPrice! : prices[plan as keyof typeof prices], quantity: 1 }],
       subscription_data: { metadata: { user_id: user.id } },
       allow_promotion_codes: true,
       success_url: `${DASHBOARD}#/plans?paid=1`,

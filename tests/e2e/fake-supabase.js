@@ -8,7 +8,7 @@ const now = () => new Date().toISOString();
 const ok = (data, extra = {}) => ({ data, error: null, ...extra });
 const err = (message, code) => ({ data: null, error: { message, code } });
 const PLANS = [
-  { id: 'free', name: 'Free', price_cents: 0, service_limit: 1, storage_limit_mb: 25, memory_mb: 256, database_limit: 0, custom_domains: false, sort: 0 },
+  { id: 'free', name: 'No plan', price_cents: 0, service_limit: 0, storage_limit_mb: 25, memory_mb: 256, database_limit: 0, custom_domains: false, sort: 0 },
   { id: 'trial', name: 'Trial', price_cents: 0, service_limit: 10, storage_limit_mb: 1000, memory_mb: 1024, database_limit: 3, custom_domains: true, sort: 1 },
   { id: 'starter', name: 'Starter', price_cents: 900, service_limit: 3, storage_limit_mb: 250, memory_mb: 512, database_limit: 1, custom_domains: true, sort: 2 },
   { id: 'pro', name: 'Pro', price_cents: 1900, service_limit: 10, storage_limit_mb: 1000, memory_mb: 1024, database_limit: 3, custom_domains: true, sort: 3 },
@@ -186,11 +186,16 @@ export function createClient() {
         const running = db.services.filter((s) => db.projects.some((p) => p.id === s.project_id && p.owner_id === me) && ['queued', 'building', 'running'].includes(s.status)).length;
         return ok([{ running, databases: 0, service_limit: profile.service_limit ?? 3, database_limit: 3, over_limit_since: profile.over_limit_since ?? null }]);
       }
+      if (fn === 'my_static_ip') return ok(db.profiles.find((p) => p.id === me)?.static_ip ? '51.170.51.10' : null);
+      if (fn === 'admin_set_static_ip') {
+        const target = db.profiles.find((p) => p.id === args.p_user); if (target) target.static_ip = args.p_on;
+        save(db); return ok(null);
+      }
       if (fn === 'my_storage') return ok([{ used_bytes: (db.uploads ?? []).reduce((n, u) => n + u.size, 0), limit_bytes: 100 * 1024 * 1024 }]);
       const isAdmin = db.profiles.find((p) => p.id === me)?.is_admin;
       if (fn === 'admin_accounts') {
         if (!isAdmin) return err('Administrators only', '42501');
-        return ok(db.profiles.map((p) => ({ id: p.id, email: db.users.find((u) => u.id === p.id)?.email, display_name: p.display_name, created_at: p.created_at, can_deploy: p.can_deploy, is_admin: Boolean(p.is_admin), service_limit: p.service_limit, storage_limit_mb: p.storage_limit_mb ?? 100, projects: db.projects.filter((x) => x.owner_id === p.id).length, running: 0, plan: p.plan ?? 'trial', trial_ends_at: p.trial_ends_at ?? null })).sort((a, b) => Number(a.can_deploy) - Number(b.can_deploy)));
+        return ok(db.profiles.map((p) => ({ id: p.id, email: db.users.find((u) => u.id === p.id)?.email, display_name: p.display_name, created_at: p.created_at, can_deploy: p.can_deploy, is_admin: Boolean(p.is_admin), service_limit: p.service_limit, storage_limit_mb: p.storage_limit_mb ?? 100, projects: db.projects.filter((x) => x.owner_id === p.id).length, running: 0, plan: p.plan ?? 'trial', trial_ends_at: p.trial_ends_at ?? null, static_ip: Boolean(p.static_ip) })).sort((a, b) => Number(a.can_deploy) - Number(b.can_deploy)));
       }
       if (fn.startsWith('admin_') && !isAdmin) return err('Administrators only', '42501');
       const emailOf = (id) => db.users.find((u) => u.id === id)?.email;

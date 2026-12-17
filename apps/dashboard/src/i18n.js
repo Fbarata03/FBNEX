@@ -192,6 +192,14 @@ const PT = {
   'No sites yet. Publish your first one above: it takes about a minute.': 'Ainda não tens sites. Publica o primeiro aqui em cima: demora cerca de um minuto.',
 
   // help and administration
+  'No plan': 'Sem plano', 'Fixed outbound IP': 'IP de saída fixo', '€5 / month': '5 € / mês', 'Add the fixed IP': 'Juntar o IP fixo',
+  'Your fixed IP:': 'O teu IP fixo:', 'Available with any paid plan.': 'Disponível com qualquer plano pago.', 'Fixed IP': 'IP fixo',
+  'Your sites always reach the internet from the same address, so you can allow it in the firewall of a bank, a payment provider or a database. It is shared by the sites on FBNEX and never changes without notice.': 'Os teus sites saem sempre para a internet pelo mesmo endereço, para o autorizares na firewall de um banco, de um serviço de pagamentos ou de uma base de dados. É partilhado pelos sites do FBNEX e nunca muda sem aviso.',
+  'Your free trial has ended. Choose a plan to publish your sites again; their files and data are kept.': 'O teu teste grátis acabou. Escolhe um plano para voltares a publicar os teus sites; os ficheiros e os dados ficam guardados.',
+  'Your free trial has ended. Choose a plan on the Plans page to publish.': 'O teu teste grátis acabou. Escolhe um plano na página Planos para publicares.',
+  'The fixed IP is not on sale yet. Write to us on the Help page.': 'O IP fixo ainda não está à venda. Escreve-nos na página Ajuda.',
+  'The fixed IP is added to a paid plan. Choose Starter, Pro or Business first.': 'O IP fixo junta-se a um plano pago. Escolhe primeiro Starter, Pro ou Business.',
+  'Your fixed IP is already active.': 'O teu IP fixo já está ativo.',
   'Plans': 'Planos', 'Plan': 'Plano', 'See plans': 'Ver planos', 'Trial': 'Teste', 'Your plan': 'O teu plano', 'Most chosen': 'O mais escolhido',
   'Choose Starter': 'Escolher Starter', 'Choose Pro': 'Escolher Pro', 'Choose Business': 'Escolher Business',
   'To try one simple site': 'Para experimentar um site simples', 'For freelancers': 'Para freelancers', 'For developers': 'Para programadores', 'For agencies and companies': 'Para agências e empresas',
@@ -314,6 +322,8 @@ const PT_PATTERNS = [
   [/^Uploaded files: (.+) of (.+)\.$/, 'Ficheiros enviados: $1 de $2.'],
   [/^Your uploaded files use (\d+) MB of your (\d+) MB\. .*$/, 'Os teus ficheiros enviados ocupam $1 MB dos teus $2 MB. Apaga sites de que já não precisas, ou publica a partir do GitHub.'],
   [/^(\d+) days left$/, 'faltam $1 dias'],
+  [/^Fixed IP (added|removed) for (.+)\.$/, (m, what, name) => `IP fixo ${what === 'added' ? 'juntado' : 'retirado'} a ${name}.`],
+  [/^(.+) Fixed outbound IP included\.$/, (m, rest) => `${translateText(rest)} IP de saída fixo incluído.`],
   [/^Your plan runs (\d+) at once and (\d+) are running\. Remove (\d+) by (.+), or the newest will be stopped \(their data is kept\)\.$/, 'O teu plano permite $1 ao mesmo tempo e tens $2 a funcionar. Retira $3 até $4, ou os mais recentes param (os dados ficam guardados).'],
   [/^Free trial with Pro limits: (.+)\. Choose a plan to keep them\.$/, (m, left) => `Teste grátis com os limites do Pro: ${translateText(left)}. Escolhe um plano para os manteres.`],
   [/^(\w+) plan\.(?: Renews on (.+)\.)?$/, (m, plan, date) => `Plano ${plan}.${date ? ` Renova a ${date}.` : ''}`],
