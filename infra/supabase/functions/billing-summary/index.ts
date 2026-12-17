@@ -3,7 +3,7 @@
 import Stripe from 'npm:stripe@17';
 import { corsHeaders, json } from '../_shared/cors.ts';
 import { authenticatedUser, serviceClient } from '../_shared/github.ts';
-import { priceIds, staticIpPrice, stripeClient } from '../_shared/billing.ts';
+import { priceIds, staticIpPrice, stripeClient , stripeProblem } from '../_shared/billing.ts';
 
 const iso = (seconds?: number | null) => (seconds ? new Date(seconds * 1000).toISOString() : null);
 
@@ -59,6 +59,6 @@ Deno.serve(async (req) => {
     });
   } catch (error) {
     console.error('billing-summary', error);
-    return json({ error: 'Could not read your payments. Try again in a moment.' }, 500);
+    return json({ error: stripeProblem(error) ?? 'Could not read your payments. Try again in a moment.' }, 500);
   }
 });

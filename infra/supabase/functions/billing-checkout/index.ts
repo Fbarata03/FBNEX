@@ -1,7 +1,7 @@
 // Starts a Stripe Checkout for a paid plan and returns its address. The dashboard sends the person there.
 import { corsHeaders, json } from '../_shared/cors.ts';
 import { authenticatedUser, serviceClient } from '../_shared/github.ts';
-import { isPaidPlan, priceIds, staticIpPrice, stripeClient } from '../_shared/billing.ts';
+import { isPaidPlan, priceIds, staticIpPrice, stripeClient , stripeProblem } from '../_shared/billing.ts';
 
 const DASHBOARD = 'https://fbnex.com/apps/dashboard/';
 
@@ -62,6 +62,6 @@ Deno.serve(async (req) => {
     return json({ url: session.url });
   } catch (error) {
     console.error('billing-checkout', error);
-    return json({ error: 'Could not open the payment page. Try again in a moment.' }, 500);
+    return json({ error: stripeProblem(error) ?? 'Could not open the payment page. Try again in a moment.' }, 500);
   }
 });

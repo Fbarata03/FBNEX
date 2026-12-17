@@ -94,3 +94,14 @@ export async function syncCustomer(stripe: Stripe, sb: any, userId: string, cust
 }
 
 export const isPaidPlan = (value: unknown): value is PaidPlan => PAID_PLANS.includes(value as PaidPlan);
+
+/** A Stripe key without a permission says so (no secret in the text), so the owner can fix the key. */
+export function stripeProblem(error: unknown): string | null {
+  const e = error as { type?: string; message?: string };
+  if (e?.type === 'StripePermissionError') {
+    const needs = (e.message ?? '').match(/rak_[a-z_]+/g)?.join(', ') ?? 'a permission';
+    return `Payments are not fully set up yet: the Stripe key is missing ${needs}. Write to us on the Help page.`;
+  }
+  if (e?.type === 'StripeAuthenticationError') return 'Payments are not fully set up yet: Stripe did not accept the key. Write to us on the Help page.';
+  return null;
+}

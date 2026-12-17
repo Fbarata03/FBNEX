@@ -336,6 +336,8 @@ const PT_PATTERNS = [
   [/^Uploaded files: (.+) of (.+)\.$/, 'Ficheiros enviados: $1 de $2.'],
   [/^Your uploaded files use (\d+) MB of your (\d+) MB\. .*$/, 'Os teus ficheiros enviados ocupam $1 MB dos teus $2 MB. Apaga sites de que já não precisas, ou publica a partir do GitHub.'],
   [/^(\d+) days left$/, 'faltam $1 dias'],
+  [/^Payments are not fully set up yet: the Stripe key is missing (.+)\. Write to us on the Help page\.$/, 'Os pagamentos ainda não estão bem configurados: falta à chave do Stripe a permissão $1. Escreve-nos na página Ajuda.'],
+  [/^Payments are not fully set up yet: Stripe did not accept the key\. Write to us on the Help page\.$/, 'Os pagamentos ainda não estão bem configurados: o Stripe não aceitou a chave. Escreve-nos na página Ajuda.'],
   [/^Thank you! Your (.+) plan is active\. You can publish your sites now\.$/, 'Obrigado! O teu plano $1 está ativo. Já podes publicar os teus sites.'],
   [/^Free until (.+), then (.+) \/ month$/, 'Grátis até $1, depois $2 / mês'],
   [/^(\d+) parts running$/, '$1 partes a funcionar'],
