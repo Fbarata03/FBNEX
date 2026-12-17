@@ -90,6 +90,12 @@ export const ACTIVITY_TABS = [
   { id: 'system', label: 'System', empty: 'Platform notices, such as maintenance windows, will appear here.' },
 ];
 const ACTIVITY_ICON = { project: 'projects', service: 'services', deployment: 'deployments', system: 'info' };
+// Services get their own verbs so Portuguese can agree with "Parte" (feminine) and "Projeto" (masculine).
+const ACTIVITY_VERB = {
+  project: { created: 'created', updated: 'updated', deleted: 'deleted' },
+  service: { created: 'added', updated: 'changed', deleted: 'removed' },
+};
+const activityVerb = (e) => ACTIVITY_VERB[e.kind]?.[e.action] ?? e.action;
 
 /** The activity list for one tab. `events` is null in preview mode. */
 export function activityPanel(tabId, events = null) {
@@ -99,7 +105,7 @@ export function activityPanel(tabId, events = null) {
   return `<ul class="feed">${visible.map((e) => `<li class="feed__item">
       <span class="feed__icon">${icon(ACTIVITY_ICON[e.kind] ?? 'info', 'sm')}</span>
       <p><span class="feed__kind">${e.kind === 'service' ? 'Service' : e.kind === 'project' ? 'Project' : 'Event'}</span>
-        <strong>${escapeHtml(e.subject)}</strong> ${escapeHtml(e.action)}</p>
+        <strong>${escapeHtml(e.subject)}</strong> <span class="feed__action">${escapeHtml(activityVerb(e))}</span></p>
       ${timeTag(e.created_at)}
     </li>`).join('')}</ul>`;
 }

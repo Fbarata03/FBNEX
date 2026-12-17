@@ -287,6 +287,7 @@ const PT = {
   'Sign-in with that account did not work. Try again.': 'Não foi possível entrar com essa conta. Tenta outra vez.',
 
   // administration and quotas
+  'created': 'criado', 'updated': 'alterado', 'deleted': 'apagado', 'added': 'adicionada', 'changed': 'alterada', 'removed': 'removida',
   'Administration': 'Administração', 'Accounts': 'Contas', 'Created': 'Criada',
   'Projects / running': 'Projetos / a funcionar', 'Can publish': 'Pode publicar', 'Approved': 'Aprovada', 'Waiting': 'À espera',
   'Approve': 'Aprovar', 'Withdraw': 'Retirar', 'Nobody is waiting': 'Ninguém à espera',
