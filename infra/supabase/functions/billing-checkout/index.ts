@@ -20,8 +20,10 @@ Deno.serve(async (req) => {
     if (addOn && !ipPrice) return json({ error: 'The fixed IP is not on sale yet. Write to us on the Help page.' }, 503);
 
     const sb = serviceClient();
-    const { data: profile, error } = await sb.from('profiles').select('plan, static_ip, display_name, stripe_customer_id, stripe_subscription_id').eq('id', user.id).single();
+    const { data: profile, error } = await sb.from('profiles').select('plan, static_ip, display_name, is_admin, stripe_customer_id, stripe_subscription_id').eq('id', user.id).single();
     if (error) throw error;
+    // Administrators never pay: they see the customer's view with "View as customer" instead.
+    if (profile.is_admin) return json({ error: 'Administrator accounts do not pay. Use "View as customer" on the Plans page to see what customers see.' }, 403);
     if (addOn && !isPaidPlan(profile.plan)) return json({ error: 'The fixed IP is added to a paid plan. Choose Starter, Pro or Business first.' }, 400);
     if (addOn && profile.static_ip) return json({ error: 'Your fixed IP is already active.' }, 400);
     const stripe = stripeClient();

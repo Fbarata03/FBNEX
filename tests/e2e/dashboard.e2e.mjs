@@ -317,6 +317,14 @@ try {
   await waitFor(`document.querySelector('.bill')`, 'payments panel');
   await shot('live-billing');
   check('the payments panel shows the subscription, the card and a downloadable invoice', /Starter/.test(await text('.bill-subs')) && /•••• 4242/.test(await text('.bill-card')) && !!(await ev(`document.querySelector('.bill a[href$="invoice.pdf"]')`)));
+  await ev(`(() => { const s = document.querySelector('[data-change="view-as"]'); s.value = 'pro'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  await waitFor(`document.querySelector('.view-as.is-on') && document.querySelector('[data-plan-card="pro"].plan-card--current')`, 'view as Pro');
+  check('an administrator can view the Plans page as a Pro customer', /Pro/.test(await text('.bill-subs')));
+  await click('[data-action="choose-plan"][data-plan="business"]');
+  await waitFor(`/^Preview:/.test(document.querySelector('#toast')?.textContent ?? '')`, 'preview toast');
+  check('choosing a plan in the preview charges nothing', true);
+  await ev(`(() => { const s = document.querySelector('[data-change="view-as"]'); s.value = ''; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  await waitFor(`!document.querySelector('.view-as.is-on')`, 'preview off');
   check('the fixed IP add-on is offered at €5', /€5 \/ month/.test(await text('[data-addon="static-ip"]')));
   await shot('live-plans');
   check('Pro is the highlighted plan', !!(await ev(`document.querySelector('[data-plan-card="pro"].plan-card--featured')`)));

@@ -197,7 +197,7 @@ async function overview(ctx) {
     headerRight: sites.length ? `<a class="link" href="#/projects">All projects${icon('arrowRight', 'sm')}</a>` : '',
     body: siteRows(sites), bodyClass: '',
   });
-  return `${overviewHead(ctx.profile?.display_name)}${overLimitNotice(usage) || planNotice(ctx.profile)}${publishBand()}<div class="stack">${sitesCard}${activityCard(events)}</div>`;
+  return `${overviewHead(ctx.profile?.display_name)}${viewAsPlan(ctx) ? planNotice(customerProfile(ctx)) : overLimitNotice(usage) || planNotice(ctx.profile)}${publishBand()}<div class="stack">${sitesCard}${activityCard(events)}</div>`;
 }
 
 async function projectsPage(ctx) {
@@ -337,8 +337,8 @@ async function logs(ctx) {
 async function settings(ctx) {
   const billing = Card({
     title: 'Plan and billing',
-    headerRight: Badge(PLAN_NAMES[ctx.profile?.plan] ?? 'Trial', 'accent'),
-    body: `<p class="muted" style="margin:0 0 16px">${escapeHtml(planStatus(ctx.live ? ctx.profile : null))}${ctx.profile?.static_ip ? ' Fixed outbound IP included.' : ''}</p>${Button({ label: 'See plans', iconName: 'sparkle', action: 'upgrade' })}`,
+    headerRight: Badge(PLAN_NAMES[(ctx.live ? customerProfile(ctx) : ctx.profile)?.plan] ?? 'Trial', 'accent'),
+    body: `<p class="muted" style="margin:0 0 16px">${escapeHtml(planStatus(ctx.live ? customerProfile(ctx) : null))}${ctx.profile?.static_ip ? ' Fixed outbound IP included.' : ''}</p>${Button({ label: 'See plans', iconName: 'sparkle', action: 'upgrade' })}`,
   });
   if (!ctx.live) {
     const general = Card({ title: 'Workspace', description: 'These settings can be saved once a backend is connected.', body: `<div class="form-grid">
@@ -605,6 +605,37 @@ function planCard(plan, current) {
   </article>`;
 }
 
+/* Administrators never pay; "View as customer" shows them a customer's plan, notices and payments
+   with sample data. It lives only in this browser tab: nothing is paid or saved. */
+const VIEW_AS_KEY = 'fbnex-view-as';
+export function viewAsPlan(ctx) {
+  if (!ctx.live || !ctx.profile?.is_admin) return null;
+  try { return sessionStorage.getItem(VIEW_AS_KEY) || null; } catch { return null; }
+}
+const PLAN_PRICE = { starter: 9, pro: 19, business: 39 };
+function customerProfile(ctx) {
+  const plan = viewAsPlan(ctx);
+  if (!plan) return ctx.profile;
+  const paid = plan in PLAN_PRICE;
+  const soon = (days) => new Date(Date.now() + days * 86_400_000).toISOString();
+  return { ...ctx.profile, plan, is_admin: false, static_ip: false, trial_ends_at: plan === 'trial' ? soon(5) : null,
+    stripe_customer_id: paid ? 'cus_preview' : null, plan_renews_at: paid ? soon(30) : null };
+}
+function sampleBilling(plan) {
+  const amount = PLAN_PRICE[plan];
+  return { enabled: true, card: { brand: 'visa', last4: '4242', exp: '12/30' },
+    subscriptions: [{ name: PLAN_NAMES[plan], status: 'active', amount, currency: 'eur', renews_at: new Date(Date.now() + 30 * 86_400_000).toISOString(), cancel_at_period_end: false }],
+    invoices: [{ number: 'FBNEX-0001', date: new Date().toISOString(), total: amount, currency: 'eur', status: 'paid', pdf: null, url: null }] };
+}
+function viewAsBar(ctx) {
+  if (!ctx.live || !ctx.profile?.is_admin) return '';
+  const current = viewAsPlan(ctx) ?? '';
+  const options = [['', 'Off: my administrator account'], ['trial', 'Free trial'], ['starter', 'Starter'], ['pro', 'Pro'], ['business', 'Business'], ['free', 'Trial ended (no plan)']];
+  return `<div class="view-as${current ? ' is-on' : ''}"><label for="view-as">View as customer</label>
+    <select id="view-as" class="select select--sm" data-change="view-as">${options.map(([v, l]) => `<option value="${v}"${v === current ? ' selected' : ''}>${l}</option>`).join('')}</select>
+    <span class="muted">${current ? 'Preview only: nothing is paid or saved.' : 'Your account never pays. Pick a customer to see what they see.'}</span></div>`;
+}
+
 const money = (amount, currency = 'eur') => new Intl.NumberFormat('pt-PT', { style: 'currency', currency: currency.toUpperCase() }).format(amount);
 const day = (iso) => (iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
 const INVOICE_STATE = { paid: ['Paid', 'success'], open: ['To pay', 'warning'], void: ['Cancelled', 'neutral'], uncollectible: ['Not paid', 'danger'], draft: ['Draft', 'neutral'] };
@@ -658,14 +689,17 @@ function staticIpCard(profile, ip) {
 async function plansPage(ctx) {
   const params = ctx.params;
   const header = PageHeader({ title: 'Plans', description: 'Prices in euros with VAT included. Change plan or cancel at any time.' });
-  const [allPlans, usage, staticIp, billing] = ctx.live ? await Promise.all([api.listPlans(), api.myPlanUsage().catch(() => null), api.myStaticIp().catch(() => null), ctx.profile?.stripe_customer_id ? api.billingSummary().catch(() => null) : null]) : [PLAN_PREVIEW, null, null, null];
+  const simulated = viewAsPlan(ctx);
+  const [allPlans, usage, staticIp, billing] = !ctx.live ? [PLAN_PREVIEW, null, null, null]
+    : simulated ? [await api.listPlans(), null, null, simulated in PLAN_PRICE ? sampleBilling(simulated) : null]
+    : await Promise.all([api.listPlans(), api.myPlanUsage().catch(() => null), api.myStaticIp().catch(() => null), ctx.profile?.stripe_customer_id ? api.billingSummary().catch(() => null) : null]);
   const plans = allPlans.filter((p) => !['trial', 'free'].includes(p.id));
-  const profile = ctx.live ? ctx.profile : null;
+  const profile = ctx.live ? customerProfile(ctx) : null;
   const paidNotice = params?.paid ? '<div class="plan-notice plan-notice--ok" role="status"><span>Thank you! Your payment went through; the new plan appears here within a minute.</span></div>' : '';
   const manage = profile?.stripe_customer_id && !billing ? Button({ label: 'Manage payment and invoices', iconName: 'settings', action: 'billing-portal' }) : '';
   const status = `<div class="plan-status"><p><strong>${escapeHtml(PLAN_NAMES[profile?.plan] ?? 'Trial')}</strong> · ${escapeHtml(planStatus(profile))}</p>${manage}</div>`;
   if (ctx.live && params?.paid) ctx.refreshWhile = true; // the webhook updates the plan a few seconds later
-  return `${header}${paidNotice}${overLimitNotice(usage)}${status}${billingPanel(billing)}<div class="plan-grid">${plans.map((p) => planCard(p, profile?.plan)).join('')}</div>${staticIpCard(profile, staticIp)}
+  return `${header}${viewAsBar(ctx)}${paidNotice}${overLimitNotice(usage)}${status}${billingPanel(billing)}<div class="plan-grid">${plans.map((p) => planCard(p, profile?.plan)).join('')}</div>${staticIpCard(profile, staticIp)}
     <p class="muted plan-foot">Secure card payment through Stripe. Need an invoice with your company's VAT number, or to pay by bank transfer? Write to us on the <a class="link" href="#/support">Help</a> page.</p>`;
 }
 

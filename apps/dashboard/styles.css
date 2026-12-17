@@ -691,6 +691,9 @@ body.site-look { --r-sm: 2px; --r: 2px; --r-lg: 4px; }
 .bill-sub { display: flex; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-sm); }
 .bill-card { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; }
 @media (max-width: 760px) { .bill__grid { grid-template-columns: 1fr; } }
+.view-as { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; margin: 0 0 16px; padding: 10px 14px; border: 1px dashed var(--line-strong); border-radius: var(--r-lg); font-size: 14px; }
+.view-as label { font-weight: 600; }
+.view-as.is-on { border-style: solid; border-color: var(--warn); background: var(--surface); }
 .check-inline { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 13px; }
 .btn--block { width: 100%; justify-content: center; }
 .select--sm { height: 32px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--surface-2); color: var(--text); font: inherit; }

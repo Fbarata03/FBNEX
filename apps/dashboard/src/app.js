@@ -5,7 +5,7 @@ import * as api from './api.js';
 import { startTranslation, setLanguage } from './i18n.js';
 import { inspectRepository, parseRepository } from './inspect.js';
 import { describeZip, filesFromDrop, zipFolderInput } from './upload.js';
-import { NAV_ITEMS, PLAN_NAMES, activityPanel, domainForm, projectForm, resolveRoute, serviceForm, variablesForm } from './pages.js';
+import { NAV_ITEMS, PLAN_NAMES, viewAsPlan, activityPanel, domainForm, projectForm, resolveRoute, serviceForm, variablesForm } from './pages.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -241,10 +241,12 @@ const ACTIONS = {
     input.click();
   },
   'choose-plan': async (target) => {
+    if (viewAsPlan(ctx)) { toast('Preview: a customer would now go to the Stripe payment page. Nothing was charged.'); return; }
     const url = await runBusy(target, () => api.startCheckout(target.dataset.plan));
     location.href = url; // Stripe Checkout; it returns to #/plans/paid
   },
   'billing-portal': async (target) => {
+    if (viewAsPlan(ctx)) { toast('Preview: a customer would now open Stripe to change the card or cancel.'); return; }
     location.href = await runBusy(target, () => api.openBillingPortal());
   },
   'admin-access': async (target) => {
@@ -538,6 +540,9 @@ document.addEventListener('change', (e) => {
     checkUpload(async () => ({ blob: await zipFolderInput(files), name }));
   } else if (e.target.id === 'upload-version-input' && e.target.files[0]) {
     uploadNewVersion(e.target.dataset.id, e.target.files[0]);
+  } else if (e.target.dataset.change === 'view-as') {
+    try { if (e.target.value) sessionStorage.setItem('fbnex-view-as', e.target.value); else sessionStorage.removeItem('fbnex-view-as'); } catch { /* private window: nothing to keep */ }
+    render();
   } else if (e.target.dataset.change === 'admin-static-ip') {
     const box = e.target;
     api.adminSetStaticIp(box.dataset.id, box.checked)
