@@ -386,7 +386,7 @@ try {
   check('sign in returns to the dashboard', (await text('#welcome-title')) === 'Welcome back, Felipe B');
   // 14. Real dashboard pictures for the website's "Como funciona" (only with FBNEX_SITE_SHOTS=1).
   if (process.env.FBNEX_SITE_SHOTS) {
-    const shotsDir = path.join(here, '..', '..', 'apps', 'site', 'assets', 'shots');
+    const shotsDir = path.join(here, '..', '..', 'apps', 'site', 'assets', 'screens');
     fs.mkdirSync(shotsDir, { recursive: true });
     const clip = async (selector, file) => {
       const r = JSON.parse(await ev(`JSON.stringify((() => { const b = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return { x: b.x, y: b.y + scrollY, width: b.width, height: b.height }; })())`));
