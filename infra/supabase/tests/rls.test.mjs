@@ -607,3 +607,13 @@ test('recent activity: customers only read it; events older than 90 days are pru
   const left = await rows(db, `select subject from public.activity where subject in ('old one', 'recent one')`);
   assert.deepEqual(left.map((r) => r.subject), ['recent one']);
 });
+
+test('news form: a script cannot flood it; at most 30 sign-ups in 10 minutes', async () => {
+  const before = (await rows(db, `select count(*)::int n from public.access_requests where created_at > now() - interval '10 minutes'`))[0].n;
+  for (let i = before; i < 30; i++) {
+    await as(db, 'anon', null, () => db.query(`insert into public.access_requests (email, app) values ('flood${i}@test.dev', 'novidades')`));
+  }
+  await assert.rejects(as(db, 'anon', null, () => db.query("insert into public.access_requests (email, app) values ('one-too-many@test.dev', 'novidades')")), /Too many sign-ups/);
+  await rows(db, `update public.access_requests set created_at = now() - interval '11 minutes'`);
+  await as(db, 'anon', null, () => db.query("insert into public.access_requests (email, app) values ('later@test.dev', 'novidades')"));
+});

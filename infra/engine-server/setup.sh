@@ -74,7 +74,13 @@ install -m 644 "$APP_DIR/infra/engine-server/Caddyfile" /etc/caddy/Caddyfile
 echo "==> FBNEX assistant (open-source model for help requests; free, no request limit)"
 # Ollama listens on 127.0.0.1 only: the engine reaches it, the internet and the sites' containers do not.
 # It has no fbnex.service label, so the engine's container cleanup leaves it alone.
-docker ps -a --format '{{.Names}}' | grep -qx fbnex-assistant   || docker run -d -q --name fbnex-assistant --restart unless-stopped --cpus 2 --memory 9g --memory-swap 9g        -p 127.0.0.1:11434:11434 -v fbnex-assistant:/root/.ollama ollama/ollama >/dev/null
+# It runs on its own network, never Docker's default bridge, where customer builds run: a build
+# step could otherwise reach it by its container address and use the server's CPU.
+docker network inspect fbnex-assistant >/dev/null 2>&1 || docker network create fbnex-assistant >/dev/null
+docker ps -a --format '{{.Names}}' | grep -qx fbnex-assistant   || docker run -d -q --name fbnex-assistant --restart unless-stopped --cpus 2 --memory 9g --memory-swap 9g        --network fbnex-assistant -p 127.0.0.1:11434:11434 -v fbnex-assistant:/root/.ollama ollama/ollama >/dev/null
+if docker inspect fbnex-assistant --format '{{json .NetworkSettings.Networks}}' | grep -q '"bridge"'; then
+  docker network connect fbnex-assistant fbnex-assistant && docker network disconnect bridge fbnex-assistant
+fi
 sleep 3
 docker exec fbnex-assistant ollama pull qwen2.5:7b >/dev/null || echo "Model download failed; run this script again later." >&2
 
@@ -103,6 +109,19 @@ netfilter-persistent save >/dev/null 2>&1 || true
 
 echo "==> Services the engine does not need"
 systemctl disable --now rpcbind.socket rpcbind.service >/dev/null 2>&1 || true
+
+echo "==> Hardening: SSH by key only, no root, bans after failed logins, security updates on their own"
+install -d /etc/ssh/sshd_config.d
+printf 'PermitRootLogin no\nPasswordAuthentication no\nKbdInteractiveAuthentication no\nMaxAuthTries 3\n' > /etc/ssh/sshd_config.d/10-fbnex.conf
+sshd -t && systemctl reload ssh 2>/dev/null || systemctl reload sshd 2>/dev/null || true
+apt-get install -y -qq fail2ban unattended-upgrades >/dev/null
+printf '[sshd]\nenabled = true\nmaxretry = 5\nfindtime = 10m\nbantime = 1h\n' > /etc/fail2ban/jail.d/fbnex.local
+systemctl enable --now fail2ban >/dev/null
+# Security updates install every night; when one needs a restart (a new kernel), the server restarts
+# at 04:00 Lisbon time, when fewest people visit, and the engine brings every site back.
+printf 'APT::Periodic::Update-Package-Lists "1";\nAPT::Periodic::Unattended-Upgrade "1";\n' > /etc/apt/apt.conf.d/20auto-upgrades
+printf 'Unattended-Upgrade::Automatic-Reboot "true";\nUnattended-Upgrade::Automatic-Reboot-Time "04:00";\n' > /etc/apt/apt.conf.d/52fbnex-reboot
+timedatectl set-timezone Europe/Lisbon
 
 echo "==> Services"
 systemctl daemon-reload

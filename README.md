@@ -30,4 +30,4 @@ npm test
 
 ## More
 
-Full technical notes, decisions and history: [docs/DETAILS.md](docs/DETAILS.md), [docs/ROADMAP.md](docs/ROADMAP.md).
+Security audit (18 Dec 2026) and full technical notes, decisions and history: [docs/DETAILS.md](docs/DETAILS.md), [docs/ROADMAP.md](docs/ROADMAP.md).
