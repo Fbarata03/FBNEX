@@ -39,7 +39,10 @@ Deno.serve(async (req) => {
   const plan = event.type === 'customer.subscription.deleted' ? 'free' : planForSubscription(subscription, prices);
   const { error: planError } = await sb.rpc('apply_plan', { p_user: userId, p_plan: plan });
   if (planError) return json({ error: planError.message }, 500);
-  const periodEnd = subscription.current_period_end; // stripe@17 pins an API version that keeps it on the subscription
+  // Events use the webhook endpoint's API version: recent versions keep the period end on each
+  // subscription item, older ones on the subscription itself.
+  const item = subscription.items.data[0] as (Stripe.SubscriptionItem & { current_period_end?: number }) | undefined;
+  const periodEnd = item?.current_period_end ?? (subscription as { current_period_end?: number }).current_period_end;
   await sb.from('profiles').update({
     stripe_customer_id: customer,
     stripe_subscription_id: plan === 'free' ? null : subscription.id,
