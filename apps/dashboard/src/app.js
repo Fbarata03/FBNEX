@@ -5,7 +5,7 @@ import * as api from './api.js';
 import { startTranslation, setLanguage } from './i18n.js';
 import { inspectRepository, parseRepository } from './inspect.js';
 import { describeZip, filesFromDrop, zipFolderInput } from './upload.js';
-import { NAV_ITEMS, PLAN_NAMES, viewAsPlan, activityPanel, domainForm, projectForm, resolveRoute, serviceForm, variablesForm } from './pages.js';
+import { NAV_GROUPS, NAV_ITEMS, PLAN_NAMES, viewAsPlan, activityPanel, domainForm, projectForm, resolveRoute, serviceForm, variablesForm } from './pages.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -320,7 +320,7 @@ function goToSignIn() {
 /* ------------------------------------------------------------ shell */
 
 function renderNav() {
-  $('#nav-main').innerHTML = NAV_ITEMS.map((item) => `<li><a class="nav__link" href="#/${item.path}" data-path="${item.path}">${icon(item.iconName)}<span>${escapeHtml(item.label)}</span></a></li>`).join('');
+  $('#nav-main').innerHTML = NAV_GROUPS.map((group) => `<p class="nav-section">${escapeHtml(group.label)}</p><ul class="nav">${group.items.map((item) => `<li><a class="nav__link" href="#/${item.path}" data-path="${item.path}">${icon(item.iconName)}<span>${escapeHtml(item.label)}</span></a></li>`).join('')}</ul>`).join('');
 }
 
 function renderAccount() {
@@ -331,10 +331,10 @@ function renderAccount() {
   $('#profile-sub').textContent = ctx.profile.email;
   $('#workspace-name').textContent = `${name}'s workspace`;
   $('#workspace-avatar').textContent = name.slice(0, 1).toUpperCase();
-  $('.workspace__plan').textContent = `${PLAN_NAMES[ctx.profile.plan] ?? 'Free'} plan`;
+  $('.workspace__plan').textContent = ctx.profile.plan === 'free' ? 'No plan yet' : `${PLAN_NAMES[ctx.profile.plan] ?? ''} plan`;
   $('#crumb-root').textContent = `${name}'s workspace`;
   $('#brand-tag').hidden = true; // ready to use: no preview label once signed in
-  $('#status-line').innerHTML = '<span class="status-dot status-dot--ok" aria-hidden="true"></span>Connected to Supabase';
+  $('#status-line').hidden = true;
   const action = $('#profile-action');
   action.dataset.action = 'sign-out';
   action.innerHTML = 'Sign out';
@@ -691,13 +691,8 @@ document.addEventListener('keydown', (e) => {
 /* ------------------------------------------------------------ start */
 async function start() {
   startTranslation();
-  const toggle = $('#lang-toggle');
-  if (toggle) {
-    const other = document.documentElement.lang === 'en' ? 'pt' : 'en';
-    toggle.dataset.lang = other;
-    toggle.textContent = other.toUpperCase();
-    toggle.setAttribute('aria-label', other === 'pt' ? 'Mudar a língua: português' : 'Change language: English');
-  }
+  const current = document.documentElement.lang === 'en' ? 'en' : 'pt';
+  document.querySelectorAll('.lang-switch [data-lang]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === current)));
   renderNav();
   if (api.isConfigured) {
     let session = null;
@@ -715,7 +710,7 @@ async function start() {
     }
     await api.onAuthChange((event) => { if (event === 'SIGNED_OUT') goToSignIn(); });
     if (ctx.profile.is_admin) {
-      $('#nav-main').insertAdjacentHTML('beforeend', `<li><a class="nav__link" href="#/admin" data-path="admin">${icon('lock')}<span>Administration</span></a></li>`);
+      $('#nav-main ul:last-of-type').insertAdjacentHTML('beforeend', `<li><a class="nav__link" href="#/admin" data-path="admin">${icon('lock')}<span>Administration</span></a></li>`);
     }
     renderAccount();
   }

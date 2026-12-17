@@ -9,17 +9,26 @@ import * as api from './api.js';
 import { lang } from './i18n.js';
 
 /** Sidebar entries, in order. `path` is the hash route. */
-export const NAV_ITEMS = [
-  { path: 'new', label: 'Publish a site', iconName: 'plus' },
-  { path: 'overview', label: 'Overview', iconName: 'overview' },
-  { path: 'projects', label: 'Projects', iconName: 'projects' },
-  { path: 'deployments', label: 'Deployments', iconName: 'deployments' },
-  { path: 'databases', label: 'Databases', iconName: 'databases' },
-  { path: 'domains', label: 'Domains', iconName: 'domains' },
-  { path: 'logs', label: 'Logs', iconName: 'logs' },
-  { path: 'plans', label: 'Plans', iconName: 'sparkle' },
-  { path: 'settings', label: 'Settings', iconName: 'settings' },
+export const NAV_GROUPS = [
+  { label: 'Main', items: [
+    { path: 'overview', label: 'Overview', iconName: 'overview' },
+    { path: 'projects', label: 'Projects', iconName: 'projects' },
+    { path: 'deployments', label: 'Deployments', iconName: 'deployments' },
+  ] },
+  { label: 'Resources', items: [
+    { path: 'databases', label: 'Databases', iconName: 'databases' },
+    { path: 'domains', label: 'Domains', iconName: 'domains' },
+    { path: 'logs', label: 'Logs', iconName: 'logs' },
+  ] },
+  { label: 'Account', items: [
+    { path: 'plans', label: 'Plans', iconName: 'sparkle' },
+    { path: 'settings', label: 'Settings', iconName: 'settings' },
+    { path: 'support', label: 'Help', iconName: 'help' },
+    { path: 'docs', label: 'Documentation', iconName: 'book' },
+  ] },
 ];
+/** Every page in one list (the search palette); "Publish a site" first. */
+export const NAV_ITEMS = [{ path: 'new', label: 'Publish a site', iconName: 'plus' }, ...NAV_GROUPS.flatMap((g) => g.items)];
 
 export const SERVICE_KINDS = [
   { id: 'web', label: 'Web service' },
@@ -102,7 +111,7 @@ function overviewHead(name) {
   return `<header class="page-head">
     <div><h1 id="welcome-title">${name ? `Welcome back, ${escapeHtml(name)}` : 'Welcome to FBNEX'}</h1>
       <p>Deploy. Scale. Grow.</p></div>
-    <div class="page-head__actions">${docsLink}${createProjectButton()}</div>
+    <div class="page-head__actions">${docsLink}</div>
   </header>`;
 }
 
@@ -168,7 +177,7 @@ const SITE_STATE = {
 
 /** Each site with its state and its public address, the link people care about. */
 function siteRows(sites) {
-  if (!sites.length) return '<p class="sites-empty">No sites yet. Publish your first one above: it takes about a minute.</p>';
+  if (!sites.length) return '<p class="sites-empty">No sites yet.</p>';
   return `<ul class="sites">${sites.map((s) => {
     const [label, tone] = SITE_STATE[s.status] ?? [s.status, 'neutral'];
     const address = s.url
@@ -197,7 +206,10 @@ async function overview(ctx) {
     headerRight: sites.length ? `<a class="link" href="#/projects">All projects${icon('arrowRight', 'sm')}</a>` : '',
     body: siteRows(sites), bodyClass: '',
   });
-  return `${overviewHead(ctx.profile?.display_name)}${viewAsPlan(ctx) ? planNotice(customerProfile(ctx)) : overLimitNotice(usage) || planNotice(ctx.profile)}${publishBand()}<div class="stack">${sitesCard}${activityCard(events)}</div>`;
+  const who = customerProfile(ctx);
+  const notice = (!viewAsPlan(ctx) && overLimitNotice(usage)) || accountStatus(who);
+  const first = sites.length ? '' : firstSteps(who);
+  return `${overviewHead(ctx.profile?.display_name)}${notice}${first}${canPublish(who) ? publishBand() : ''}<div class="stack">${sites.length ? sitesCard : ''}${events.length ? activityCard(events) : ''}</div>`;
 }
 
 async function projectsPage(ctx) {
@@ -283,7 +295,7 @@ async function databases(ctx) {
     if (!b) return `<span class="muted">${d.status === 'running' ? 'First backup within a day' : 'None'}</span>`;
     return `${timeTag(b.created_at)} <span class="muted">· ${formatBytes(b.size_bytes)}</span><br><button class="btn btn--ghost btn--sm" type="button" data-action="download-backup" data-path="${escapeHtml(b.path)}">Download</button>`;
   };
-  const note = 'Backed up every day to private storage outside the server, kept 7 days. Each database runs in its own container with a persistent volume, on the private network of its project. Services of that project receive its address as <span class="mono">DATABASE_URL</span> (PostgreSQL) or <span class="mono">REDIS_URL</span> (Redis); it is never reachable from the internet.';
+  const note = 'Backed up every day to private storage outside the server, kept 7 days. You can download a backup here; to restore one, ask on the Help page. Each database runs in its own container with a persistent volume, on the private network of its project. Services of that project receive its address as <span class="mono">DATABASE_URL</span> (PostgreSQL) or <span class="mono">REDIS_URL</span> (Redis); it is never reachable from the internet.';
   return header + `<div class="note" role="note">${icon('info', 'sm')}<span>${note}</span></div>` + Card({ body: `<div class="table-wrap"><table class="table">
       <thead><tr><th scope="col">Name</th><th scope="col">Engine</th><th scope="col">Project</th><th scope="col">Status</th><th scope="col">Last backup</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
       <tbody>${list.map((d) => `<tr>
@@ -408,7 +420,7 @@ async function settings(ctx) {
 
 /** The getting-started guide: what FBNEX runs, how, and its current limits. */
 const GUIDE = [
-  ['Your account', `<p>Create an account and confirm your email. You can set up projects straight away. Running code on FBNEX starts once your account is approved; Settings shows your status and how many services you may run at once (3 to start).</p>`],
+  ['Your account', `<p>Create an account and confirm your email. You can look around and set up projects straight away. To publish, choose a plan on the Plans page: Starter starts with 7 free days (we ask for a card and charge only from day 8); Pro and Business are paid at once. Choosing a plan with a card lets you publish immediately.</p>`],
   ['Projects and services', `<p>A project groups the parts of one application. Add a <strong>web service</strong> (a site or an API), a <strong>worker</strong> (runs in the background), or a <strong>PostgreSQL</strong> or <strong>Redis</strong> database.</p>`],
   ['Deploying from GitHub', `<p>In Settings, connect GitHub and choose the repository of each project; every push to its default branch then deploys on its own. A public repository also works by typing <span class="mono">owner/repository</span> on the service and pressing <strong>Deploy</strong>.</p>
     <p>FBNEX uses the <span class="mono">Dockerfile</span> of the repository, or recognises Node.js (<span class="mono">package.json</span> with a <span class="mono">start</span> or <span class="mono">build</span> script), Python (<span class="mono">requirements.txt</span> with a <span class="mono">Procfile</span>, <span class="mono">main.py</span> or <span class="mono">app.py</span>), Go (<span class="mono">go.mod</span>) and static sites (<span class="mono">index.html</span>). Your app must listen on <span class="mono">0.0.0.0</span> and the port in the <span class="mono">PORT</span> variable.</p>
@@ -416,8 +428,8 @@ const GUIDE = [
   ['Variables and databases', `<p><strong>Variables</strong> on a service sets its environment variables; changes apply on the next deployment. Press <strong>Provision</strong> on a database: the services of the same project then receive <span class="mono">DATABASE_URL</span> or <span class="mono">REDIS_URL</span>. Databases are private to their project and backed up every day for 7 days; download a backup on the Databases page.</p>`],
   ['Domains', `<p>Every web service gets an HTTPS address. To use your own domain, add it on the Domains page, then create two DNS records at your registrar: the address shown there (CNAME or A) and the TXT record that proves the domain is yours. The certificate is issued on the first visit.</p>`],
   ['Logs and usage', `<p>The Logs page shows the build and the running output of each deployment. Each running service shows its CPU, memory and restarts; samples are kept for 24 hours.</p>`],
-  ['Limits during the preview', `<p>Each service runs with up to 1 GB of memory, 1 CPU and 256 processes. Builds stop after 30 minutes. Cron jobs and restoring a backup from the dashboard are not available yet. FBNEX is free during the preview.</p>`],
-  ['Help', `<p>Write to us through <a class="link" href="https://github.com/Fbarata03/FBNEX/issues" target="_blank" rel="noopener">GitHub Issues</a>, with the project name and what you expected to happen. Never paste passwords or keys there. Service status: <a class="link" href="https://fbnex-status.fbnex.com/" target="_blank" rel="noopener">engine health</a>.</p>`],
+  ['Limits', `<p>Each site runs with the memory of its plan (512 MB on Starter, 1 GB on Pro, 2 GB on Business), 1 CPU and 256 processes. Builds stop after 30 minutes. Cron jobs are not available yet. Backups are downloaded on the Databases page; to restore one, ask on the Help page.</p>`],
+  ['Help', `<p>Open <a class="link" href="#/support">Help</a> in the menu and write the name of the site and what you expected to happen; the answer appears on the same page. Never write passwords or keys there. Service status: <a class="link" href="https://fbnex-status.fbnex.com/" target="_blank" rel="noopener">engine health</a>.</p>`],
 ];
 
 const GUIDE_PT = [
@@ -428,7 +440,8 @@ const GUIDE_PT = [
   ['Bases de dados e variáveis', `<p>O assistente cria uma base de dados quando o teu código precisa. O teu site recebe o endereço dela sozinho (<span class="mono">DATABASE_URL</span> ou <span class="mono">REDIS_URL</span>). Fazemos uma cópia de segurança todos os dias, guardada 7 dias. Em <strong>Variáveis</strong> guardas definições secretas, como chaves de outros serviços.</p>`],
   ['O teu próprio endereço', `<p>Cada site recebe um endereço seguro (HTTPS). Para usares o teu domínio, junta-o na página Domínios e cria os dois registos DNS indicados no sítio onde compraste o domínio. O cadeado de segurança é tratado sozinho.</p>`],
   ['Quando algo corre mal', `<p>Abre <strong>Ver o que aconteceu</strong> (Registos): lá vês cada passo. As mensagens dizem o que fazer a seguir. Se não conseguires resolver, fala connosco.</p>`],
-  ['Ajuda', `<p>Escreve-nos nas <a class="link" href="https://github.com/Fbarata03/FBNEX/issues" target="_blank" rel="noopener">GitHub Issues</a>, com o nome do projeto e o que esperavas que acontecesse. Nunca escrevas palavras-passe ou chaves aí.</p>`],
+  ['Limites', `<p>Cada site corre com a memória do seu plano (512 MB no Starter, 1 GB no Pro, 2 GB no Business), 1 CPU e 256 processos. Uma publicação para ao fim de 30 minutos. As cópias de segurança descarregam-se na página Bases de dados; para restaurar uma, pede na página Ajuda.</p>`],
+  ['Ajuda', `<p>Abre a <a class="link" href="#/support">Ajuda</a> no menu e escreve o nome do site e o que esperavas que acontecesse; a resposta aparece na mesma página. Nunca escrevas palavras-passe ou chaves aí.</p>`],
 ];
 
 async function docs() {
@@ -577,6 +590,44 @@ function overLimitNotice(usage) {
   return `<div class="plan-notice plan-notice--warn" role="alert"><span>Your plan runs ${usage.service_limit} at once and ${usage.running} are running. Remove ${extra} by ${deadline}, or the newest will be stopped (their data is kept).</span><a class="btn btn--sm btn--primary" href="#/plans">See plans</a></div>`;
 }
 
+const inDays = (n) => new Date(Date.now() + n * 86_400_000).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
+const isPaid = (p) => ['starter', 'pro', 'business'].includes(p?.plan);
+/** Whether the account may publish now: a plan (or the old trial) and approval. */
+export const canPublish = (p) => !p || p.is_admin || (p.can_deploy && p.plan !== 'free');
+
+/**
+ * Where the account stands, before anything is uploaded: what works now, what is missing, the next
+ * step. One sentence and one button per state.
+ */
+function accountStatus(p) {
+  if (!p || p.is_admin) return '';
+  const box = (tone, title, text, action) => `<section class="account-state account-state--${tone}" aria-labelledby="account-state-title"><div><h2 id="account-state-title">${escapeHtml(title)}</h2><p>${escapeHtml(text)}</p></div>${action}</section>`;
+  if (p.plan === 'free' && !p.stripe_customer_id && !p.trial_ends_at) {
+    return box('start', 'Start your plan to publish', `You can look around and prepare projects now. To publish, start Starter with 7 free days: we ask for your card now and the first charge is on ${inDays(7)}.`,
+      '<button class="btn btn--primary" type="button" data-action="choose-plan" data-plan="starter"><span>Start 7 free days</span></button>');
+  }
+  if (p.plan === 'free') {
+    return box('ended', 'Your free trial has ended', 'Your sites are offline, but their files and databases are kept. Choose a plan to publish them again.', Button({ label: 'See plans', variant: 'primary', href: '#/plans' }));
+  }
+  if (p.plan === 'trial') {
+    return box('active', `Free trial active, ends on ${new Date(p.trial_ends_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}`, 'Choose a plan before then to keep your sites online.', Button({ label: 'See plans', href: '#/plans' }));
+  }
+  if (!p.can_deploy) {
+    return box('waiting', 'Your account is waiting for approval', 'You can prepare projects now. Publishing opens when we approve the account, usually the same day; choosing a plan with a card approves it at once.', Button({ label: 'See plans', href: '#/plans' }));
+  }
+  return '';
+}
+
+/** First steps for an account with no sites yet. */
+function firstSteps(p) {
+  const step = (done, title, text, optional = false) => `<li class="first-steps__step${done ? ' is-done' : ''}"><span class="first-steps__mark" aria-hidden="true">${done ? icon('check', 'sm') : ''}</span><div><strong>${escapeHtml(title)}</strong>${optional ? ' <span class="muted">(optional)</span>' : ''}<p class="muted">${escapeHtml(text)}</p></div><span class="sr-only">${done ? 'Done' : 'To do'}</span></li>`;
+  return `<section class="first-steps" aria-labelledby="first-steps-title"><h2 id="first-steps-title">Your first steps</h2><ol>
+    ${step(isPaid(p) || p?.is_admin, 'Start your plan', 'Starter has 7 free days.')}
+    ${step(false, 'Publish your first site', 'Drop a folder or paste a GitHub link.')}
+    ${step(false, 'Connect your domain', 'Use your own address, such as mysite.pt.', true)}
+  </ol></section>`;
+}
+
 /** A short notice on the overview while on the trial or on Free. */
 function planNotice(profile) {
   if (!profile || !['trial', 'free'].includes(profile.plan)) return '';
@@ -602,8 +653,8 @@ function planCard(plan, current, trialOpen = false) {
       ? `<button class="btn btn--block${plan.id === 'pro' ? ' btn--primary' : ''}" type="button" data-action="choose-plan" data-plan="${plan.id}">${plan.id === 'starter' && trialOpen ? 'Start 7 free days' : `Choose ${PLAN_NAMES[plan.id]}`}</button>`
       : '';
   return `<article class="plan-card${plan.id === 'pro' ? ' plan-card--featured' : ''}${isCurrent ? ' plan-card--current' : ''}" data-plan-card="${plan.id}">
-    ${plan.id === 'pro' ? '<p class="plan-card__flag">Most chosen</p>' : ''}
-    <h2 class="plan-card__name">${PLAN_NAMES[plan.id]}</h2>
+    ${plan.id === 'pro' ? '<p class="plan-card__flag">Recommended</p>' : ''}
+    <h2 class="plan-card__name" translate="no">${PLAN_NAMES[plan.id]}</h2>
     <p class="plan-card__for muted">${PLAN_FOR[plan.id] ?? ''}</p>
     <p class="plan-card__price"><strong>${euros(plan.price_cents)}</strong><span class="muted"> / month</span></p>
     <ul class="plan-card__features">${features.map((f) => `<li>${icon('check', 'sm')}<span>${escapeHtml(f)}</span></li>`).join('')}</ul>
@@ -717,7 +768,8 @@ async function plansPage(ctx) {
   const manage = profile?.stripe_customer_id && !billing ? Button({ label: 'Manage payment and invoices', iconName: 'settings', action: 'billing-portal' }) : '';
   const status = `<div class="plan-status"><p><strong>${escapeHtml(PLAN_NAMES[profile?.plan] ?? 'Trial')}</strong> · ${escapeHtml(planStatus(profile))}</p>${manage}</div>`;
   return `${header}${viewAsBar(ctx)}${paidNotice}${overLimitNotice(usage)}${status}${billingPanel(billing)}<div class="plan-grid">${plans.map((p) => planCard(p, profile?.plan, !profile?.stripe_customer_id && !profile?.trial_ends_at)).join('')}</div>${staticIpCard(profile, staticIp)}
-    <p class="muted plan-foot">Secure card payment through Stripe. Need an invoice with your company's VAT number, or to pay by bank transfer? Write to us in <a class="link" href="#/support">Help</a>.</p>`;
+    <p class="plan-trial-note">7 free days on Starter. We ask for a card and charge only from day 8.</p>
+    <p class="muted plan-foot">Daily database backups can be downloaded on the Databases page; to restore one, ask on the Help page. Secure card payment through Stripe. Need an invoice with your company's VAT number, or to pay by bank transfer? Write to us in <a class="link" href="#/support">Help</a>.</p>`;
 }
 
 /* ------------------------------------------------------------ publish assistant */
@@ -731,6 +783,8 @@ async function newSite(ctx) {
   const w = ctx.wizard ?? { step: 1 };
   if (!ctx.live) return header + Card({ body: EmptyState({ iconName: 'rocket', title: 'Sign in', text: 'Create an account to publish a site.', actions: Button({ label: 'Sign in', variant: 'primary', action: 'sign-in' }) }), bodyClass: '' });
 
+  const who = customerProfile(ctx);
+  if (!canPublish(who)) return header + accountStatus(who);
   if (w.step === 1 || w.step === 'checking') {
     let repos = [];
     try { repos = (await api.listGitHubRepositories()).repositories; } catch { /* GitHub not connected */ }

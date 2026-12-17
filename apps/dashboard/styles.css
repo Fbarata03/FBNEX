@@ -718,3 +718,30 @@ body.site-look { --r-sm: 2px; --r: 2px; --r-lg: 4px; }
 .sidebar .workspace__avatar { background: linear-gradient(135deg, #00b4ff, #3a5bff); color: #fff; }
 .sidebar .nav__link[aria-current="page"] { box-shadow: inset 3px 0 0 #00b4ff; }
 .sidebar :focus-visible { outline-color: #6ad8ff; }
+
+/* The main action above the menu, and the menu's three groups */
+.sidebar__publish { display: flex; justify-content: center; margin: 0 0 12px; min-height: 40px; }
+#nav-main .nav-section { margin: 14px 0 6px; }
+#nav-main .nav-section:first-child { margin-top: 0; }
+/* Language: both names, the current one marked (aria-pressed) */
+.lang-switch { display: inline-flex; border: 1px solid var(--line-strong); border-radius: var(--r-sm); overflow: hidden; }
+.lang-switch button { min-height: 36px; padding: 0 10px; border: 0; background: var(--surface); color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
+.lang-switch button[aria-pressed="true"] { background: var(--signal-soft); color: var(--signal); font-weight: 600; }
+.lang-switch button:focus-visible { outline: 2px solid var(--signal); outline-offset: -2px; }
+/* The account's state: one sentence, one button */
+.account-state { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; margin: 0 0 16px; padding: 16px 20px; border: 1px solid var(--line); border-left: 4px solid var(--signal); border-radius: var(--r-lg); background: var(--surface); }
+.account-state h2 { margin: 0 0 4px; font-size: 17px; }
+.account-state p { margin: 0; color: var(--muted); max-width: 70ch; }
+.account-state--ended, .account-state--waiting { border-left-color: var(--warn); }
+/* First steps for an empty account */
+.first-steps { margin: 0 0 16px; padding: 16px 20px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); }
+.first-steps h2 { margin: 0 0 12px; font-size: 17px; }
+.first-steps ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.first-steps__step { display: flex; gap: 12px; align-items: flex-start; }
+.first-steps__step p { margin: 2px 0 0; }
+.first-steps__mark { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line-strong); display: grid; place-items: center; color: #fff; }
+.first-steps__step.is-done .first-steps__mark { background: var(--ok); border-color: var(--ok); }
+.plan-trial-note { margin: 16px 0 0; font-weight: 600; }
+/* Inside the navy sidebar the action blue stays the brand blue, white text at 7:1 */
+.sidebar .btn--primary { background: #1f2de6; border-color: #1f2de6; color: #fff; }
+.sidebar .btn--primary:hover { background: #2a39f0; }

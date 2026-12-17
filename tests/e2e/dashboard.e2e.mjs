@@ -192,12 +192,12 @@ try {
   await ev(`localStorage.setItem('fbnex-lang', 'pt')`);
   await send('Page.reload');
   await waitFor(`document.documentElement.lang === 'pt-PT' && document.querySelector('.guide')`, 'portuguese page');
-  check('Portuguese: the menu starts with Publicar um site', (await text('.nav__link[data-path="new"] span')) === 'Publicar um site');
+  check('Portuguese: the main button above the menu is Publicar um site', (await text('.sidebar__publish')) === 'Publicar um site');
   check('Portuguese: plain words and the Portuguese guide', (await text('.nav__link[data-path="logs"] span')) === 'Registos' && (await text('#content .guide h2')) === '1. A tua conta');
-  check('Portuguese: the top bar offers English', (await text('#lang-toggle')) === 'EN');
-  await click('#lang-toggle');
+  check('Portuguese: the switch shows both languages and marks Português', (await ev(`document.querySelector('.lang-switch [data-lang="pt"]').getAttribute('aria-pressed')`)) === 'true' && (await text('.lang-switch [data-lang="en"]')) === 'English');
+  await click('.lang-switch [data-lang="en"]');
   await waitFor(`document.documentElement.lang === 'en' && document.querySelector('#content h1')`, 'english again');
-  check('the language button in the top bar switches to English', (await text('#lang-toggle')) === 'PT' && (await text('.nav__link[data-path="new"] span')) === 'Publish a site');
+  check('the language button in the top bar switches to English', (await ev(`document.querySelector('.lang-switch [data-lang="en"]').getAttribute('aria-pressed')`)) === 'true' && (await text('.sidebar__publish')) === 'Publish a site');
   // 8. Databases page lists the postgres service.
   await ev(`location.hash = '#/databases'`);
   await waitFor(`document.querySelector('#content h1')?.textContent === 'Databases' && document.querySelector('#content tbody')`, 'databases');
@@ -338,6 +338,23 @@ try {
   await waitFor(`/Starter plan is active/.test(document.querySelector('.plan-notice--ok')?.textContent ?? '')`, 'back from Stripe');
   check('coming back from Stripe confirms the new plan on its own', /Publish a site/.test(await text('.plan-notice--ok')));
   await ev(`(() => { const db = JSON.parse(sessionStorage.getItem('fake-supabase-db')); const me = db.profiles.find((p) => p.id === db.session.user.id); me.plan = me.was_plan; sessionStorage.setItem('fake-supabase-db', JSON.stringify(db)); })()`);
+  // Account states: an account without a plan sees what to do before uploading anything.
+  const setMe = (patch) => ev(`(() => { const db = JSON.parse(sessionStorage.getItem('fake-supabase-db')); const me = db.profiles.find((p) => p.id === db.session.user.id); Object.assign(me, ${JSON.stringify(patch)}); sessionStorage.setItem('fake-supabase-db', JSON.stringify(db)); })()`);
+  await setMe({ saved_plan: 'trial', plan: 'free', trial_ends_at: null, stripe_customer_id: null, is_admin: false });
+  await ev(`location.hash = '#/overview'`); await send('Page.reload');
+  await waitFor(`document.querySelector('.account-state--start')`, 'no plan state');
+  await shot('live-account-start');
+  check('without a plan the overview says how to start, with one button and the first charge date', /first charge is on/.test(await text('.account-state--start')) && (await ev(`document.querySelectorAll('.account-state .btn').length`)) === 1 && !(await ev(`document.querySelector('.publish-band')`)));
+  await ev(`location.hash = '#/new'`);
+  await waitFor(`document.querySelector('#content .account-state--start')`, 'publish page state');
+  check('the publish page shows the state before any upload', !(await ev(`document.querySelector('#wizard-folder')`)));
+  await setMe({ stripe_customer_id: 'cus_old' });
+  await ev(`location.hash = '#/overview'`); await send('Page.reload');
+  await waitFor(`document.querySelector('.account-state--ended')`, 'trial ended state');
+  check('an ended trial is told apart from one not started', /trial has ended/.test(await text('.account-state--ended')));
+  await setMe({ plan: 'trial', trial_ends_at: new Date(Date.now() + 7 * 86_400_000).toISOString(), stripe_customer_id: 'cus_test', is_admin: true });
+  await send('Page.reload');
+  await waitFor(`document.querySelector('#welcome-title')`, 'back');
   check('the sidebar has a Plans link', !!(await ev(`document.querySelector('.nav__link[data-path="plans"]')`)));
   await ev(`(() => { const db = JSON.parse(sessionStorage.getItem('fake-supabase-db')); const me = db.profiles.find((p) => p.id === db.session.user.id); me.over_limit_since = new Date().toISOString(); me.service_limit = 0; sessionStorage.setItem('fake-supabase-db', JSON.stringify(db)); })()`);
   await ev(`location.hash = '#/overview'`);
