@@ -348,7 +348,8 @@ test('database backups are private: the bucket, the files and the list', async (
 
 /* ---------------------------------------------------------------- launch safety */
 
-test('new accounts cannot run code until approved, and cannot approve themselves', async () => {
+test('an account whose access an administrator withdrew cannot run code, and cannot give it back to itself', async () => {
+  await rows(db, `update public.profiles set can_deploy = false where id = '${USER_B}'`);
   const [project] = await asUser(db, USER_B, () => rows(db, "insert into public.projects (name) values ('mine') returning id"));
   const [service] = await asUser(db, USER_B, () => rows(db, `insert into public.services (project_id, name, kind) values ('${project.id}', 'web', 'web') returning id`));
   await assert.rejects(asUser(db, USER_B, () => db.query(`select public.request_deploy('${service.id}')`)), /waiting for deploy access/);
@@ -511,7 +512,7 @@ test('plans: an ended trial moves to Free, which allows no database and no own d
 test('plans: paying approves the account; a smaller plan gives 7 days, then the newest extras stop', async () => {
   const D = '44444444-4444-4444-8444-444444444444';
   await rows(db, `insert into auth.users (id, email) values ('${D}', 'd@test.dev')`);
-  assert.equal((await rows(db, `select can_deploy from public.profiles where id = '${D}'`))[0].can_deploy, false);
+  assert.equal((await rows(db, `select can_deploy from public.profiles where id = '${D}'`))[0].can_deploy, true, 'no manual approval');
   await as(db, 'service_role', null, () => db.query(`select public.apply_plan('${D}', 'starter')`));
   assert.equal((await rows(db, `select can_deploy from public.profiles where id = '${D}'`))[0].can_deploy, true, 'paying approves');
   const [project] = await rows(db, `insert into public.projects (owner_id, name) values ('${D}', 'agency') returning id`);
