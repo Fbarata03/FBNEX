@@ -21,7 +21,7 @@ export const NAV_GROUPS = [
     { path: 'logs', label: 'Logs', iconName: 'logs' },
   ] },
   { label: 'Account', items: [
-    { path: 'plans', label: 'Plans', iconName: 'sparkle' },
+    { path: 'plans', label: 'Plans', iconName: 'card' },
     { path: 'settings', label: 'Settings', iconName: 'settings' },
     { path: 'support', label: 'Help', iconName: 'help' },
     { path: 'docs', label: 'Documentation', iconName: 'book' },
@@ -350,7 +350,7 @@ async function settings(ctx) {
   const billing = Card({
     title: 'Plan and billing',
     headerRight: Badge(PLAN_NAMES[(ctx.live ? customerProfile(ctx) : ctx.profile)?.plan] ?? 'Trial', 'accent'),
-    body: `<p class="muted" style="margin:0 0 16px">${escapeHtml(planStatus(ctx.live ? customerProfile(ctx) : null))}${ctx.profile?.static_ip ? ' Fixed outbound IP included.' : ''}</p>${Button({ label: 'See plans', iconName: 'sparkle', action: 'upgrade' })}`,
+    body: `<p class="muted" style="margin:0 0 16px">${escapeHtml(planStatus(ctx.live ? customerProfile(ctx) : null))}${ctx.profile?.static_ip ? ' Fixed outbound IP included.' : ''}</p>${Button({ label: 'See plans', iconName: 'card', action: 'upgrade' })}`,
   });
   if (!ctx.live) {
     const general = Card({ title: 'Workspace', description: 'These settings can be saved once a backend is connected.', body: `<div class="form-grid">

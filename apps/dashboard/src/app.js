@@ -423,7 +423,7 @@ const SEARCH_ENTRIES = [
   ...NAV_ITEMS.map((n) => ({ label: n.label, hint: 'Page', iconName: n.iconName, run: () => { location.hash = `#/${n.path}`; } })),
   { label: 'Documentation', hint: 'Page', iconName: 'book', run: () => { location.hash = '#/docs'; } },
   { label: 'Create New Project', hint: 'Action', iconName: 'plus', run: () => runAction('create-project') },
-  { label: 'Upgrade plan', hint: 'Action', iconName: 'sparkle', run: () => runAction('upgrade') },
+  { label: 'Upgrade plan', hint: 'Action', iconName: 'card', run: () => runAction('upgrade') },
 ];
 let paletteResults = SEARCH_ENTRIES;
 let paletteIndex = 0;
