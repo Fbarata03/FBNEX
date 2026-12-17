@@ -572,6 +572,19 @@ test('server capacity: a new site waits when the server is full; running sites r
   await rows(db, `update public.app_settings set value = '24000' where key = 'engine_capacity_mb'`);
 });
 
+test('paying again brings stopped sites back on their own, from their last source', async () => {
+  const G = '77777777-7777-4777-8777-777777777777';
+  await rows(db, `insert into auth.users (id, email) values ('${G}', 'g@test.dev')`);
+  const [project] = await rows(db, `insert into public.projects (owner_id, name) values ('${G}', 'back') returning id`);
+  const [web] = await rows(db, `insert into public.services (project_id, name, kind, status) values ('${project.id}', 'shop', 'web', 'stopped') returning id`);
+  await rows(db, `insert into public.deployments (service_id, status, commit_sha) values ('${web.id}', 'superseded', 'abc1234')`);
+  await as(db, 'service_role', null, () => db.query(`select public.apply_plan('${G}', 'starter')`));
+  assert.equal((await rows(db, `select status from public.services where id = '${web.id}'`))[0].status, 'queued');
+  const [queued] = await rows(db, `select commit_sha from public.deployments where service_id = '${web.id}' and status = 'queued'`);
+  assert.equal(queued.commit_sha, 'abc1234', 'the same version comes back');
+  await assert.rejects(asUser(db, G, () => db.query(`select public.restart_stopped('${G}')`)), /permission denied/);
+});
+
 test('deleting an account removes everything it owns', async () => {
   const [before] = await rows(db, `select count(*)::int n from public.projects where owner_id = '${USER_B}'`);
   assert.ok(before.n > 0, 'the account owns projects with services and deployments');
