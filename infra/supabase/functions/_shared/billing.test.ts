@@ -1,6 +1,6 @@
 // Which FBNEX plan a Stripe subscription gives, and when billing counts as switched on.
 // Run: deno test --node-modules-dir=auto infra/supabase/functions/_shared/billing.test.ts
-import { planForSubscription, priceIds } from './billing.ts';
+import { bestPlan, planForSubscription, priceIds } from './billing.ts';
 
 const prices = { starter: 'price_s', pro: 'price_p', business: 'price_b' };
 const sub = (status: string, price: string) => ({ status, items: { data: [{ price: { id: price } }] } });
@@ -30,4 +30,14 @@ Deno.test('billing is on only with the secret key and all three prices', () => {
   assertEquals(priceIds(env({ STRIPE_PRICE_STARTER: 'a', STRIPE_PRICE_PRO: 'b', STRIPE_PRICE_BUSINESS: 'c' })), null);
   assertEquals(priceIds(env({ STRIPE_SECRET_KEY: 'sk', STRIPE_PRICE_STARTER: 'a', STRIPE_PRICE_PRO: 'b' })), null);
   assertEquals(priceIds(env({ STRIPE_SECRET_KEY: 'sk', STRIPE_PRICE_STARTER: 'a', STRIPE_PRICE_PRO: 'b', STRIPE_PRICE_BUSINESS: 'c' }))?.pro, 'b');
+});
+
+Deno.test('with several subscriptions the best active plan wins, with its renewal date', () => {
+  const s = (id: string, status: string, price: string, end?: number) => ({ id, status, items: { data: [{ price: { id: price }, current_period_end: end }] } });
+  const best = bestPlan([s('sub_1', 'active', 'price_s', 100), s('sub_2', 'active', 'price_p', 1_900_000_000), s('sub_3', 'canceled', 'price_b')], prices);
+  assertEquals(best.plan, 'pro');
+  assertEquals(best.subscription?.id, 'sub_2');
+  assertEquals(best.renewsAt, new Date(1_900_000_000 * 1000).toISOString());
+  assertEquals(bestPlan([s('sub_4', 'canceled', 'price_b')], prices).plan, 'free');
+  assertEquals(bestPlan([], prices).renewsAt, null);
 });

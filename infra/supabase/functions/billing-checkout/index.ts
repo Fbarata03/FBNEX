@@ -20,8 +20,12 @@ Deno.serve(async (req) => {
     const { data: profile, error } = await sb.from('profiles').select('stripe_customer_id, stripe_subscription_id').eq('id', user.id).single();
     if (error) throw error;
     const stripe = stripeClient();
-    // Someone who already pays changes plan in the Stripe customer portal, not with a second subscription.
-    if (profile.stripe_subscription_id && profile.stripe_customer_id) {
+    // Someone who already pays changes plan in the Stripe customer portal, not with a second
+    // subscription. Stripe is asked directly, in case a webhook has not arrived yet.
+    const active = profile.stripe_customer_id
+      ? (await stripe.subscriptions.list({ customer: profile.stripe_customer_id, status: 'active', limit: 1 })).data.length > 0
+      : false;
+    if (profile.stripe_customer_id && (active || profile.stripe_subscription_id)) {
       const portal = await stripe.billingPortal.sessions.create({ customer: profile.stripe_customer_id, return_url: `${DASHBOARD}#/plans` });
       return json({ url: portal.url });
     }

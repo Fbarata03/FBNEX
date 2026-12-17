@@ -1,7 +1,7 @@
 // Opens the Stripe customer portal: change plan, update the card, see invoices or cancel.
 import { corsHeaders, json } from '../_shared/cors.ts';
 import { authenticatedUser, serviceClient } from '../_shared/github.ts';
-import { priceIds, stripeClient } from '../_shared/billing.ts';
+import { priceIds, stripeClient, syncCustomer } from '../_shared/billing.ts';
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
@@ -13,6 +13,8 @@ Deno.serve(async (req) => {
     const { data: profile, error } = await serviceClient().from('profiles').select('stripe_customer_id').eq('id', user.id).single();
     if (error) throw error;
     if (!profile.stripe_customer_id) return json({ error: 'You have no payments yet. Choose a plan first.' }, 400);
+    // Opening the portal also re-reads the subscriptions, so the plan shown is always Stripe's.
+    await syncCustomer(stripeClient(), serviceClient(), user.id, profile.stripe_customer_id);
     const portal = await stripeClient().billingPortal.sessions.create({
       customer: profile.stripe_customer_id,
       return_url: 'https://fbnex.com/apps/dashboard/#/plans',

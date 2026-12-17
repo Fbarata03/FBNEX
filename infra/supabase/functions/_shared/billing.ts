@@ -34,9 +34,50 @@ export function planForSubscription(
   prices: Record<PaidPlan, string>,
 ): PaidPlan | 'free' {
   if (!KEEPS_PLAN.includes(subscription.status)) return 'free';
-  const priceId = subscription.items.data[0]?.price.id;
+  const item = subscription.items.data[0] as { price?: { id: string }; plan?: { id: string } } | undefined;
+  const priceId = item?.price?.id ?? item?.plan?.id;
   const plan = PAID_PLANS.find((p) => prices[p] === priceId);
   return plan ?? 'free';
+}
+
+/** Plans from cheapest to dearest, to pick the best when a customer has more than one subscription. */
+const RANK: Record<PaidPlan | 'free', number> = { free: 0, starter: 1, pro: 2, business: 3 };
+
+type SubscriptionLike = { id: string; status: string; current_period_end?: number; items: { data: { price: { id: string }; current_period_end?: number }[] } };
+
+/**
+ * The plan a customer has from all their subscriptions (read from the Stripe API, so the shape is
+ * the SDK's pinned version whatever the webhook endpoint's version is): the best paid plan among
+ * the ones still active, with that subscription and its renewal date.
+ */
+export function bestPlan(subscriptions: SubscriptionLike[], prices: Record<PaidPlan, string>) {
+  let best: { plan: PaidPlan | 'free'; subscription: SubscriptionLike | null } = { plan: 'free', subscription: null };
+  for (const subscription of subscriptions) {
+    const plan = planForSubscription(subscription, prices);
+    if (RANK[plan] > RANK[best.plan]) best = { plan, subscription };
+  }
+  const end = best.subscription ? (best.subscription.items.data[0]?.current_period_end ?? best.subscription.current_period_end) : undefined;
+  return { ...best, renewsAt: end ? new Date(end * 1000).toISOString() : null };
+}
+
+/** Reads the customer's subscriptions from Stripe and saves the resulting plan on the account. */
+// deno-lint-ignore no-explicit-any
+export async function syncCustomer(stripe: Stripe, sb: any, userId: string, customer: string) {
+  const prices = priceIds()!;
+  const { data } = await stripe.subscriptions.list({ customer, status: 'all', limit: 20 });
+  const result = bestPlan(data as unknown as SubscriptionLike[], prices);
+  // Administrators keep their own plan (they test payments with their account).
+  const { data: profile } = await sb.from('profiles').select('is_admin').eq('id', userId).single();
+  if (!profile?.is_admin) {
+    const { error } = await sb.rpc('apply_plan', { p_user: userId, p_plan: result.plan });
+    if (error) throw error;
+  }
+  await sb.from('profiles').update({
+    stripe_customer_id: customer,
+    stripe_subscription_id: result.subscription?.id ?? null,
+    plan_renews_at: result.renewsAt,
+  }).eq('id', userId);
+  return result;
 }
 
 export const isPaidPlan = (value: unknown): value is PaidPlan => PAID_PLANS.includes(value as PaidPlan);
