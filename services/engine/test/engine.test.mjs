@@ -34,6 +34,8 @@ after(() => app.close());
 function fakeSupabase() {
   const tables = {
     services: [{ id: 'svc-1', name: 'web', kind: 'web', repository: 'acme/shop', project_id: '61df4bb3-aaaa', status: 'not_deployed' }],
+    projects: [{ id: '61df4bb3-aaaa', owner_id: 'user-1' }],
+    profiles: [{ id: 'user-1', memory_mb: 512 }],
     deployments: [],
     github_repositories: [],
     deployment_logs: [],
@@ -112,7 +114,8 @@ test('a deployment is built, health-checked, routed and goes live', async () => 
   const build = d.calls.find((c) => c[0] === 'build');
   assert.ok(build.includes('fbnex/web:abc1234def56'));
   const run = d.calls.find((c) => c[0] === 'run');
-  assert.ok(run.includes('PORT=8080') && run.includes('256m'));
+  assert.ok(run.includes('PORT=8080'));
+  assert.equal(run[run.indexOf('--memory') + 1], '512m', 'the container gets the memory of its owner plan');
   assert.ok(run.includes('no-new-privileges') && run.includes('--pids-limit') && run.includes('max-size=10m'), 'containers are hardened');
   assert.ok(run.includes('--env-file') && run.includes('fbnex-net-61df4bb3'), 'variables through a file, on the project network');
   assert.ok(sb.tables.deployment_logs.some((l) => l.line === 'Environment variables: API_TOKEN'), 'variable names are logged, never values');

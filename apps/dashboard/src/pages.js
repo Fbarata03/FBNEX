@@ -17,6 +17,7 @@ export const NAV_ITEMS = [
   { path: 'databases', label: 'Databases', iconName: 'databases' },
   { path: 'domains', label: 'Domains', iconName: 'domains' },
   { path: 'logs', label: 'Logs', iconName: 'logs' },
+  { path: 'plans', label: 'Plans', iconName: 'sparkle' },
   { path: 'settings', label: 'Settings', iconName: 'settings' },
 ];
 
@@ -196,7 +197,7 @@ async function overview(ctx) {
     headerRight: sites.length ? `<a class="link" href="#/projects">All projects${icon('arrowRight', 'sm')}</a>` : '',
     body: siteRows(sites), bodyClass: '',
   });
-  return `${overviewHead(ctx.profile?.display_name)}${publishBand()}<div class="stack">${sitesCard}${activityCard(events)}</div>`;
+  return `${overviewHead(ctx.profile?.display_name)}${planNotice(ctx.profile)}${publishBand()}<div class="stack">${sitesCard}${activityCard(events)}</div>`;
 }
 
 async function projectsPage(ctx) {
@@ -336,8 +337,8 @@ async function logs(ctx) {
 async function settings(ctx) {
   const billing = Card({
     title: 'Plan and billing',
-    headerRight: Badge('Free', 'accent'),
-    body: `<p class="muted" style="margin:0 0 16px">No payment method is needed during the preview.</p>${Button({ label: 'Upgrade plan', iconName: 'sparkle', action: 'upgrade' })}`,
+    headerRight: Badge(PLAN_NAMES[ctx.profile?.plan] ?? 'Trial', 'accent'),
+    body: `<p class="muted" style="margin:0 0 16px">${escapeHtml(planStatus(ctx.live ? ctx.profile : null))}</p>${Button({ label: 'See plans', iconName: 'sparkle', action: 'upgrade' })}`,
   });
   if (!ctx.live) {
     const general = Card({ title: 'Workspace', description: 'These settings can be saved once a backend is connected.', body: `<div class="form-grid">
@@ -475,6 +476,7 @@ async function admin(ctx) {
   const account = (a) => `<tr>
     <td><strong>${escapeHtml(a.display_name)}</strong>${a.is_admin ? ` ${Badge('Admin', 'neutral')}` : ''}<br><span class="muted mono">${escapeHtml(a.email)}</span></td>
     <td>${timeTag(a.created_at)}</td>
+    <td><select class="select select--sm" data-change="admin-plan" data-id="${escapeHtml(a.id)}" data-name="${escapeHtml(a.display_name)}" aria-label="Plan of ${escapeHtml(a.display_name)}">${Object.entries(PLAN_NAMES).map(([id, name]) => `<option value="${id}"${a.plan === id ? ' selected' : ''}>${name}</option>`).join('')}</select>${a.plan === 'trial' && a.trial_ends_at ? `<br><span class="muted">${escapeHtml(daysLeft(a.trial_ends_at))}</span>` : ''}</td>
     <td>${escapeHtml(String(a.projects))} / ${escapeHtml(String(a.running))}</td>
     <td><div class="limits" data-limits="${escapeHtml(a.id)}">
       <input type="number" min="0" max="100" value="${escapeHtml(String(a.service_limit))}" data-limit="services" aria-label="Parts that may run">
@@ -485,7 +487,7 @@ async function admin(ctx) {
     <td class="table__actions">${a.id === ctx.profile.id ? '' : `<button class="btn btn--sm${a.can_deploy ? ' btn--ghost' : ' btn--primary'}" type="button" data-action="admin-access" data-id="${escapeHtml(a.id)}" data-allow="${a.can_deploy ? 'false' : 'true'}" data-name="${escapeHtml(a.display_name)}">${a.can_deploy ? 'Withdraw' : 'Approve'}</button>`}</td></tr>`;
   const accountsCard = Card({
     title: 'Accounts', description: waiting ? `${waiting} waiting for approval` : 'Nobody is waiting',
-    body: `<div class="table-wrap"><table class="table"><thead><tr><th scope="col">Account</th><th scope="col">Created</th><th scope="col">Projects / running</th><th scope="col">Limits (parts, storage)</th><th scope="col">Can publish</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead><tbody>${accounts.map(account).join('')}</tbody></table></div>`,
+    body: `<div class="table-wrap"><table class="table"><thead><tr><th scope="col">Account</th><th scope="col">Created</th><th scope="col">Plan</th><th scope="col">Projects / running</th><th scope="col">Limits (parts, storage)</th><th scope="col">Can publish</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead><tbody>${accounts.map(account).join('')}</tbody></table></div>`,
     bodyClass: '',
   });
 
@@ -534,6 +536,80 @@ async function support(ctx) {
   // Refresh while the assistant is still writing a recent answer (it takes a few minutes).
   ctx.refreshWhile = mine.some((r) => r.status === 'open' && !r.reply && !r.assistant_at && Date.now() - new Date(r.created_at) < 10 * 60_000);
   return `${header}<div class="stack">${Card({ title: 'Ask for help', body: form })}${Card({ title: 'Your requests', body: mine.length ? `<ul class="support-list">${mine.map(item).join('')}</ul>` : '<p class="muted">You have not asked anything yet.</p>' })}</div>`;
+}
+
+/* ------------------------------------------------------------ plans */
+
+export const PLAN_NAMES = { free: 'Free', trial: 'Trial', starter: 'Starter', pro: 'Pro', business: 'Business' };
+const PLAN_FOR = { free: 'To try one simple site', starter: 'For freelancers', pro: 'For developers', business: 'For agencies and companies' };
+// Shown when Supabase is not connected (preview); the same values as the plans table.
+const PLAN_PREVIEW = [
+  { id: 'free', price_cents: 0, service_limit: 1, storage_limit_mb: 25, memory_mb: 256, database_limit: 0, custom_domains: false },
+  { id: 'starter', price_cents: 900, service_limit: 3, storage_limit_mb: 250, memory_mb: 512, database_limit: 1, custom_domains: true },
+  { id: 'pro', price_cents: 1900, service_limit: 10, storage_limit_mb: 1000, memory_mb: 1024, database_limit: 3, custom_domains: true },
+  { id: 'business', price_cents: 3900, service_limit: 25, storage_limit_mb: 3000, memory_mb: 2048, database_limit: 10, custom_domains: true },
+];
+
+function daysLeft(until) {
+  const days = Math.ceil((new Date(until) - Date.now()) / 86_400_000);
+  return days <= 0 ? 'Trial ended' : days === 1 ? '1 day left' : `${days} days left`;
+}
+
+/** One sentence about the account's plan: trial days left, renewal date, or what Free includes. */
+function planStatus(profile) {
+  if (!profile) return 'Start with a 7-day free trial. No card needed.';
+  if (profile.plan === 'trial') return `Free trial with Pro limits: ${daysLeft(profile.trial_ends_at)}. Choose a plan to keep them.`;
+  if (profile.plan === 'free') return 'Free plan: 1 site, no database and no own domain.';
+  const renews = profile.plan_renews_at ? ` Renews on ${new Date(profile.plan_renews_at).toLocaleDateString('en-GB')}.` : '';
+  return `${PLAN_NAMES[profile.plan] ?? profile.plan} plan.${renews}`;
+}
+
+/** A short notice on the overview while on the trial or on Free. */
+function planNotice(profile) {
+  if (!profile || !['trial', 'free'].includes(profile.plan)) return '';
+  return `<div class="plan-notice" role="status"><span>${escapeHtml(planStatus(profile))}</span><a class="btn btn--sm btn--primary" href="#/plans">See plans</a></div>`;
+}
+
+const euros = (cents) => `€${(cents / 100).toFixed(cents % 100 ? 2 : 0)}`;
+
+function planCard(plan, current) {
+  const features = [
+    `${plan.service_limit} ${plan.service_limit === 1 ? 'site' : 'sites or databases'} running`,
+    `${plan.memory_mb >= 1024 ? `${plan.memory_mb / 1024} GB` : `${plan.memory_mb} MB`} of memory per site`,
+    plan.database_limit ? `${plan.database_limit} ${plan.database_limit === 1 ? 'database' : 'databases'} with daily backups` : 'No database',
+    `${plan.storage_limit_mb >= 1000 ? `${plan.storage_limit_mb / 1000} GB` : `${plan.storage_limit_mb} MB`} of uploaded files`,
+    plan.custom_domains ? 'Your own domain with HTTPS' : 'Address on fbnex.com with HTTPS',
+    'Automatic updates from GitHub',
+    'Help in Portuguese, with the FBNEX assistant',
+  ];
+  const isCurrent = plan.id === current;
+  const action = isCurrent
+    ? '<button class="btn btn--block" type="button" disabled>Your plan</button>'
+    : plan.price_cents
+      ? `<button class="btn btn--block${plan.id === 'pro' ? ' btn--primary' : ''}" type="button" data-action="choose-plan" data-plan="${plan.id}">Choose ${PLAN_NAMES[plan.id]}</button>`
+      : '<p class="muted plan-card__note">Included after the trial</p>';
+  return `<article class="plan-card${plan.id === 'pro' ? ' plan-card--featured' : ''}${isCurrent ? ' plan-card--current' : ''}" data-plan-card="${plan.id}">
+    ${plan.id === 'pro' ? '<p class="plan-card__flag">Most chosen</p>' : ''}
+    <h2 class="plan-card__name">${PLAN_NAMES[plan.id]}</h2>
+    <p class="plan-card__for muted">${PLAN_FOR[plan.id] ?? ''}</p>
+    <p class="plan-card__price"><strong>${euros(plan.price_cents)}</strong><span class="muted"> / month</span></p>
+    <ul class="plan-card__features">${features.map((f) => `<li>${icon('check', 'sm')}<span>${escapeHtml(f)}</span></li>`).join('')}</ul>
+    ${action}
+  </article>`;
+}
+
+/** Prices and limits; choosing a paid plan opens Stripe Checkout. */
+async function plansPage(ctx) {
+  const params = ctx.params;
+  const header = PageHeader({ title: 'Plans', description: 'Prices in euros with VAT included. Change plan or cancel at any time.' });
+  const plans = (ctx.live ? await api.listPlans() : PLAN_PREVIEW).filter((p) => p.id !== 'trial');
+  const profile = ctx.live ? ctx.profile : null;
+  const paidNotice = params?.paid ? '<div class="plan-notice plan-notice--ok" role="status"><span>Thank you! Your payment went through; the new plan appears here within a minute.</span></div>' : '';
+  const manage = profile?.stripe_customer_id ? Button({ label: 'Manage payment and invoices', iconName: 'settings', action: 'billing-portal' }) : '';
+  const status = `<div class="plan-status"><p><strong>${escapeHtml(PLAN_NAMES[profile?.plan] ?? 'Trial')}</strong> · ${escapeHtml(planStatus(profile))}</p>${manage}</div>`;
+  if (ctx.live && params?.paid) ctx.refreshWhile = true; // the webhook updates the plan a few seconds later
+  return `${header}${paidNotice}${status}<div class="plan-grid">${plans.map((p) => planCard(p, profile?.plan)).join('')}</div>
+    <p class="muted plan-foot">Secure card payment through Stripe. Need an invoice with your company's VAT number, or to pay by bank transfer? Write to us on the <a class="link" href="#/support">Help</a> page.</p>`;
 }
 
 /* ------------------------------------------------------------ publish assistant */
@@ -671,6 +747,7 @@ export function resolveRoute(path) {
   const [first, second] = path.split('/');
   if (first === 'projects' && second) return { title: 'Project', render: projectDetail, params: { id: second }, nav: 'projects' };
   if (first === 'logs' && second) return { title: 'Logs', render: logs, params: { id: second }, nav: 'logs' };
+  if (first === 'plans') return { title: 'Plans', render: plansPage, params: { paid: second === 'paid' }, nav: 'plans' };
   if (first === 'publishing' && second) return { title: 'Publishing your site', render: publishing, params: { id: second }, nav: 'new' };
   const pages = {
     new: { title: 'Publish a site', render: newSite },

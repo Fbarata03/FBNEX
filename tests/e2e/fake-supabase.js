@@ -7,6 +7,13 @@ const uid = () => crypto.randomUUID();
 const now = () => new Date().toISOString();
 const ok = (data, extra = {}) => ({ data, error: null, ...extra });
 const err = (message, code) => ({ data: null, error: { message, code } });
+const PLANS = [
+  { id: 'free', name: 'Free', price_cents: 0, service_limit: 1, storage_limit_mb: 25, memory_mb: 256, database_limit: 0, custom_domains: false, sort: 0 },
+  { id: 'trial', name: 'Trial', price_cents: 0, service_limit: 10, storage_limit_mb: 1000, memory_mb: 1024, database_limit: 3, custom_domains: true, sort: 1 },
+  { id: 'starter', name: 'Starter', price_cents: 900, service_limit: 3, storage_limit_mb: 250, memory_mb: 512, database_limit: 1, custom_domains: true, sort: 2 },
+  { id: 'pro', name: 'Pro', price_cents: 1900, service_limit: 10, storage_limit_mb: 1000, memory_mb: 1024, database_limit: 3, custom_domains: true, sort: 3 },
+  { id: 'business', name: 'Business', price_cents: 3900, service_limit: 25, storage_limit_mb: 3000, memory_mb: 2048, database_limit: 10, custom_domains: true, sort: 4 },
+];
 
 function log(db, owner, project, kind, action, subject) {
   db.activity.push({ id: db.activity.length + 1, owner_id: owner, project_id: project, kind, action, subject, created_at: now() });
@@ -20,7 +27,7 @@ class Query {
   delete() { this.op = 'delete'; return this; }
   eq(col, val) { this.filters.push((r) => r[col] === val); return this; }
   in(col, vals) { this.filters.push((r) => vals.includes(r[col])); return this; }
-  order(col, { ascending }) { this.orderBy = [col, ascending]; return this; }
+  order(col, { ascending = true } = {}) { this.orderBy = [col, ascending]; return this; }
   limit(n) { this.max = n; return this; }
   single() { this.mode = 'single'; return this; }
   maybeSingle() { this.mode = 'maybe'; return this; }
@@ -32,6 +39,7 @@ class Query {
     const myProjects = db.projects.filter((p) => p.owner_id === me).map((p) => p.id);
     const visible = {
       profiles: db.profiles.filter((p) => p.id === me),
+      plans: PLANS,
       projects: db.projects.filter((p) => p.owner_id === me),
       services: db.services.filter((s) => myProjects.includes(s.project_id)),
       deployments: db.deployments.filter((d) => db.services.some((s) => s.id === d.service_id && myProjects.includes(s.project_id))),
@@ -130,7 +138,7 @@ export function createClient() {
       async signUp({ email, password, options }) {
         const db = load(); if (db.users.some((x) => x.email === email)) return err('User already registered', 'user_already_exists');
         const u = { id: uid(), email, password }; db.users.push(u);
-        db.profiles.push({ id: u.id, display_name: options?.data?.display_name || email.split('@')[0], created_at: now(), can_deploy: true, service_limit: 3 });
+        db.profiles.push({ id: u.id, display_name: options?.data?.display_name || email.split('@')[0], created_at: now(), can_deploy: true, service_limit: 10, plan: 'trial', trial_ends_at: new Date(Date.now() + 7 * 86_400_000).toISOString() });
         db.session = { user: { id: u.id, email } }; save(db); return ok({ session: db.session, user: db.session.user });
       },
       async signOut() { const db = load(); db.session = null; save(db); emit('SIGNED_OUT', null); return { error: null }; },
@@ -139,6 +147,16 @@ export function createClient() {
       async getUser() { return ok({ user: load().session?.user ?? null }); },
     },
     from: (table) => new Query(table),
+    // Edge Functions: billing answers as it does before Stripe is configured.
+    functions: {
+      async invoke(name) {
+        if (name.startsWith('billing-')) {
+          const body = { error: 'Payments are not switched on yet. Write to us on the Help page to choose a plan.' };
+          return { data: null, error: { message: 'Edge Function returned a non-2xx status code', context: new Response(JSON.stringify(body), { status: 503 }) } };
+        }
+        return { data: null, error: { message: `No fake for ${name}` } };
+      },
+    },
     // Storage, reduced to the uploads the publish assistant makes.
     storage: {
       from: (bucket) => ({
@@ -167,12 +185,18 @@ export function createClient() {
       const isAdmin = db.profiles.find((p) => p.id === me)?.is_admin;
       if (fn === 'admin_accounts') {
         if (!isAdmin) return err('Administrators only', '42501');
-        return ok(db.profiles.map((p) => ({ id: p.id, email: db.users.find((u) => u.id === p.id)?.email, display_name: p.display_name, created_at: p.created_at, can_deploy: p.can_deploy, is_admin: Boolean(p.is_admin), service_limit: p.service_limit, storage_limit_mb: p.storage_limit_mb ?? 100, projects: db.projects.filter((x) => x.owner_id === p.id).length, running: 0 })).sort((a, b) => Number(a.can_deploy) - Number(b.can_deploy)));
+        return ok(db.profiles.map((p) => ({ id: p.id, email: db.users.find((u) => u.id === p.id)?.email, display_name: p.display_name, created_at: p.created_at, can_deploy: p.can_deploy, is_admin: Boolean(p.is_admin), service_limit: p.service_limit, storage_limit_mb: p.storage_limit_mb ?? 100, projects: db.projects.filter((x) => x.owner_id === p.id).length, running: 0, plan: p.plan ?? 'trial', trial_ends_at: p.trial_ends_at ?? null })).sort((a, b) => Number(a.can_deploy) - Number(b.can_deploy)));
       }
       if (fn.startsWith('admin_') && !isAdmin) return err('Administrators only', '42501');
       const emailOf = (id) => db.users.find((u) => u.id === id)?.email;
       if (fn === 'admin_sites') {
         return ok(db.services.map((x) => { const p = db.projects.find((y) => y.id === x.project_id); return { id: x.id, name: x.name, kind: x.kind, status: x.status, slug: null, url: db.deployments.find((d) => d.service_id === x.id && d.status === 'live')?.url ?? null, project_id: p?.id, project_name: p?.name, email: emailOf(p?.owner_id), created_at: x.created_at }; }));
+      }
+      if (fn === 'admin_set_plan') {
+        const plan = PLANS.find((x) => x.id === args.p_plan); const target = db.profiles.find((p) => p.id === args.p_user);
+        if (!plan) return err('Unknown plan', '22023');
+        if (target) Object.assign(target, { plan: plan.id, service_limit: plan.service_limit, storage_limit_mb: plan.storage_limit_mb });
+        save(db); return ok(null);
       }
       if (fn === 'admin_remove_service') { db.services = db.services.filter((x) => x.id !== args.p_service); save(db); return ok(null); }
       if (fn === 'admin_set_limits') {

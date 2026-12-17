@@ -305,6 +305,22 @@ try {
   await click('[data-limits="u-waiting"] [data-action="admin-limits"]');
   await waitFor(`JSON.parse(sessionStorage.getItem('fake-supabase-db')).profiles.find((p) => p.id === 'u-waiting').service_limit === 9`, 'limits saved');
   check('the administrator sets the limits of an account', await ev(`JSON.parse(sessionStorage.getItem('fake-supabase-db')).profiles.find((p) => p.id === 'u-waiting').storage_limit_mb === 400`));
+  await ev(`(() => { const select = document.querySelector('[data-change="admin-plan"][data-id="u-waiting"]'); select.value = 'starter'; select.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  await waitFor(`JSON.parse(sessionStorage.getItem('fake-supabase-db')).profiles.find((p) => p.id === 'u-waiting').plan === 'starter'`, 'plan set');
+  check('the administrator sets the plan of an account by hand', await ev(`JSON.parse(sessionStorage.getItem('fake-supabase-db')).profiles.find((p) => p.id === 'u-waiting').service_limit === 3`));
+  // 12e. Plans: four prices, the trial's days left, and a clear message while payments are off.
+  await ev(`location.hash = '#/plans'`);
+  await waitFor(`document.querySelectorAll('.plan-card').length === 4`, 'plans page');
+  check('the plans page shows Free, Starter, Pro and Business with prices', (await ev(`[...document.querySelectorAll('.plan-card__price strong')].map((p) => p.textContent).join(' ')`)) === '€0 €9 €19 €39');
+  await shot('live-plans');
+  check('Pro is the highlighted plan', !!(await ev(`document.querySelector('[data-plan-card="pro"].plan-card--featured')`)));
+  check('the plan status names the trial', /Trial|Business/.test(await text('.plan-status')));
+  await click('[data-action="choose-plan"][data-plan="pro"]');
+  await waitFor(`/Payments are not switched on yet/.test(document.querySelector('#toast')?.textContent ?? '')`, 'payments off message');
+  check('choosing a plan before Stripe is connected says how to get one', true);
+  check('the sidebar has a Plans link', !!(await ev(`document.querySelector('.nav__link[data-path="plans"]')`)));
+  await ev(`location.hash = '#/admin'`);
+  await waitFor(`document.querySelector('[data-action="admin-remove-site"]') || document.querySelector('[aria-labelledby="card-sites"]')`, 'back to administration');
   const sitesBefore = await ev(`document.querySelectorAll('[data-action="admin-remove-site"]').length`);
   check('every site is listed for the administrator', sitesBefore > 0);
   await click('[data-action="admin-remove-site"]');

@@ -110,7 +110,7 @@ export async function updatePassword(password) {
 export async function getProfile() {
   const sb = await client();
   const [{ data: profile, error }, { data: userData }] = await Promise.all([
-    sb.from('profiles').select('id, display_name, created_at, can_deploy, service_limit, storage_limit_mb, is_admin').single(),
+    sb.from('profiles').select('id, display_name, created_at, can_deploy, service_limit, storage_limit_mb, is_admin, plan, trial_ends_at, memory_mb, database_limit, custom_domains, stripe_customer_id, plan_renews_at').single(),
     sb.auth.getUser(),
   ]);
   fail(error);
@@ -121,6 +121,37 @@ export async function updateDisplayName(displayName) {
   const sb = await client();
   const { data: userData } = await sb.auth.getUser();
   const { error } = await sb.from('profiles').update({ display_name: displayName }).eq('id', userData.user.id);
+  fail(error);
+}
+
+/* ------------------------------------------------------------ plans and billing */
+
+/** Every plan with its price and limits (readable by anyone). */
+export async function listPlans() {
+  const sb = await client();
+  const { data, error } = await sb.from('plans').select('id, name, price_cents, service_limit, storage_limit_mb, memory_mb, database_limit, custom_domains').order('sort');
+  fail(error);
+  return data ?? [];
+}
+
+/** Calls a billing Edge Function and returns the Stripe page to open; the function's own message on failure. */
+async function billingPage(name, body) {
+  const sb = await client();
+  const { data, error } = await sb.functions.invoke(name, { body });
+  if (error) {
+    let message = error.message;
+    try { message = (await error.context?.json())?.error || message; } catch { /* keep the generic message */ }
+    throw new Error(message);
+  }
+  if (!data?.url) throw new Error('The payment page did not open. Try again in a moment.');
+  return data.url;
+}
+export const startCheckout = (plan) => billingPage('billing-checkout', { plan });
+export const openBillingPortal = () => billingPage('billing-portal', {});
+
+export async function adminSetPlan(userId, plan) {
+  const sb = await client();
+  const { error } = await sb.rpc('admin_set_plan', { p_user: userId, p_plan: plan });
   fail(error);
 }
 

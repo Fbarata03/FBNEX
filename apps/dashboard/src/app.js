@@ -5,7 +5,7 @@ import * as api from './api.js';
 import { startTranslation, setLanguage } from './i18n.js';
 import { inspectRepository, parseRepository } from './inspect.js';
 import { describeZip, filesFromDrop, zipFolderInput } from './upload.js';
-import { NAV_ITEMS, activityPanel, domainForm, projectForm, resolveRoute, serviceForm, variablesForm } from './pages.js';
+import { NAV_ITEMS, PLAN_NAMES, activityPanel, domainForm, projectForm, resolveRoute, serviceForm, variablesForm } from './pages.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -22,12 +22,6 @@ const PLACEHOLDERS = {
     iconName: 'rocket',
     title: 'Connect the backend to create projects',
     text: 'The dashboard runs in preview mode because Supabase is not configured. Add the project URL and anon key to apps/dashboard/config.js to sign in and create projects.',
-    points: [],
-  },
-  upgrade: {
-    iconName: 'sparkle',
-    title: 'Paid plans are not available yet',
-    text: 'FBNEX is free during the preview. Plans and prices will be published before launch, and nothing is charged until then.',
     points: [],
   },
   'connect-github': {
@@ -246,6 +240,13 @@ const ACTIONS = {
     input.value = '';
     input.click();
   },
+  'choose-plan': async (target) => {
+    const url = await runBusy(target, () => api.startCheckout(target.dataset.plan));
+    location.href = url; // Stripe Checkout; it returns to #/plans/paid
+  },
+  'billing-portal': async (target) => {
+    location.href = await runBusy(target, () => api.openBillingPortal());
+  },
   'admin-access': async (target) => {
     const allow = target.dataset.allow === 'true';
     await runBusy(target, () => api.adminSetDeployAccess(target.dataset.id, allow));
@@ -328,6 +329,7 @@ function renderAccount() {
   $('#profile-sub').textContent = ctx.profile.email;
   $('#workspace-name').textContent = `${name}'s workspace`;
   $('#workspace-avatar').textContent = name.slice(0, 1).toUpperCase();
+  $('.workspace__plan').textContent = `${PLAN_NAMES[ctx.profile.plan] ?? 'Free'} plan`;
   $('#crumb-root').textContent = `${name}'s workspace`;
   $('#brand-tag').hidden = true; // ready to use: no preview label once signed in
   $('#status-line').innerHTML = '<span class="status-dot status-dot--ok" aria-hidden="true"></span>Connected to Supabase';
@@ -469,6 +471,7 @@ async function runAction(action, target) {
   if (action === 'toggle-nav') return setNavOpen(!shell.classList.contains('is-nav-open'));
   if (action === 'retry') return render();
   if (action === 'set-lang') return setLanguage(target.dataset.lang);
+  if (action === 'upgrade') { location.hash = '#/plans'; return; }
   if (ctx.live && ACTIONS[action]) {
     try { await ACTIONS[action](target); } catch (err) { toast(err.message, 'error'); }
     return;
@@ -535,6 +538,11 @@ document.addEventListener('change', (e) => {
     checkUpload(async () => ({ blob: await zipFolderInput(files), name }));
   } else if (e.target.id === 'upload-version-input' && e.target.files[0]) {
     uploadNewVersion(e.target.dataset.id, e.target.files[0]);
+  } else if (e.target.dataset.change === 'admin-plan') {
+    const select = e.target;
+    api.adminSetPlan(select.dataset.id, select.value)
+      .then(() => { toast(`${select.dataset.name} is now on the ${select.selectedOptions[0].textContent} plan.`); return render(); })
+      .catch((err) => toast(err.message, 'error'));
   }
 });
 document.addEventListener('dragover', (e) => {

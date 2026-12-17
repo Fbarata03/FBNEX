@@ -74,6 +74,11 @@ const timers = [
   // Checked hourly; each database is backed up once per UTC day.
   every(60 * 60_000, 'backups', () => engine.runtime.backupDatabases()),
   every(60 * 60_000, 'uploads', () => engine.runtime.pruneUploads()),
+  // Trials that ended without a subscription move to the Free plan.
+  every(60 * 60_000, 'trials', async () => {
+    const moved = await sb.rpc('expire_trials');
+    if (moved) console.log(`[trials] ${moved} ended trial(s) moved to the Free plan.`);
+  }),
   // Free disk: build cache older than 3 days and images no container uses.
   every(6 * 60 * 60_000, 'disk', async () => {
     await docker(['builder', 'prune', '-f', '--filter', 'until=72h'], { timeout: 10 * 60_000 });

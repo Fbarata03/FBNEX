@@ -361,7 +361,7 @@ test('an approved account runs at most its service limit at once', async () => {
   const [first] = await rows(db, "select id from public.services where project_id = '" + project.id + "'");
   await asUser(db, USER_B, () => db.query(`select public.request_deploy('${first.id}')`));
   const [second] = await asUser(db, USER_B, () => rows(db, `insert into public.services (project_id, name, kind) values ('${project.id}', 'api', 'web') returning id`));
-  await assert.rejects(asUser(db, USER_B, () => db.query(`select public.request_deploy('${second.id}')`)), /can run 1 services at once/);
+  await assert.rejects(asUser(db, USER_B, () => db.query(`select public.request_deploy('${second.id}')`)), /runs 1 sites or databases at once/);
   await asUser(db, USER_B, () => db.query(`select public.request_deploy('${first.id}')`)); // redeploying the same service is fine
 });
 
@@ -441,6 +441,7 @@ test('support: people ask for help and read only their own; administrators answe
 });
 
 test('uploads count against a storage quota per account', async () => {
+  await rows(db, `update public.profiles set storage_limit_mb = 100 where id = '${USER_A}'`);
   const [web] = await rows(db, `select s.id from public.services s join public.projects p on p.id = s.project_id where p.owner_id = '${USER_A}' and s.kind = 'web' limit 1`);
   const [{ used_bytes: before }] = await asUser(db, USER_A, () => rows(db, 'select used_bytes, limit_bytes from public.my_storage()'));
   await rows(db, `insert into storage.objects (bucket_id, name, metadata) values ('uploads', '${web.id}/big.zip', '{"size": 209715200}')`);
@@ -469,6 +470,40 @@ test('public site names are unique, set by the engine, and never FBNEX-looking',
   for (const reserved of ['www', 'admin', 'login', 'status']) {
     await assert.rejects(as(db, 'service_role', null, () => db.query(`update public.services set slug = '${reserved}' where id = '${other.id}'`)), /check constraint/, reserved);
   }
+});
+
+test('plans: anyone reads the prices; new accounts start a 7-day trial with its limits', async () => {
+  const plans = await as(db, 'anon', null, () => rows(db, 'select id, price_cents from public.plans order by sort'));
+  assert.deepEqual(plans.map((p) => `${p.id}:${p.price_cents}`), ['free:0', 'trial:0', 'starter:900', 'pro:1900', 'business:3900']);
+  await assert.rejects(asUser(db, USER_A, () => db.query("update public.plans set price_cents = 0 where id = 'pro'")), /permission denied/);
+  const C = '33333333-3333-4333-8333-333333333333';
+  await rows(db, `insert into auth.users (id, email) values ('${C}', 'c@test.dev')`);
+  const [p] = await rows(db, `select plan, service_limit, storage_limit_mb, memory_mb, database_limit, custom_domains, trial_ends_at > now() + interval '6 days' as week from public.profiles where id = '${C}'`);
+  assert.deepEqual({ ...p }, { plan: 'trial', service_limit: 10, storage_limit_mb: 1000, memory_mb: 1024, database_limit: 3, custom_domains: true, week: true });
+});
+
+test('plans: users cannot change their own plan or limits; only the service role and administrators can', async () => {
+  await assert.rejects(asUser(db, USER_A, () => db.query("update public.profiles set plan = 'business'")), /permission denied/);
+  await assert.rejects(asUser(db, USER_A, () => db.query(`select public.apply_plan('${USER_A}', 'business')`)), /permission denied/);
+  await assert.rejects(asUser(db, USER_A, () => db.query(`select public.expire_trials()`)), /permission denied/);
+  await assert.rejects(asUser(db, USER_B, () => db.query(`select public.admin_set_plan('${USER_A}', 'business')`)), /Administrators only/);
+  await as(db, 'service_role', null, () => db.query(`select public.apply_plan('${USER_A}', 'starter')`));
+  const [p] = await rows(db, `select plan, service_limit, database_limit, memory_mb from public.profiles where id = '${USER_A}'`);
+  assert.deepEqual({ ...p }, { plan: 'starter', service_limit: 3, database_limit: 1, memory_mb: 512 });
+});
+
+test('plans: an ended trial moves to Free, which allows no database and no own domain', async () => {
+  await rows(db, `update public.profiles set plan = 'trial', trial_ends_at = now() - interval '1 minute', can_deploy = true where id = '${USER_B}'`);
+  const [{ expire_trials }] = await as(db, 'service_role', null, () => rows(db, 'select public.expire_trials()'));
+  assert.equal(expire_trials, 1);
+  const [p] = await rows(db, `select plan, service_limit, database_limit, custom_domains from public.profiles where id = '${USER_B}'`);
+  assert.deepEqual({ ...p }, { plan: 'free', service_limit: 1, database_limit: 0, custom_domains: false });
+  await rows(db, `update public.profiles set service_limit = 10 where id = '${USER_B}'`);
+  const [project] = await rows(db, "select id from public.projects where name = 'mine'");
+  const [pg] = await asUser(db, USER_B, () => rows(db, `insert into public.services (project_id, name, kind) values ('${project.id}', 'db', 'postgres') returning id`));
+  await assert.rejects(asUser(db, USER_B, () => db.query(`select public.request_deploy('${pg.id}')`)), /plan includes 0 databases/);
+  const [web] = await rows(db, `select id from public.services where project_id = '${project.id}' and kind = 'web' limit 1`);
+  await assert.rejects(asUser(db, USER_B, () => db.query(`insert into public.domains (service_id, hostname) values ('${web.id}', 'my-free-site.pt')`)), /from the Starter plan/);
 });
 
 test('deleting an account removes everything it owns', async () => {

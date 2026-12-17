@@ -158,6 +158,14 @@ export function createEngine({ sb, docker, dockerStream, followLogs, github, pro
     };
   }
 
+  /** The memory a site may use: its owner's plan (profiles.memory_mb), or the engine default. */
+  async function memoryFor(service) {
+    const [project] = await sb.select('projects', `id=eq.${service.project_id}&select=owner_id`);
+    if (!project) return config.memory;
+    const [profile] = await sb.select('profiles', `id=eq.${project.owner_id}&select=memory_mb`);
+    return profile?.memory_mb ? `${profile.memory_mb}m` : config.memory;
+  }
+
   async function deploy(deployment) {
     const log = createLogWriter(sb, deployment.id);
     const [found] = await sb.select('services', `id=eq.${deployment.service_id}&select=id,name,kind,repository,project_id,status,slug`);
@@ -203,10 +211,12 @@ export function createEngine({ sb, docker, dockerStream, followLogs, github, pro
       const envPath = join(workDir, 'service.env');
       writeFileSync(envPath, envFile(variables), { mode: 0o600 });
       if (Object.keys(variables).length) log.system(`Environment variables: ${Object.keys(variables).sort().join(', ')}`);
+      const memory = await memoryFor(service);
+      log.system(`Memory for this site: ${memory.replace(/m$/, ' MB')} (from the plan).`);
       await docker(['run', '-d', '--name', container,
         '--label', `fbnex.service=${service.id}`, '--label', `fbnex.deployment=${deployment.id}`,
         '--network', network, '--env-file', envPath,
-        '-e', `PORT=${APP_PORT}`, ...containerLimits({ memory: config.memory, cpus: config.cpus }),
+        '-e', `PORT=${APP_PORT}`, ...containerLimits({ memory, cpus: config.cpus }),
         ...publish, image]);
       started = true;
       attachRuntimeLogs(service, deployment.id, container);
