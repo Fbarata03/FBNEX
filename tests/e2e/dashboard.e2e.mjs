@@ -310,8 +310,9 @@ try {
   check('the administrator sets the plan of an account by hand', await ev(`JSON.parse(sessionStorage.getItem('fake-supabase-db')).profiles.find((p) => p.id === 'u-waiting').service_limit === 3`));
   // 12e. Plans: four prices, the trial's days left, and a clear message while payments are off.
   await ev(`location.hash = '#/plans'`);
-  await waitFor(`document.querySelectorAll('.plan-card').length === 3`, 'plans page');
-  check('the plans page shows Starter, Pro and Business with prices (no free plan)', (await ev(`[...document.querySelectorAll('.plan-card__price strong')].map((p) => p.textContent).join(' ')`)) === '9 € 19 € 39 €');
+  await waitFor(`document.querySelectorAll('.plan-card').length === 4`, 'plans page');
+  check('the plans page shows Site, Starter, Pro and Business with prices (no free plan)', (await ev(`[...document.querySelectorAll('.plan-card__price strong')].map((p) => p.textContent).join(' ')`)) === '4 € 9 € 19 € 39 €');
+  check('the Site plan can also be paid yearly', !!(await ev(`document.querySelector('[data-plan-card="site"] [data-interval="year"]')`)));
   await ev(`(() => { const db = JSON.parse(sessionStorage.getItem('fake-supabase-db')); db.profiles.find((p) => p.id === db.session.user.id).stripe_customer_id = 'cus_test'; sessionStorage.setItem('fake-supabase-db', JSON.stringify(db)); })()`);
   await send('Page.reload');
   await waitFor(`document.querySelector('.bill')`, 'payments panel');

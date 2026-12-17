@@ -257,3 +257,14 @@ test('site names: the service name first, then numbered, then the project-specif
   assert.equal(names.at(-1), legacyRoute(service));
   assert.equal(slugCandidates({ name: '9lives', project_id: 'abcdefgh-1' })[0], 'site-9lives');
 });
+
+test('the Site plan publishes simple sites only; an app asks for Starter', async () => {
+  const { sb, d, engine } = setup();
+  sb.tables.profiles[0].plan = 'site';
+  queue(sb, 'dep-site-aaaa');
+  await engine.tick();
+  const dep = sb.tables.deployments[0];
+  assert.equal(dep.status, 'failed');
+  assert.match(dep.error, /Site plan publishes simple sites.*Starter/);
+  assert.ok(!d.calls.some((c) => c[0] === 'build'), 'nothing is built');
+});

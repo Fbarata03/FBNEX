@@ -564,10 +564,11 @@ async function support(ctx) {
 
 /* ------------------------------------------------------------ plans */
 
-export const PLAN_NAMES = { free: 'No plan', trial: 'Trial', starter: 'Starter', pro: 'Pro', business: 'Business' };
-const PLAN_FOR = { starter: 'For freelancers', pro: 'For developers', business: 'For agencies and companies' };
+export const PLAN_NAMES = { free: 'No plan', trial: 'Trial', site: 'Site', starter: 'Starter', pro: 'Pro', business: 'Business' };
+const PLAN_FOR = { site: 'For one simple site', starter: 'For freelancers', pro: 'For developers', business: 'For agencies and companies' };
 // Shown when Supabase is not connected (preview); the same values as the plans table.
 const PLAN_PREVIEW = [
+  { id: 'site', price_cents: 400, service_limit: 1, storage_limit_mb: 100, memory_mb: 128, database_limit: 0, custom_domains: true },
   { id: 'starter', price_cents: 900, service_limit: 3, storage_limit_mb: 250, memory_mb: 512, database_limit: 1, custom_domains: true },
   { id: 'pro', price_cents: 1900, service_limit: 10, storage_limit_mb: 1000, memory_mb: 1024, database_limit: 3, custom_domains: true },
   { id: 'business', price_cents: 3900, service_limit: 25, storage_limit_mb: 3000, memory_mb: 2048, database_limit: 10, custom_domains: true },
@@ -643,8 +644,13 @@ function planNotice(profile) {
 
 const euros = (cents) => `${(cents / 100).toFixed(cents % 100 ? 2 : 0).replace('.', ',')} €`;
 
+// Site and Starter start with 7 free days (once per account, with a card); Pro and Business are paid at once.
+const TRIAL_PLANS = ['site', 'starter'];
+const SITE_FEATURES = ['1 simple site (HTML, CSS and images)', 'Your own domain with HTTPS', '100 MB of uploaded files', 'No apps and no database (Starter has them)'];
+
 function planCard(plan, current, trialOpen = false) {
-  const features = [
+  const trial = TRIAL_PLANS.includes(plan.id) && trialOpen;
+  const features = plan.id === 'site' ? SITE_FEATURES : [
     `${plan.service_limit} ${plan.service_limit === 1 ? 'site' : 'sites or databases'} running`,
     `${plan.memory_mb >= 1024 ? `${plan.memory_mb / 1024} GB` : `${plan.memory_mb} MB`} of memory per site`,
     plan.database_limit ? `${plan.database_limit} ${plan.database_limit === 1 ? 'database' : 'databases'} with daily backups` : 'No database',
@@ -655,10 +661,11 @@ function planCard(plan, current, trialOpen = false) {
   const action = isCurrent
     ? '<button class="btn btn--block" type="button" disabled>Your plan</button>'
     : plan.price_cents
-      ? `<button class="btn btn--block${plan.id === 'pro' ? ' btn--primary' : ''}" type="button" data-action="choose-plan" data-plan="${plan.id}">${plan.id === 'starter' && trialOpen ? 'Start 7 free days' : `Choose ${PLAN_NAMES[plan.id]}`}</button>`
+      ? `<button class="btn btn--block${plan.id === 'pro' ? ' btn--primary' : ''}" type="button" data-action="choose-plan" data-plan="${plan.id}">${trial ? 'Start 7 free days' : `Choose ${PLAN_NAMES[plan.id]}`}</button>`
+        + (plan.id === 'site' ? '<button class="btn btn--ghost btn--block btn--sm plan-card__yearly" type="button" data-action="choose-plan" data-plan="site" data-interval="year">Or pay 36 € a year (3 € / month)</button>' : '')
       : '';
   // When the money is taken, said under each button: the Starter trial or today.
-  const charge = isCurrent || !plan.price_cents ? '' : plan.id === 'starter' && trialOpen
+  const charge = isCurrent || !plan.price_cents ? '' : trial
     ? `<p class="plan-card__charge">Free for 7 days, then ${euros(plan.price_cents)} / month</p>`
     : '<p class="plan-card__charge">Charged today</p>';
   return `<article class="plan-card${plan.id === 'pro' ? ' plan-card--featured' : ''}${isCurrent ? ' plan-card--current' : ''}" data-plan-card="${plan.id}">
@@ -678,7 +685,7 @@ export function viewAsPlan(ctx) {
   if (!ctx.live || !ctx.profile?.is_admin) return null;
   try { return sessionStorage.getItem(VIEW_AS_KEY) || null; } catch { return null; }
 }
-const PLAN_PRICE = { starter: 9, pro: 19, business: 39 };
+const PLAN_PRICE = { site: 4, starter: 9, pro: 19, business: 39 };
 function customerProfile(ctx) {
   const plan = viewAsPlan(ctx);
   if (!plan) return ctx.profile;
@@ -696,7 +703,7 @@ function sampleBilling(plan) {
 function viewAsBar(ctx) {
   if (!ctx.live || !ctx.profile?.is_admin) return '';
   const current = viewAsPlan(ctx) ?? '';
-  const options = [['', 'Off: my administrator account'], ['trial', 'Free trial'], ['starter', 'Starter'], ['pro', 'Pro'], ['business', 'Business'], ['free', 'Trial ended (no plan)']];
+  const options = [['', 'Off: my administrator account'], ['trial', 'Free trial'], ['site', 'Site'], ['starter', 'Starter'], ['pro', 'Pro'], ['business', 'Business'], ['free', 'Trial ended (no plan)']];
   return `<div class="view-as${current ? ' is-on' : ''}"><label for="view-as">View as customer</label>
     <select id="view-as" class="select select--sm" data-change="view-as">${options.map(([v, l]) => `<option value="${v}"${v === current ? ' selected' : ''}>${l}</option>`).join('')}</select>
     <span class="muted">${current ? 'Preview only: nothing is paid or saved.' : 'Your account never pays. Pick a customer to see what they see.'}</span></div>`;
@@ -745,7 +752,7 @@ function staticIpCard(profile, ip) {
     ? `<p class="addon__ip">Your fixed IP: <strong class="mono">${escapeHtml(ip)}</strong></p>`
     : paid
       ? '<button class="btn" type="button" data-action="choose-plan" data-plan="static_ip">Add the fixed IP</button>'
-      : '<p class="muted">Available with any paid plan.</p>';
+      : '<p class="muted">Available with Starter, Pro and Business.</p>';
   return `<section class="addon" data-addon="static-ip" aria-labelledby="addon-ip-title">
     <div><h2 id="addon-ip-title" class="addon__title">Fixed outbound IP <span class="addon__price">€5 / month</span></h2>
       <p class="muted">Your sites always reach the internet from the same address, so you can allow it in the firewall of a bank, a payment provider or a database. It is shared by the sites on FBNEX and never changes without notice.</p>
@@ -767,7 +774,7 @@ async function plansPage(ctx) {
   let confirmed = false;
   if (ctx.live && params?.paid && !simulated) {
     ctx.profile = { ...ctx.profile, ...(await api.getProfile()) };
-    confirmed = ['starter', 'pro', 'business'].includes(ctx.profile.plan) || ctx.profile.static_ip;
+    confirmed = ['site', 'starter', 'pro', 'business'].includes(ctx.profile.plan) || ctx.profile.static_ip;
     ctx.refreshWhile = !confirmed;
   }
   const profile = ctx.live ? customerProfile(ctx) : null;
@@ -778,7 +785,7 @@ async function plansPage(ctx) {
   const manage = profile?.stripe_customer_id && !billing ? Button({ label: 'Manage payment and invoices', iconName: 'settings', action: 'billing-portal' }) : '';
   const status = `<div class="plan-status"><p><strong>${escapeHtml(PLAN_NAMES[profile?.plan] ?? 'Trial')}</strong> · ${escapeHtml(planStatus(profile))}</p>${manage}</div>`;
   return `${header}${viewAsBar(ctx)}${paidNotice}${overLimitNotice(usage)}${status}${billingPanel(billing)}<div class="plan-grid">${plans.map((p) => planCard(p, profile?.plan, !profile?.stripe_customer_id && !profile?.trial_ends_at)).join('')}</div>${staticIpCard(profile, staticIp)}
-    <p class="plan-trial-note">7 free days on Starter. We ask for a card and charge only from day 8.</p>
+    <p class="plan-trial-note">7 free days on Site and Starter. We ask for a card and charge only from day 8.</p>
     <p class="muted plan-all">Every plan includes HTTPS, automatic updates from GitHub and help in Portuguese.</p>
     <p class="muted plan-foot">Daily database backups can be downloaded on the Databases page; to restore one, ask on the Help page. Secure card payment through Stripe. Need an invoice with your company's VAT number, or to pay by bank transfer? Write to us in <a class="link" href="#/support">Help</a>.</p>`;
 }

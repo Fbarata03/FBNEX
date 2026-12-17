@@ -8,6 +8,9 @@ const size = (mb) => (mb >= 1000 ? `${mb % 1000 ? (mb / 1024).toFixed(1) : mb / 
 const memory = (mb) => (mb >= 1024 ? `${mb / 1024} GB` : `${mb} MB`);
 
 export function features(plan) {
+  if (plan.id === 'site') {
+    return ['1 site simples (HTML, CSS e imagens)', 'O teu próprio domínio com HTTPS', `${size(plan.storage_limit_mb)} de ficheiros enviados`, 'Sem apps nem base de dados (o Starter tem)'];
+  }
   return [
     `${plan.service_limit} ${plan.service_limit === 1 ? 'site a funcionar' : 'sites ou bases de dados a funcionar'}`,
     `${memory(plan.memory_mb)} de memória por site`,

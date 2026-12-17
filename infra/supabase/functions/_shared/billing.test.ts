@@ -2,7 +2,7 @@
 // Run: deno test --node-modules-dir=auto infra/supabase/functions/_shared/billing.test.ts
 import { bestPlan, hasActivePrice, planForSubscription, priceIds } from './billing.ts';
 
-const prices = { starter: 'price_s', pro: 'price_p', business: 'price_b' };
+const prices = { site: 'price_w', site_year: 'price_wy', starter: 'price_s', pro: 'price_p', business: 'price_b' };
 const sub = (status: string, price: string) => ({ status, items: { data: [{ price: { id: price } }] } });
 
 function assertEquals(actual: unknown, expected: unknown) {
@@ -21,6 +21,15 @@ Deno.test('a card being retried keeps the plan; cancelled or unpaid goes to Free
   }
 });
 
+Deno.test('the Site plan comes from its monthly or its yearly price, and ranks below Starter', () => {
+  assertEquals(planForSubscription(sub('trialing', 'price_w'), prices), 'site');
+  assertEquals(planForSubscription(sub('active', 'price_wy'), prices), 'site');
+  const s = (id: string, price: string) => ({ id, status: 'active', items: { data: [{ price: { id: price } }] } });
+  assertEquals(bestPlan([s('a', 'price_wy'), s('b', 'price_s')], prices).plan, 'starter');
+  // Not on sale yet: no price set, and an empty id never matches a subscription.
+  assertEquals(planForSubscription(sub('active', ''), { ...prices, site: '', site_year: '' }), 'free');
+});
+
 Deno.test('an unknown price never grants a paid plan', () => {
   assertEquals(planForSubscription(sub('active', 'price_other'), prices), 'free');
 });
@@ -30,6 +39,8 @@ Deno.test('billing is on only with the secret key and all three prices', () => {
   assertEquals(priceIds(env({ STRIPE_PRICE_STARTER: 'a', STRIPE_PRICE_PRO: 'b', STRIPE_PRICE_BUSINESS: 'c' })), null);
   assertEquals(priceIds(env({ STRIPE_SECRET_KEY: 'sk', STRIPE_PRICE_STARTER: 'a', STRIPE_PRICE_PRO: 'b' })), null);
   assertEquals(priceIds(env({ STRIPE_SECRET_KEY: 'sk', STRIPE_PRICE_STARTER: 'a', STRIPE_PRICE_PRO: 'b', STRIPE_PRICE_BUSINESS: 'c' }))?.pro, 'b');
+  // The Site plan is optional: billing stays on without it, and it is simply not sold.
+  assertEquals(priceIds(env({ STRIPE_SECRET_KEY: 'sk', STRIPE_PRICE_STARTER: 'a', STRIPE_PRICE_PRO: 'b', STRIPE_PRICE_BUSINESS: 'c' }))?.site, '');
 });
 
 Deno.test('with several subscriptions the best active plan wins, with its renewal date', () => {

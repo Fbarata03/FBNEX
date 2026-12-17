@@ -477,7 +477,7 @@ test('public site names are unique, set by the engine, and never FBNEX-looking',
 
 test('plans: anyone reads the prices; new accounts have no plan until they choose one', async () => {
   const plans = await as(db, 'anon', null, () => rows(db, 'select id, price_cents from public.plans order by sort'));
-  assert.deepEqual(plans.map((p) => `${p.id}:${p.price_cents}`), ['free:0', 'trial:0', 'starter:900', 'pro:1900', 'business:3900']);
+  assert.deepEqual(plans.map((p) => `${p.id}:${p.price_cents}`), ['free:0', 'trial:0', 'site:400', 'starter:900', 'pro:1900', 'business:3900']);
   await assert.rejects(asUser(db, USER_A, () => db.query("update public.plans set price_cents = 0 where id = 'pro'")), /permission denied/);
   const C = '33333333-3333-4333-8333-333333333333';
   await rows(db, `insert into auth.users (id, email) values ('${C}', 'c@test.dev')`);
@@ -616,4 +616,12 @@ test('news form: a script cannot flood it; at most 30 sign-ups in 10 minutes', a
   await assert.rejects(as(db, 'anon', null, () => db.query("insert into public.access_requests (email, app) values ('one-too-many@test.dev', 'novidades')")), /Too many sign-ups/);
   await rows(db, `update public.access_requests set created_at = now() - interval '11 minutes'`);
   await as(db, 'anon', null, () => db.query("insert into public.access_requests (email, app) values ('later@test.dev', 'novidades')"));
+});
+
+test('the Site plan: one site with its own domain, no database', async () => {
+  const D = '55555555-5555-4555-8555-5555555555a1';
+  await rows(db, `insert into auth.users (id, email) values ('${D}', 'site-plan@test.dev')`);
+  await as(db, 'service_role', null, () => db.query(`select public.apply_plan('${D}', 'site')`));
+  const [p] = await rows(db, `select plan, service_limit, database_limit, custom_domains, storage_limit_mb, can_deploy from public.profiles where id = '${D}'`);
+  assert.deepEqual({ ...p }, { plan: 'site', service_limit: 1, database_limit: 0, custom_domains: true, storage_limit_mb: 100, can_deploy: true });
 });

@@ -4,21 +4,30 @@
 //   STRIPE_WEBHOOK_SECRET    whsec_... of the endpoint .../functions/v1/stripe-webhook
 //   STRIPE_PRICE_STARTER, STRIPE_PRICE_PRO, STRIPE_PRICE_BUSINESS   price_... (monthly, EUR)
 //   STRIPE_PRICE_STATIC_IP   price_... of the fixed outbound IP add-on (5 EUR monthly; optional)
+//   STRIPE_PRICE_SITE, STRIPE_PRICE_SITE_YEAR   price_... of the Site plan (4 EUR monthly, 36 EUR
+//                            yearly; optional: until they are set the Site plan is not on sale)
 // Without them the dashboard says payments are not switched on yet.
 import Stripe from 'npm:stripe@17';
 
-export const PAID_PLANS = ['starter', 'pro', 'business'] as const;
+export const PAID_PLANS = ['site', 'starter', 'pro', 'business'] as const;
 export type PaidPlan = (typeof PAID_PLANS)[number];
 
+/** Each plan's Stripe price (the Site plan also has a yearly one; '' while it is not sold). */
+export type Prices = Record<PaidPlan, string> & { site_year: string };
+
 /** The Stripe price of each paid plan, from the secrets; null when billing is not configured. */
-export function priceIds(env: (name: string) => string | undefined = (n) => Deno.env.get(n)): Record<PaidPlan, string> | null {
-  const prices = {
+export function priceIds(env: (name: string) => string | undefined = (n) => Deno.env.get(n)): Prices | null {
+  const required = {
     starter: env('STRIPE_PRICE_STARTER') ?? '',
     pro: env('STRIPE_PRICE_PRO') ?? '',
     business: env('STRIPE_PRICE_BUSINESS') ?? '',
   };
-  return env('STRIPE_SECRET_KEY') && Object.values(prices).every(Boolean) ? prices : null;
+  if (!env('STRIPE_SECRET_KEY') || !Object.values(required).every(Boolean)) return null;
+  return { ...required, site: env('STRIPE_PRICE_SITE') ?? '', site_year: env('STRIPE_PRICE_SITE_YEAR') ?? '' };
 }
+
+/** Every price that pays for a plan (not the add-ons). */
+export const planPriceList = (prices: Prices) => Object.values(prices).filter(Boolean);
 
 /** The fixed outbound IP add-on's price, or null when it is not sold yet. */
 export const staticIpPrice = (env: (name: string) => string | undefined = (n) => Deno.env.get(n)) => env('STRIPE_PRICE_STATIC_IP') || null;
@@ -42,17 +51,18 @@ const KEEPS_PLAN = ['active', 'trialing', 'past_due'];
  */
 export function planForSubscription(
   subscription: { status: string; items: { data: { price: { id: string } }[] } },
-  prices: Record<PaidPlan, string>,
+  prices: Prices,
 ): PaidPlan | 'free' {
   if (!KEEPS_PLAN.includes(subscription.status)) return 'free';
   const item = subscription.items.data[0] as { price?: { id: string }; plan?: { id: string } } | undefined;
   const priceId = item?.price?.id ?? item?.plan?.id;
-  const plan = PAID_PLANS.find((p) => prices[p] === priceId);
-  return plan ?? 'free';
+  if (!priceId) return 'free';
+  if (priceId === prices.site_year) return 'site';
+  return PAID_PLANS.find((p) => prices[p] === priceId) ?? 'free';
 }
 
 /** Plans from cheapest to dearest, to pick the best when a customer has more than one subscription. */
-const RANK: Record<PaidPlan | 'free', number> = { free: 0, starter: 1, pro: 2, business: 3 };
+const RANK: Record<PaidPlan | 'free', number> = { free: 0, site: 1, starter: 2, pro: 3, business: 4 };
 
 type SubscriptionLike = { id: string; status: string; current_period_end?: number; items: { data: { price: { id: string }; current_period_end?: number }[] } };
 
@@ -61,7 +71,7 @@ type SubscriptionLike = { id: string; status: string; current_period_end?: numbe
  * the SDK's pinned version whatever the webhook endpoint's version is): the best paid plan among
  * the ones still active, with that subscription and its renewal date.
  */
-export function bestPlan(subscriptions: SubscriptionLike[], prices: Record<PaidPlan, string>) {
+export function bestPlan(subscriptions: SubscriptionLike[], prices: Prices) {
   let best: { plan: PaidPlan | 'free'; subscription: SubscriptionLike | null } = { plan: 'free', subscription: null };
   for (const subscription of subscriptions) {
     const plan = planForSubscription(subscription, prices);

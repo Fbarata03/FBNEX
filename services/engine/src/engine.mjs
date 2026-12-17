@@ -158,12 +158,12 @@ export function createEngine({ sb, docker, dockerStream, followLogs, github, pro
     };
   }
 
-  /** The memory a site may use: its owner's plan (profiles.memory_mb), or the engine default. */
-  async function memoryFor(service) {
+  /** The owner's plan and the memory their sites may use (profiles.memory_mb, or the engine default). */
+  async function ownerPlan(service) {
     const [project] = await sb.select('projects', `id=eq.${service.project_id}&select=owner_id`);
-    if (!project) return config.memory;
-    const [profile] = await sb.select('profiles', `id=eq.${project.owner_id}&select=memory_mb`);
-    return profile?.memory_mb ? `${profile.memory_mb}m` : config.memory;
+    if (!project) return { plan: null, memory: config.memory };
+    const [profile] = await sb.select('profiles', `id=eq.${project.owner_id}&select=plan,memory_mb`);
+    return { plan: profile?.plan ?? null, memory: profile?.memory_mb ? `${profile.memory_mb}m` : config.memory };
   }
 
   async function deploy(deployment) {
@@ -195,6 +195,11 @@ export function createEngine({ sb, docker, dockerStream, followLogs, github, pro
 
       const plan = detectBuild(readFrom(context));
       log.system(plan.dockerfile ? `Detected a ${plan.runtime} application; using a generated Dockerfile.` : 'Using the Dockerfile in the repository.');
+      const owner = await ownerPlan(service);
+      // The Site plan (4 EUR) publishes simple sites only: HTML, CSS, images. Apps need Starter.
+      if (owner.plan === 'site' && plan.runtime !== 'static') {
+        throw new Error('The Site plan publishes simple sites (HTML, CSS and images). This one is an app, so it needs the Starter plan or above: change it on the Plans page.');
+      }
       const dockerfile = plan.dockerfile ? join(workDir, 'Dockerfile.fbnex') : join(context, 'Dockerfile');
       if (plan.dockerfile) writeFileSync(dockerfile, plan.dockerfile);
 
@@ -211,7 +216,7 @@ export function createEngine({ sb, docker, dockerStream, followLogs, github, pro
       const envPath = join(workDir, 'service.env');
       writeFileSync(envPath, envFile(variables), { mode: 0o600 });
       if (Object.keys(variables).length) log.system(`Environment variables: ${Object.keys(variables).sort().join(', ')}`);
-      const memory = await memoryFor(service);
+      const memory = owner.memory;
       log.system(`Memory for this site: ${memory.replace(/m$/, ' MB')} (from the plan).`);
       await docker(['run', '-d', '--name', container,
         '--label', `fbnex.service=${service.id}`, '--label', `fbnex.deployment=${deployment.id}`,

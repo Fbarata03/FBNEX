@@ -173,7 +173,7 @@ export async function billingSummary() {
   if (error) return null;
   return data?.enabled ? data : null;
 }
-export const startCheckout = (plan) => billingPage('billing-checkout', { plan });
+export const startCheckout = (plan, interval = 'month') => billingPage('billing-checkout', { plan, interval });
 export const openBillingPortal = () => billingPage('billing-portal', {});
 
 /** Administrators: memory reserved by running parts against the server's capacity. */

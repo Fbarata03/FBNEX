@@ -242,7 +242,7 @@ const ACTIONS = {
   },
   'choose-plan': async (target) => {
     if (viewAsPlan(ctx)) { toast('Preview: a customer would now go to the Stripe payment page. Nothing was charged.'); return; }
-    const url = await runBusy(target, () => api.startCheckout(target.dataset.plan));
+    const url = await runBusy(target, () => api.startCheckout(target.dataset.plan, target.dataset.interval));
     location.href = url; // Stripe Checkout; it returns to #/plans/paid
   },
   'billing-portal': async (target) => {

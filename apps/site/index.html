@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>FBNEX: põe o teu site no ar em minutos</title>
-<meta name="description" content="Arrasta uma pasta ou liga o GitHub. O FBNEX trata do HTTPS, do domínio e das atualizações. 7 dias grátis no Starter.">
+<meta name="description" content="Arrasta uma pasta ou liga o GitHub. O FBNEX trata do HTTPS, do domínio e das atualizações. Desde 4 € por mês, com 7 dias grátis.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="FBNEX: põe o teu site no ar em minutos">
 <meta property="og:description" content="Cada push passa a ser um deploy, com Postgres e Redis no mesmo projeto.">
@@ -18,7 +18,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#eef0f3">
 <link rel="canonical" href="https://fbnex.com/">
-<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://fbnex.com/#org", "name": "FBNEX", "url": "https://fbnex.com/", "logo": "https://fbnex.com/icon-512.png", "slogan": "Deploy. Scale. Grow."}, {"@type": "WebSite", "@id": "https://fbnex.com/#site", "url": "https://fbnex.com/", "name": "FBNEX", "inLanguage": "pt-PT", "publisher": {"@id": "https://fbnex.com/#org"}}, {"@type": "SoftwareApplication", "name": "FBNEX", "applicationCategory": "DeveloperApplication", "operatingSystem": "Web", "url": "https://fbnex.com/", "description": "Liga um repositório do GitHub e cada push passa a ser um deploy, com Postgres, Redis e rede privada no mesmo projeto.", "offers": {"@type": "AggregateOffer", "lowPrice": "9", "highPrice": "39", "priceCurrency": "EUR", "offerCount": "3"}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://fbnex.com/#org", "name": "FBNEX", "url": "https://fbnex.com/", "logo": "https://fbnex.com/icon-512.png", "slogan": "Deploy. Scale. Grow."}, {"@type": "WebSite", "@id": "https://fbnex.com/#site", "url": "https://fbnex.com/", "name": "FBNEX", "inLanguage": "pt-PT", "publisher": {"@id": "https://fbnex.com/#org"}}, {"@type": "SoftwareApplication", "name": "FBNEX", "applicationCategory": "DeveloperApplication", "operatingSystem": "Web", "url": "https://fbnex.com/", "description": "Liga um repositório do GitHub e cada push passa a ser um deploy, com Postgres, Redis e rede privada no mesmo projeto.", "offers": {"@type": "AggregateOffer", "lowPrice": "4", "highPrice": "39", "priceCurrency": "EUR", "offerCount": "4"}}]}</script>
 <meta name="site-kind" content="software">
 <meta name="page-type" content="software">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -132,6 +132,9 @@ main h3 { font-size: clamp(20px, 1.6vw, 24px); }
    so a flex "fill" alone would collapse to nothing) */
 #produto .wrap > .app.fill { flex: none; height: clamp(460px, 64vh, 640px); }
 @media (max-width: 639px) { #produto .wrap > .app.fill { height: 520px; } }
+
+/* The Site plan's yearly price, under its monthly one */
+.price__yearly { margin: -4px 0 0; font-size: 14px; color: #ffb27a; }
 
 /* Orange throughout: the second half of each heading, the main buttons, cards, questions and links */
 main h2 .muted { background: linear-gradient(90deg, #ffc08f, #ff8a3d 45%, #e0601a); -webkit-background-clip: text; background-clip: text; color: transparent; }
@@ -249,7 +252,7 @@ footer.footer--statement { --ground-bg: #0b0c0f; --ground-surface: #14161b; --gr
           <a class="btn btn--primary" href="apps/dashboard/auth.html#sign-up">Começar 7 dias grátis<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
           <a class="btn btn--secondary" href="#como-funciona">Ver como funciona</a>
         </div>
-        <p class="hero__note">7 dias grátis no Starter. Pedimos cartão; só cobramos ao 8.º dia.</p>
+        <p class="hero__note">Desde 4 € por mês, com 7 dias grátis. Pedimos cartão; só cobramos ao 8.º dia.</p>
       </div>
       <div class="hero__window" role="img" aria-label="Um deploy da FBNEX: checkout no GitHub, instalação, deteção da linguagem, build da imagem Docker e publicação, com o registo de cada passo">
         <div class="ly-piece" aria-hidden="true" data-ui-loop>
@@ -475,26 +478,33 @@ footer.footer--statement { --ground-bg: #0b0c0f; --ground-surface: #14161b; --gr
         <h2 id="precos-h">Preços em euros, sem surpresas. <span class="muted">Muda de plano ou cancela quando quiseres.</span></h2>
       </div>
       <div class="grid price-grid" data-plans>
-        <article class="card price span-4" data-plan="starter">
+        <article class="card price span-3" data-plan="site">
+          <h3>Site</h3><p class="muted price__for">Para um site simples</p>
+          <p class="price__amount"><span data-price>4</span> € <small>/ mês</small></p>
+          <p class="price__yearly">ou 36 € por ano (3 € / mês)</p>
+          <ul class="price__list"><li>1 site simples (HTML, CSS e imagens)</li><li>O teu próprio domínio com HTTPS</li><li>100 MB de ficheiros enviados</li><li>Sem apps nem base de dados (o Starter tem)</li></ul>
+          <a class="btn btn--outline" href="apps/dashboard/auth.html#sign-up">Começar 7 dias grátis</a>
+        </article>
+        <article class="card price span-3" data-plan="starter">
           <h3>Starter</h3><p class="muted price__for">Para freelancers</p>
           <p class="price__amount"><span data-price>9</span> € <small>/ mês</small></p>
           <ul class="price__list"><li>3 sites ou bases de dados a funcionar</li><li>512 MB de memória por site</li><li>1 base de dados com cópias diárias</li><li>250 MB de ficheiros enviados</li><li>O teu próprio domínio com HTTPS</li></ul>
           <a class="btn btn--outline" href="apps/dashboard/auth.html#sign-up">Começar 7 dias grátis</a>
         </article>
-        <article class="card price price--featured span-4" data-plan="pro">
+        <article class="card price price--featured span-3" data-plan="pro">
           <div class="price__head"><h3>Pro</h3><span class="price__flag">Recomendado</span></div><p class="muted price__for">Para programadores</p>
           <p class="price__amount"><span data-price>19</span> € <small>/ mês</small></p>
           <ul class="price__list"><li>10 sites ou bases de dados a funcionar</li><li>1 GB de memória por site</li><li>3 bases de dados com cópias diárias</li><li>1 GB de ficheiros enviados</li><li>O teu próprio domínio com HTTPS</li></ul>
           <a class="btn btn--primary" href="apps/dashboard/auth.html#sign-up">Escolher o Pro</a>
         </article>
-        <article class="card price span-4" data-plan="business">
+        <article class="card price span-3" data-plan="business">
           <h3>Business</h3><p class="muted price__for">Para agências e empresas</p>
           <p class="price__amount"><span data-price>39</span> € <small>/ mês</small></p>
           <ul class="price__list"><li>25 sites ou bases de dados a funcionar</li><li>2 GB de memória por site</li><li>10 bases de dados com cópias diárias</li><li>3 GB de ficheiros enviados</li><li>O teu próprio domínio com HTTPS</li></ul>
           <a class="btn btn--outline" href="apps/dashboard/auth.html#sign-up">Escolher o Business</a>
         </article>
       </div>
-      <p class="price-note"><strong>Todos os planos incluem</strong> HTTPS, atualizações automáticas pelo GitHub e ajuda em português. <strong>7 dias grátis no Starter</strong>: pedimos cartão e só cobramos ao 8.º dia. IP de saída fixo: +5 € por mês. Preços com IVA incluído.</p>
+      <p class="price-note"><strong>Todos os planos incluem</strong> HTTPS, atualizações automáticas pelo GitHub e ajuda em português. <strong>7 dias grátis no Site e no Starter</strong>: pedimos cartão e só cobramos ao 8.º dia. IP de saída fixo: +5 € por mês. Preços com IVA incluído.</p>
     </div>
   </section>
 
@@ -520,7 +530,7 @@ footer.footer--statement { --ground-bg: #0b0c0f; --ground-surface: #14161b; --gr
         <div class="span-4"><h2 id="perguntas-h">Perguntas frequentes</h2></div>
         <div class="span-7 start-6">
           <div class="faq">
-            <div class="faq__item"><h3>Quanto custa?</h3><p>Começas com 7 dias grátis do plano Starter: pedimos o cartão e só cobramos ao 8.º dia, e se cancelares antes não pagas nada. Depois escolhes Starter (9 €), Pro (19 €) ou Business (39 €) por mês, com IVA incluído, e o IP fixo por mais 5 €. <a class="link" href="#precos">Ver os planos</a></p></div>
+            <div class="faq__item"><h3>Quanto custa?</h3><p>Os planos Site e Starter começam com 7 dias grátis: pedimos o cartão e só cobramos ao 8.º dia, e se cancelares antes não pagas nada. Os preços por mês são Site (4 €, ou 36 € por ano), Starter (9 €), Pro (19 €) ou Business (39 €) por mês, com IVA incluído, e o IP fixo por mais 5 €. <a class="link" href="#precos">Ver os planos</a></p></div>
             <div class="faq__item"><h3>Que linguagens funcionam?</h3><p>Node, Python e Go são detetados sozinhos. Qualquer outra linguagem funciona com um Dockerfile no repositório.</p></div>
             <div class="faq__item"><h3>Preciso de usar o GitHub?</h3><p>Não. Podes arrastar a pasta do teu site no painel e fica no ar. Com o GitHub ganhas o deploy automático: cada push publica uma versão nova.</p></div>
             <div class="faq__item"><h3>Posso usar o meu domínio?</h3><p>Sim. Apontas um registo CNAME para o serviço e o certificado HTTPS é emitido e renovado sozinho.</p></div>
@@ -537,7 +547,7 @@ footer.footer--statement { --ground-bg: #0b0c0f; --ground-surface: #14161b; --gr
     <div class="closing__cta close--type">
       <div class="section-head">
         <h2 id="close-h">Publica o teu primeiro site hoje</h2>
-        <p>7 dias grátis no Starter; cancela antes do 8.º dia e não pagas nada.</p>
+        <p>7 dias grátis no Site e no Starter; cancela antes do 8.º dia e não pagas nada.</p>
       </div>
       <a class="btn btn--primary btn--xl btn--wide" href="apps/dashboard/auth.html#sign-up">Começar 7 dias grátis<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
     </div>

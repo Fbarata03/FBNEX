@@ -27,6 +27,8 @@ Deno.serve(async (req) => {
       stripe.customers.retrieve(customer, { expand: ['invoice_settings.default_payment_method'] }),
     ]);
     const names: Record<string, string> = { [prices.starter]: 'Starter', [prices.pro]: 'Pro', [prices.business]: 'Business' };
+    if (prices.site) names[prices.site] = 'Site';
+    if (prices.site_year) names[prices.site_year] = 'Site (yearly)';
     const ip = staticIpPrice();
     if (ip) names[ip] = 'Fixed outbound IP';
 
