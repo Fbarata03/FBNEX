@@ -511,7 +511,7 @@ async function admin(ctx) {
 
 /** Ask FBNEX for help and read the answers. */
 async function support(ctx) {
-  const header = PageHeader({ title: 'Help', description: 'Ask us anything about your sites. The FBNEX assistant answers in a minute or two, and the team the same day if needed.' });
+  const header = PageHeader({ title: 'Help', description: 'Ask us anything about your sites. The FBNEX assistant answers in a few minutes, and the team the same day if needed.' });
   const form = `<form class="support-form" data-form="support" novalidate>
     <div class="field"><label for="support-subject">What is it about?</label>
       <input id="support-subject" name="subject" type="text" required minlength="3" maxlength="120" placeholder="For example: my site does not open" aria-describedby="support-subject-error">
@@ -531,7 +531,7 @@ async function support(ctx) {
     ${r.assistant_reply ? `<div class="support-item__reply support-item__reply--assistant"><p><strong>FBNEX assistant:</strong> ${escapeHtml(r.assistant_reply)}</p><p class="muted">Automatic answer. ${r.reply || r.status === 'closed' ? '' : 'The FBNEX team also reads your request and answers here if needed.'}</p></div>` : ''}
     ${r.reply ? `<p class="support-item__reply"><strong>FBNEX team:</strong> ${escapeHtml(r.reply)}</p>` : r.assistant_reply ? '' : r.assistant_at || r.status !== 'open' ? '<p class="muted">We have not answered yet.</p>' : '<p class="muted support-item__waiting">The FBNEX assistant is writing an answer…</p>'}
   </li>`;
-  // Refresh while the assistant is still writing a recent answer (it takes up to a minute or two).
+  // Refresh while the assistant is still writing a recent answer (it takes a few minutes).
   ctx.refreshWhile = mine.some((r) => r.status === 'open' && !r.reply && !r.assistant_at && Date.now() - new Date(r.created_at) < 10 * 60_000);
   return `${header}<div class="stack">${Card({ title: 'Ask for help', body: form })}${Card({ title: 'Your requests', body: mine.length ? `<ul class="support-list">${mine.map(item).join('')}</ul>` : '<p class="muted">You have not asked anything yet.</p>' })}</div>`;
 }

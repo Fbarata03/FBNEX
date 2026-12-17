@@ -41,10 +41,10 @@ test('it answers the oldest open request with the model and saves the answer', a
   const sb = fakeSupabase({ open: [{ id: 'r1', owner_id: 'u1', subject: 'Domínio', message: 'Como ligo o meu domínio?' }], profiles: [{ can_deploy: true }], projects: [] });
   let sent;
   const fetchImpl = async (url, init) => { sent = { url, body: JSON.parse(init.body) }; return new Response(JSON.stringify({ message: { content: 'Vai à página Domínios.' } })); };
-  const assistant = createAssistant({ sb, url: 'http://127.0.0.1:11434', model: 'qwen2.5:3b', fetchImpl });
+  const assistant = createAssistant({ sb, url: 'http://127.0.0.1:11434', model: 'qwen2.5:7b', fetchImpl });
   assert.equal(await assistant.answerNext(), true);
   assert.equal(sent.url, 'http://127.0.0.1:11434/api/chat');
-  assert.equal(sent.body.model, 'qwen2.5:3b');
+  assert.equal(sent.body.model, 'qwen2.5:7b');
   assert.equal(sb.updates[0].patch.assistant_reply, 'Vai à página Domínios.');
   assert.match(sb.updates[0].query, /id=eq\.r1&assistant_at=is\.null/);
 });

@@ -63,7 +63,7 @@ EOF
 fi
 grep -q '^ENGINE_PUBLIC_IP=' "$ENV_FILE" || echo "ENGINE_PUBLIC_IP=${PUBLIC_IP}" >> "$ENV_FILE"
 grep -q '^ASSISTANT_URL=' "$ENV_FILE" || printf 'ASSISTANT_URL=http://127.0.0.1:11434
-ASSISTANT_MODEL=qwen2.5:3b
+ASSISTANT_MODEL=qwen2.5:7b
 ' >> "$ENV_FILE"
 chown root:fbnex "$ENV_FILE"
 chmod 640 "$ENV_FILE"
@@ -74,9 +74,9 @@ install -m 644 "$APP_DIR/infra/engine-server/Caddyfile" /etc/caddy/Caddyfile
 echo "==> FBNEX assistant (open-source model for help requests; free, no request limit)"
 # Ollama listens on 127.0.0.1 only: the engine reaches it, the internet and the sites' containers do not.
 # It has no fbnex.service label, so the engine's container cleanup leaves it alone.
-docker ps -a --format '{{.Names}}' | grep -qx fbnex-assistant   || docker run -d -q --name fbnex-assistant --restart unless-stopped --cpus 2 --memory 6g        -p 127.0.0.1:11434:11434 -v fbnex-assistant:/root/.ollama ollama/ollama >/dev/null
+docker ps -a --format '{{.Names}}' | grep -qx fbnex-assistant   || docker run -d -q --name fbnex-assistant --restart unless-stopped --cpus 2 --memory 9g --memory-swap 9g        -p 127.0.0.1:11434:11434 -v fbnex-assistant:/root/.ollama ollama/ollama >/dev/null
 sleep 3
-docker exec fbnex-assistant ollama pull qwen2.5:3b >/dev/null || echo "Model download failed; run this script again later." >&2
+docker exec fbnex-assistant ollama pull qwen2.5:7b >/dev/null || echo "Model download failed; run this script again later." >&2
 
 echo "==> Firewall: open HTTP and HTTPS"
 # Oracle's Ubuntu images reject everything but SSH in iptables; open 80 and 443 before that rule.
