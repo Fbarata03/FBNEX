@@ -1,4 +1,4 @@
-// Early access form on the website: stores the request in Supabase (table access_requests).
+// News form in the website's footer: stores the email in Supabase (table access_requests, app "novidades").
 // It shares the Supabase URL and anon key of the dashboard, so there is one place to configure.
 // While those are empty, the form keeps its mailto: fallback and this script does nothing.
 // assets/system.js validates the fields first; this handler only sends a form that is valid.
@@ -8,7 +8,7 @@ const configUrl = inSiteFolder
   : '../apps/dashboard/config.js';
 const { SUPABASE_URL, SUPABASE_ANON_KEY } = await import(configUrl);
 
-const form = document.querySelector('#acesso form.form');
+const form = document.querySelector('#novidades');
 
 if (form && SUPABASE_URL && SUPABASE_ANON_KEY) {
   const status = form.querySelector('[data-form-status]');

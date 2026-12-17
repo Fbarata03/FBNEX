@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>FBNEX: deploy de apps a partir do GitHub para equipas pequenas</title>
-<meta name="description" content="Liga um repositório e cada push passa a ser um deploy, com Postgres, Redis e rede privada no mesmo projeto.">
+<title>FBNEX: põe o teu site no ar em minutos</title>
+<meta name="description" content="Arrasta uma pasta ou liga o GitHub. O FBNEX trata do HTTPS, do domínio e das atualizações. 7 dias grátis no Starter.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="FBNEX: deploy de apps a partir do GitHub">
+<meta property="og:title" content="FBNEX: põe o teu site no ar em minutos">
 <meta property="og:description" content="Cada push passa a ser um deploy, com Postgres e Redis no mesmo projeto.">
 <meta property="og:image" content="https://fbnex.com/share.jpg">
 <meta property="og:url" content="https://fbnex.com/">
@@ -48,7 +48,9 @@
 /* Prices: four plans, Pro marked (selectors beat the generic .card > p rules) */
 .card.price { display: flex; flex-direction: column; gap: var(--s-2); }
 .card.price--featured { outline: 2px solid var(--accent); outline-offset: -2px; }
-.card.price > .price__flag { align-self: flex-start; margin: 0 0 var(--s-1); padding: 2px 10px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-size: 13px; line-height: 1.5; }
+.card.price > h3 > .price__flag { display: inline-block; vertical-align: middle; margin-left: 8px; letter-spacing: 0; font-weight: 500; }
+.card.price > .price__flag, .card.price > h3 > .price__flag { align-self: flex-start; margin: 0 0 var(--s-1); padding: 2px 10px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-size: 13px; line-height: 1.5; }
+.card.price > h3 > .price__flag { margin: 0 0 0 8px; font-size: 12px; }
 .card.price > .price__amount { margin: var(--s-2) 0; color: var(--ink); font-family: var(--font-display); font-size: clamp(32px, 3.2vw, 44px); line-height: 1; letter-spacing: var(--display-tracking); }
 .card.price > .price__amount small { font-size: 16px; color: var(--muted); letter-spacing: 0; }
 .card.price > .price__list { margin: 0 0 var(--s-4); padding: 0 0 0 1.1em; display: grid; gap: var(--s-2); flex: 1; align-content: start; }
@@ -57,6 +59,30 @@
 .nav__logo .brand-icon, .footer .brand-icon { width: 28px; height: 28px; border-radius: 7px; flex: none; }
 .nav__logo { display: inline-flex; align-items: center; gap: 10px; }
 .card.price > .price__list { margin-bottom: var(--s-3); }
+/* Type scale: H1 40-72, H2 28-48, H3 20-24; no H2 larger than the H1 */
+.hero h1 { font-size: clamp(40px, 6vw, 72px); }
+main h2, .closing h2 { font-size: clamp(28px, 3.4vw, 48px); line-height: 1.12; }
+main h3 { font-size: clamp(20px, 1.6vw, 24px); }
+.section-head h2 + p, h2 + .t-lead { margin-top: 20px; }
+.hero__note { margin: 16px 0 0; color: var(--muted); font-size: 15px; }
+/* How it works: number, words, then the real dashboard picture */
+.how { display: flex; flex-direction: column; gap: var(--s-3); }
+.card.how > .how__n { color: var(--accent-ink); }
+.how__n { margin: 0; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.how img { width: 100%; height: auto; margin-top: auto; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+/* A bordered button, the same shape as the primary one */
+.btn.btn--outline { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 20px; border: 1px solid currentColor; border-radius: var(--r-md, 8px); background: transparent; color: var(--ink); font-weight: 600; text-decoration: none; transition: background .15s, transform .1s; }
+.btn.btn--outline:hover { background: color-mix(in oklab, var(--ink) 6%, transparent); }
+.btn.btn--outline:active { transform: translateY(1px); }
+.card.price .btn { align-self: stretch; justify-content: center; text-align: center; min-height: 44px; }
+.card.price > .price__for { margin: 0; }
+/* Trust: plain facts in a calm grid */
+.trust { list-style: none; margin: 0; padding: 0; }
+.trust .card h3 { margin: 0 0 var(--s-2); }
+.trust .card p { margin: 0; }
+/* News in the footer: one email field */
+.news__row { display: flex; gap: 8px; }
+.news__row input { flex: 1; min-height: 44px; min-width: 0; }
 </style>
 <link rel="stylesheet" href="assets/ui/base.css">
 <link rel="stylesheet" href="assets/ui/window/fragment.css">
@@ -113,7 +139,7 @@
     <a class="skip-link" href="#top">Saltar para o conteúdo</a>
     <a class="nav__logo" href="#top"><img class="brand-icon" src="favicon-48.png" width="28" height="28" alt="">FBNEX</a>
     <nav class="nav__links" aria-label="Principal">
-      <div class="nav__item"><a class="nav__link" href="#produto">Produto</a></div>
+      <div class="nav__item"><a class="nav__link" href="#como-funciona">Como funciona</a></div>
       <div class="nav__item"><a class="nav__link" href="#recursos">Recursos</a></div>
       <div class="nav__item"><a class="nav__link" href="#precos">Preços</a></div>
       <div class="nav__item"><a class="nav__link" href="#perguntas">Perguntas</a></div>
@@ -132,13 +158,13 @@
   <section class="hero hero--centred" data-enter aria-labelledby="hero-h">
     <div class="wrap"><div class="hero-text">
       <div class="hero__c">
-        <a class="pill" href="apps/dashboard/auth.html#sign-up"><span>7 dias grátis</span><span class="muted">no plano Starter</span></a>
-        <h1 id="hero-h">Deploy de apps a partir do GitHub</h1>
-        <p class="hero__lead">Arrasta a pasta do teu site ou liga um repositório do GitHub: o FBNEX põe-no na internet com HTTPS num endereço teu.fbnex.com. Cada push passa a ser uma nova versão, sem tirar o site do ar. Postgres e Redis ficam no mesmo projeto.</p>
+        <h1 id="hero-h">Põe o teu site no ar em minutos</h1>
+        <p class="hero__lead">Arrasta uma pasta ou liga o GitHub. O FBNEX trata do HTTPS, do domínio e das atualizações.</p>
         <div class="btn-row">
-          <a class="btn btn--primary" href="apps/dashboard/auth.html#sign-up">Experimentar 7 dias<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
-          <a class="btn btn--secondary" href="#produto">Ver um deploy</a>
+          <a class="btn btn--primary" href="apps/dashboard/auth.html#sign-up">Começar 7 dias grátis<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+          <a class="btn btn--secondary" href="#como-funciona">Ver como funciona</a>
         </div>
+        <p class="hero__note">7 dias grátis no Starter. Pedimos cartão; só cobramos ao 8.º dia.</p>
       </div>
       <div class="hero__window" data-fx="silk-folds" data-fx-seed="17" role="img" aria-label="Um deploy da FBNEX: checkout no GitHub, instalação, deteção da linguagem, build da imagem Docker e publicação, com o registo de cada passo">
         <div class="ly-piece" aria-hidden="true" data-ui-loop>
@@ -184,10 +210,104 @@
     </div></div>
   </section>
 
+  <section class="section" id="como-funciona" aria-labelledby="como-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="como-h">Como funciona. <span class="muted">Três passos, sem configurar servidores.</span></h2>
+      </div>
+      <div class="grid how-grid">
+        <article class="card how span-4">
+          <p class="how__n" aria-hidden="true">1</p>
+          <h3>Arrasta a pasta ou liga o GitHub</h3>
+          <p>No painel, arrastas a pasta do site, escolhes um ZIP ou colas o link do repositório.</p>
+          <img src="assets/shots/como-1-arrasta.png" width="958" height="228" loading="lazy" alt="O painel do FBNEX com a zona para arrastar a pasta do site e o campo para colar o link do GitHub">
+        </article>
+        <article class="card how span-4">
+          <p class="how__n" aria-hidden="true">2</p>
+          <h3>O FBNEX prepara tudo</h3>
+          <p>Deteta a linguagem, constrói o site e liga o HTTPS. Vês cada passo enquanto acontece.</p>
+          <img src="assets/shots/como-2-prepara.png" width="680" height="211" loading="lazy" alt="Os passos da publicação no painel: na fila, a preparar o código, a arrancar o site e no ar">
+        </article>
+        <article class="card how span-4">
+          <p class="how__n" aria-hidden="true">3</p>
+          <h3>O teu site fica no ar</h3>
+          <p>Recebes um endereço nome.fbnex.com ou usas o teu domínio. As atualizações entram sem tirar o site do ar.</p>
+          <img src="assets/shots/como-3-no-ar.png" width="708" height="77" loading="lazy" alt="Um site no painel, no ar no endereço loja.fbnex.com">
+        </article>
+      </div>
+    </div>
+  </section>
+
   <section class="section statement" id="deploy" data-moment="liquid-type" aria-labelledby="deploy-h">
     <div class="wrap">
-      <h2 id="deploy-h" class="mo-lt__type">Health check antes de cada deploy</h2>
-      <p class="t-lead">A versão antiga só sai depois de a nova responder. Se o health check falhar, o tráfego fica onde estava e recebes o registo do erro.</p>
+      <h2 id="deploy-h" class="mo-lt__type">O teu site não vai abaixo quando uma atualização falha</h2>
+      <p class="t-lead">Cada versão nova só recebe visitas depois de responder. Se essa verificação falhar (o chamado health check), a versão anterior continua no ar e vês no painel o que correu mal.</p>
+    </div>
+  </section>
+
+  <section class="section g2" id="recursos" aria-labelledby="recursos-h">
+    <div class="wrap">
+      <div class="group">
+        <div class="section-head">
+          <h2 id="recursos-h">O que a plataforma de deploy inclui. <span class="muted">Serviços, bases de dados e rede no mesmo sítio.</span></h2>
+        </div>
+        <div class="grid">
+          <article class="card card--row card--open span-6">
+            <h3>Rede privada entre os serviços</h3>
+            <p>A api fala com o Postgres e o Redis por nomes internos. Nada disto fica exposto à internet.</p>
+            <div class="panel">
+              <div class="dg" data-dg-still data-diagram><script type="application/json">{"layout":"hub","alt":"O serviço api liga-se por rede privada ao Postgres, ao Redis, ao worker e ao site.","center":{"label":"api","icon":"ui:server"},"spokes":[{"label":"Postgres","icon":"postgres"},{"label":"Redis","icon":"redis"},{"label":"worker","icon":"nodejs"},{"label":"web","icon":"ui:globe"}],"motion":{"pulse":"none"}}</script></div>
+            </div>
+          </article>
+          <article class="card card--row card--open span-6">
+            <h3>Mantém no ar o último deploy bom</h3>
+            <p>Um deploy que falha o health check não recebe tráfego. Voltar atrás é um clique.</p>
+            <div class="panel">
+              <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:380px;--ax:32px;--ay:calc(100% - 180px);--ay-sm:calc(100% - 180px)">
+                <div class="ui ui-notify" data-ui="notify">
+                  <ul class="ui-notify__list" data-notify-list>
+                    <li class="ui-note"><span class="ui-note__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M8 3v6M8 12v.5"/></svg></span><span class="ui-note__text"><span class="ui-note__title">worker: health check falhou<time>agora</time></span><span class="ui-note__body">5b8f311 não recebeu tráfego</span></span><span class="ui-btn ui-btn--sm ui-note__btn">Logs</span></li>
+                    <li class="ui-note"><span class="ui-note__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg></span><span class="ui-note__text"><span class="ui-note__title">worker continua em c03e9b7<time>agora</time></span><span class="ui-note__body">A versão anterior segue no ar</span></span></li>
+                    <li class="ui-note"><span class="ui-avatar ui-note__av" data-tone="2">JC</span><span class="ui-note__text"><span class="ui-note__title">João abriu os logs<time>1m</time></span><span class="ui-note__body">TypeError em invoices/send.ts:48</span></span></li>
+                  </ul>
+                </div>
+              </div></div>
+            </div>
+          </article>
+        </div>
+      </div>
+      <div class="grid">
+        <article class="card card--row card--open span-6">
+          <h3>Publica sozinho a cada push no GitHub</h3>
+          <p>Liga o repositório uma vez. Cada push para a branch principal publica uma versão nova, e as variáveis secretas ficam fora do código.</p>
+          <div class="panel">
+            <div class="stage stage--fade-b"><div class="at-right to-edge" style="--ax:32px;--ay:56px">
+              <div class="ui ui-panel ui-toggles" aria-hidden="true">
+                <div class="ui-head">
+                  <svg class="ui-icon ui-toggles__ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8 13 4v3.6c0 3-2.1 5.4-5 6.6-2.9-1.2-5-3.6-5-6.6V4z"/><path d="m5.8 8 1.6 1.6 3-3.2"/></svg>
+                  <div class="ui-title">Definições do serviço web</div>
+                  <span class="ui-spacer"></span>
+                  <div class="ui-meta">Tudo incluído</div>
+                </div>
+                <ul class="ui-toggles__list">
+                  <li class="ui-tg"><span class="ui-tg__text"><span class="ui-tg__label">Deploy automático a cada push</span><span class="ui-tg__sub">Branch principal do GitHub</span></span><span class="ui-switch is-on" aria-hidden="true"><i></i></span></li>
+                  <li class="ui-tg"><span class="ui-tg__text"><span class="ui-tg__label">Variáveis secretas</span><span class="ui-tg__sub">Aplicadas no próximo deploy</span></span><span class="ui-switch is-on" aria-hidden="true"><i></i></span></li>
+                  <li class="ui-tg"><span class="ui-tg__text"><span class="ui-tg__label">Domínio próprio com HTTPS</span><span class="ui-tg__sub">loja.pt, certificado renovado sozinho</span></span><span class="ui-switch is-on" aria-hidden="true"><i></i></span></li>
+                  <li class="ui-tg"><span class="ui-tg__text"><span class="ui-tg__label">Voltar à versão anterior</span><span class="ui-tg__sub">Um clique em Publicações</span></span><span class="ui-btn ui-btn--sm" aria-hidden="true">Voltar atrás</span></li>
+                  <li class="ui-tg"><span class="ui-tg__text"><span class="ui-tg__label">Backup diário do Postgres</span><span class="ui-tg__sub">Guardado 7 dias</span></span><span class="ui-switch is-on" aria-hidden="true"><i></i></span></li>
+                </ul>
+              </div>
+            </div></div>
+          </div>
+        </article>
+        <article class="card card--row card--open span-6">
+          <h3>Faz o deploy de Node, Python e Go</h3>
+          <p>A FBNEX deteta a linguagem do repositório. Com um Dockerfile, usa o teu.</p>
+          <div class="panel">
+            <div class="dg" data-dg-still data-diagram><script type="application/json">{"layout":"ring","alt":"O build da FBNEX deteta Node.js, Python e Go, ou usa o Dockerfile do repositório.","center":{"label":"Build","icon":"docker"},"ring":[{"label":"Node.js","icon":"nodejs"},{"label":"Python","icon":"python"},{"label":"Go","icon":"go"},{"label":"GitHub","icon":"github"}]}</script></div>
+          </div>
+        </article>
+      </div>
     </div>
   </section>
 
@@ -263,123 +383,57 @@
     </div>
   </section>
 
-  <section class="section g2" id="recursos" aria-labelledby="recursos-h">
-    <div class="wrap">
-      <div class="group">
-        <div class="section-head">
-          <h2 id="recursos-h">O que a plataforma de deploy inclui. <span class="muted">Serviços, bases de dados e rede no mesmo sítio.</span></h2>
-        </div>
-        <div class="grid">
-          <article class="card card--row card--open span-6">
-            <h3>Rede privada entre os serviços</h3>
-            <p>A api fala com o Postgres e o Redis por nomes internos. Nada disto fica exposto à internet.</p>
-            <div class="panel">
-              <div class="dg" data-dg-still data-diagram><script type="application/json">{"layout":"hub","alt":"O serviço api liga-se por rede privada ao Postgres, ao Redis, ao worker e ao site.","center":{"label":"api","icon":"ui:server"},"spokes":[{"label":"Postgres","icon":"postgres"},{"label":"Redis","icon":"redis"},{"label":"worker","icon":"nodejs"},{"label":"web","icon":"ui:globe"}],"motion":{"pulse":"none"}}</script></div>
-            </div>
-          </article>
-          <article class="card card--row card--open span-6">
-            <h3>Mantém no ar o último deploy bom</h3>
-            <p>Um deploy que falha o health check não recebe tráfego. Voltar atrás é um clique.</p>
-            <div class="panel">
-              <div class="stage stage--fade-b"><div class="at-rise fit" style="--fit-max:380px;--ax:32px;--ay:calc(100% - 180px);--ay-sm:calc(100% - 180px)">
-                <div class="ui ui-notify" data-ui="notify">
-                  <ul class="ui-notify__list" data-notify-list>
-                    <li class="ui-note"><span class="ui-note__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M8 3v6M8 12v.5"/></svg></span><span class="ui-note__text"><span class="ui-note__title">worker: health check falhou<time>agora</time></span><span class="ui-note__body">5b8f311 não recebeu tráfego</span></span><span class="ui-btn ui-btn--sm ui-note__btn">Logs</span></li>
-                    <li class="ui-note"><span class="ui-note__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg></span><span class="ui-note__text"><span class="ui-note__title">worker continua em c03e9b7<time>agora</time></span><span class="ui-note__body">A versão anterior segue no ar</span></span></li>
-                    <li class="ui-note"><span class="ui-avatar ui-note__av" data-tone="2">JC</span><span class="ui-note__text"><span class="ui-note__title">João abriu os logs<time>1m</time></span><span class="ui-note__body">TypeError em invoices/send.ts:48</span></span></li>
-                  </ul>
-                </div>
-              </div></div>
-            </div>
-          </article>
-        </div>
-      </div>
-      <div class="grid">
-        <article class="card card--row card--open span-6">
-          <h3>Publica sozinho a cada push no GitHub</h3>
-          <p>Liga o repositório uma vez. Cada push para a branch principal publica uma versão nova, e as variáveis secretas ficam fora do código.</p>
-          <div class="panel">
-            <div class="stage stage--fade-b"><div class="at-right to-edge" style="--ax:32px;--ay:56px">
-              <div class="ui ui-panel ui-toggles" data-ui="toggles">
-                <div class="ui-head">
-                  <svg class="ui-icon ui-toggles__ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8 13 4v3.6c0 3-2.1 5.4-5 6.6-2.9-1.2-5-3.6-5-6.6V4z"/><path d="m5.8 8 1.6 1.6 3-3.2"/></svg>
-                  <div class="ui-title">Definições do serviço web</div>
-                  <span class="ui-spacer"></span>
-                  <div class="ui-meta" data-tg-count>5 de 5 ligadas</div>
-                </div>
-                <ul class="ui-toggles__list">
-                  <li class="ui-tg"><span class="ui-tg__text"><span class="ui-tg__label">Deploy automático a cada push</span><span class="ui-tg__sub">Branch principal do GitHub</span></span><button class="ui-switch is-on" type="button" role="switch" aria-checked="true" aria-label="Deploy automático a cada push"><i></i></button></li>
-                  <li class="ui-tg"><span class="ui-tg__text"><span class="ui-tg__label">Variáveis secretas</span><span class="ui-tg__sub">Aplicadas no próximo deploy</span></span><button class="ui-switch is-on" type="button" role="switch" aria-checked="true" aria-label="Variáveis secretas"><i></i></button></li>
-                  <li class="ui-tg"><span class="ui-tg__text"><span class="ui-tg__label">Domínio próprio com HTTPS</span><span class="ui-tg__sub">loja.pt, certificado renovado sozinho</span></span><button class="ui-switch is-on" type="button" role="switch" aria-checked="true" aria-label="Domínio próprio com HTTPS"><i></i></button></li>
-                  <li class="ui-tg"><span class="ui-tg__text"><span class="ui-tg__label">Voltar à versão anterior</span><span class="ui-tg__sub">Um clique em Publicações</span></span><button class="ui-switch is-on" type="button" role="switch" aria-checked="true" aria-label="Voltar à versão anterior"><i></i></button></li>
-                  <li class="ui-tg"><span class="ui-tg__text"><span class="ui-tg__label">Backup diário do Postgres</span><span class="ui-tg__sub">Guardado 7 dias</span></span><button class="ui-switch is-on" type="button" role="switch" aria-checked="true" aria-label="Backup diário do Postgres"><i></i></button></li>
-                </ul>
-              </div>
-            </div></div>
-          </div>
-        </article>
-        <article class="card card--row card--open span-6">
-          <h3>Faz o deploy de Node, Python e Go</h3>
-          <p>A FBNEX deteta a linguagem do repositório. Com um Dockerfile, usa o teu.</p>
-          <div class="panel">
-            <div class="dg" data-dg-still data-diagram><script type="application/json">{"layout":"ring","alt":"O build da FBNEX deteta Node.js, Python e Go, ou usa o Dockerfile do repositório.","center":{"label":"Build","icon":"docker"},"ring":[{"label":"Node.js","icon":"nodejs"},{"label":"Python","icon":"python"},{"label":"Go","icon":"go"},{"label":"GitHub","icon":"github"}]}</script></div>
-          </div>
-        </article>
-      </div>
-    </div>
-  </section>
 
   <section class="section" id="precos" aria-labelledby="precos-h">
     <div class="wrap">
       <div class="section-head">
-        <h2 id="precos-h">Preços em euros, sem surpresas. <span class="muted">7 dias grátis no Starter; só cobramos ao 8.º dia.</span></h2>
+        <h2 id="precos-h">Preços em euros, sem surpresas. <span class="muted">Muda de plano ou cancela quando quiseres.</span></h2>
       </div>
-      <div class="grid">
-        <article class="card price span-4">
-          <h3>Starter</h3><p class="muted">Para freelancers</p>
-          <p class="price__amount">9 € <small>/ mês</small></p>
-          <ul class="price__list"><li>3 sites ou bases de dados</li><li>512 MB de memória por site</li><li>1 base de dados com cópias diárias</li><li>O teu domínio com HTTPS</li></ul>
-          <a class="btn btn--secondary" href="apps/dashboard/auth.html#sign-up">Experimentar 7 dias grátis</a>
+      <div class="grid price-grid" data-plans>
+        <article class="card price span-4" data-plan="starter">
+          <h3>Starter</h3><p class="muted price__for">Para freelancers</p>
+          <p class="price__amount"><span data-price>9</span> € <small>/ mês</small></p>
+          <ul class="price__list"><li>3 sites ou bases de dados a funcionar</li><li>512 MB de memória por site</li><li>1 base de dados com cópias diárias</li><li>250 MB de ficheiros enviados</li><li>O teu próprio domínio com HTTPS</li><li>Atualizações automáticas pelo GitHub</li><li>Ajuda em português, com o assistente FBNEX</li></ul>
+          <a class="btn btn--outline" href="apps/dashboard/auth.html#sign-up">Começar 7 dias grátis</a>
         </article>
-        <article class="card price price--featured span-4">
-          <p class="price__flag">O mais escolhido</p>
-          <h3>Pro</h3><p class="muted">Para programadores</p>
-          <p class="price__amount">19 € <small>/ mês</small></p>
-          <ul class="price__list"><li>10 sites ou bases de dados</li><li>1 GB de memória por site</li><li>3 bases de dados com cópias diárias</li><li>Deploy automático pelo GitHub</li></ul>
+        <article class="card price price--featured span-4" data-plan="pro">
+          <h3>Pro <span class="price__flag">Recomendado</span></h3><p class="muted price__for">Para programadores</p>
+          <p class="price__amount"><span data-price>19</span> € <small>/ mês</small></p>
+          <ul class="price__list"><li>10 sites ou bases de dados a funcionar</li><li>1 GB de memória por site</li><li>3 bases de dados com cópias diárias</li><li>1 GB de ficheiros enviados</li><li>O teu próprio domínio com HTTPS</li><li>Atualizações automáticas pelo GitHub</li><li>Ajuda em português, com o assistente FBNEX</li></ul>
           <a class="btn btn--primary" href="apps/dashboard/auth.html#sign-up">Escolher o Pro</a>
         </article>
-        <article class="card price span-4">
-          <h3>Business</h3><p class="muted">Para agências e empresas</p>
-          <p class="price__amount">39 € <small>/ mês</small></p>
-          <ul class="price__list"><li>25 sites ou bases de dados</li><li>2 GB de memória por site</li><li>10 bases de dados com cópias diárias</li><li>Fatura com o NIF da empresa</li></ul>
-          <a class="btn btn--secondary" href="apps/dashboard/auth.html#sign-up">Escolher o Business</a>
+        <article class="card price span-4" data-plan="business">
+          <h3>Business</h3><p class="muted price__for">Para agências e empresas</p>
+          <p class="price__amount"><span data-price>39</span> € <small>/ mês</small></p>
+          <ul class="price__list"><li>25 sites ou bases de dados a funcionar</li><li>2 GB de memória por site</li><li>10 bases de dados com cópias diárias</li><li>3 GB de ficheiros enviados</li><li>O teu próprio domínio com HTTPS</li><li>Atualizações automáticas pelo GitHub</li><li>Ajuda em português, com o assistente FBNEX</li></ul>
+          <a class="btn btn--outline" href="apps/dashboard/auth.html#sign-up">Escolher o Business</a>
         </article>
       </div>
-      <p class="price-note"><strong>IP de saída fixo, +5 € por mês:</strong> os teus sites saem sempre pelo mesmo endereço, para o autorizares na firewall de um banco ou de um serviço de pagamentos. Preços com IVA incluído, pagos com cartão através do Stripe.</p>
+      <p class="price-note"><strong>7 dias grátis no Starter. Pedimos cartão; só cobramos ao 8.º dia.</strong> Pro e Business são cobrados no momento. <strong>IP de saída fixo, +5 € por mês:</strong> os teus sites saem sempre pelo mesmo endereço, para o autorizares na firewall de um banco ou de um serviço de pagamentos. Preços com IVA incluído, pagos através do Stripe.</p>
     </div>
   </section>
 
-  <section class="section" id="acesso" style="--hm: 2" aria-labelledby="acesso-h">
+  <section class="section" id="confianca" aria-labelledby="confianca-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="confianca-h">O que te garantimos. <span class="muted">Só factos, escritos nos termos.</span></h2>
+      </div>
+      <ul class="trust grid">
+        <li class="card span-4"><h3>Servidores na União Europeia</h3><p>Os sites correm em Madrid e os dados das contas ficam em Frankfurt.</p></li>
+        <li class="card span-4"><h3>Cópias diárias das bases de dados</h3><p>Uma cópia por dia, guardada durante 7 dias, que podes descarregar no painel.</p></li>
+        <li class="card span-4"><h3>Pagamento pelo Stripe</h3><p>O FBNEX nunca vê o teu cartão. Recebes o recibo de cada pagamento.</p></li>
+        <li class="card span-4"><h3>Cancelas quando quiseres</h3><p>O plano dura até ao fim do mês pago. O primeiro pagamento é reembolsado por inteiro se desistires em 14 dias.</p></li>
+        <li class="card span-4"><h3>Ajuda em português</h3><p>Escreves na página Ajuda do painel. O assistente responde em minutos e a equipa no próprio dia.</p></li>
+        <li class="card span-4"><h3>Sem custos escondidos</h3><p>O preço do plano é o que pagas. Avisamos 30 dias antes de qualquer mudança de preço.</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="section" id="perguntas" aria-labelledby="perguntas-h">
     <div class="wrap">
       <div class="grid grid--top">
-        <div class="span-5 stack-5">
-          <h2 id="acesso-h">Publica o teu primeiro site hoje</h2>
-          <p>Cria a tua conta, escolhe o Starter e publica em minutos. Os primeiros 7 dias são grátis e só cobramos ao 8.º dia.</p>
-          <p><a class="btn btn--primary" href="apps/dashboard/auth.html#sign-up">Começar 7 dias grátis</a></p>
-          <p>Preferes receber novidades primeiro? Deixa o teu email:</p>
-          <form class="form" action="mailto:acesso@fbnex.example" method="post" enctype="text/plain" data-endpoint="" data-sent="Guardámos o teu email. Enviamos-te as novidades." novalidate>
-            <div class="field"><label for="f-email">Email</label>
-              <input id="f-email" name="email" type="email" autocomplete="email" inputmode="email" required aria-describedby="f-email-err">
-              <p class="field__error" id="f-email-err" hidden>Escreve um email com @, como nome@empresa.pt.</p></div>
-            <div class="field"><label for="f-app">O que queres alojar</label>
-              <input id="f-app" name="app" type="text" autocomplete="off" required aria-describedby="f-app-err">
-              <p class="field__error" id="f-app-err" hidden>Escreve a linguagem ou o projeto, por exemplo uma api em Node.</p></div>
-            <div class="btn-row"><button class="btn btn--secondary" type="submit">Receber novidades</button></div>
-            <p class="form__status" role="status" data-form-status></p>
-            <p class="t-small">Guardamos o email e a resposta só para te convidar. Lê a <a class="link" href="privacidade.html">política de privacidade</a>.</p>
-          </form>
-        </div>
-        <div class="span-6 start-7" id="perguntas">
+        <div class="span-4"><h2 id="perguntas-h">Perguntas frequentes</h2></div>
+        <div class="span-7 start-6">
           <div class="faq">
             <div class="faq__item"><h3>Quanto custa?</h3><p>Começas com 7 dias grátis do plano Starter: pedimos o cartão e só cobramos ao 8.º dia, e se cancelares antes não pagas nada. Depois escolhes Starter (9 €), Pro (19 €) ou Business (39 €) por mês, com IVA incluído, e o IP fixo por mais 5 €. <a class="link" href="#precos">Ver os planos</a></p></div>
             <div class="faq__item"><h3>Que linguagens funcionam?</h3><p>Node, Python e Go são detetados sozinhos. Qualquer outra linguagem funciona com um Dockerfile no repositório.</p></div>
@@ -406,14 +460,23 @@
       <div class="grid">
         <div class="span-4 stack-4">
           <a class="nav__logo" href="#top"><img class="brand-icon" src="favicon-48.png" width="28" height="28" alt="">FBNEX</a>
-          <p class="footer__lede">Deploy de apps e bases de dados a partir do GitHub.</p>
+          <p class="footer__lede">Sites e apps no ar a partir de uma pasta ou do GitHub.</p>
+          <form class="form news" id="novidades" action="mailto:acesso@fbnex.example" method="post" enctype="text/plain" data-endpoint="" data-sent="Guardámos o teu email. Enviamos-te as novidades." novalidate>
+            <div class="field"><label for="f-email">Recebe as novidades por email</label>
+              <div class="news__row"><input id="f-email" name="email" type="email" autocomplete="email" inputmode="email" required aria-describedby="f-email-err">
+              <button class="btn btn--outline" type="submit">Subscrever</button></div>
+              <p class="field__error" id="f-email-err" hidden>Escreve um email com @, como nome@empresa.pt.</p></div>
+            <input type="hidden" name="app" value="novidades">
+            <p class="form__status" role="status" data-form-status></p>
+            <p class="t-small">Só para novidades. Lê a <a class="link" href="privacidade.html">política de privacidade</a>.</p>
+          </form>
         </div>
-        <div class="span-2 start-7 footer__col"><h3>Produto</h3><ul><li><a href="#produto">Deploys</a></li><li><a href="#deploy">Health check</a></li></ul></div>
+        <div class="span-2 start-7 footer__col"><h3>Produto</h3><ul><li><a href="#como-funciona">Como funciona</a></li><li><a href="#produto">O painel</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Recursos</h3><ul><li><a href="#recursos">Rede privada</a></li><li><a href="#recursos">Deploy automático</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>Perguntas</h3><ul><li><a href="#precos">Preços</a></li><li><a href="#acesso">Acesso</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Perguntas</h3><ul><li><a href="#precos">Preços</a></li><li><a href="#perguntas">Perguntas</a></li></ul></div>
       </div>
       <div class="footer__legal">
-        <span>&copy; 2026 FBNEX</span>
+        <span>&copy; 2026 FBNEX</span><!-- TODO legal data for the footer and the terms: legal name, NIF, address and support email (asked of the owner) -->
         <div class="socials"></div>
         <span><a href="privacidade.html">Privacidade</a> &nbsp; <a href="termos.html">Termos</a> &nbsp; Os nomes e logótipos de produtos pertencem aos seus donos</span>
       </div>
@@ -422,6 +485,14 @@
 </footer>
 
 <script type="module" src="assets/system.js"></script>
+<script type="module" src="js/plans.js"></script>
+<script>
+  // The kit's animation buttons are labelled in English; the page is Portuguese.
+  const ptLabels = { 'Pause animation': 'Pausar animação', 'Play animation': 'Retomar animação', 'Pause': 'Pausar', 'Play': 'Retomar' };
+  const relabel = (root) => root.querySelectorAll?.('[aria-label]').forEach((el) => { const t = ptLabels[el.getAttribute('aria-label')]; if (t) el.setAttribute('aria-label', t); });
+  new MutationObserver((list) => list.forEach((m) => { if (m.type === 'attributes') relabel(m.target.parentNode || document); m.addedNodes.forEach((n) => n.nodeType === 1 && relabel(n.parentNode || n)); })).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-label'] });
+  relabel(document);
+</script>
 <script type="module" src="assets/motion/motion.js"></script>
 <script type="module" src="assets/layout/layout.js"></script>
 <script type="module" src="assets/diagrams/mount.js"></script>

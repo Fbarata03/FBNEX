@@ -215,6 +215,7 @@ const PT = {
   'Choose a plan to publish your sites. Starter starts with 7 free days: we ask for a card and charge only from day 8.': 'Escolhe um plano para publicares os teus sites. O Starter começa com 7 dias grátis: pedimos o cartão e só cobramos a partir do 8.º dia.',
   'Choose a plan on the Plans page to publish. Starter starts with 7 free days.': 'Escolhe um plano na página Planos para publicares. O Starter começa com 7 dias grátis.',
   'Thank you! We are confirming your payment with Stripe; this page updates on its own in a few seconds.': 'Obrigado! Estamos a confirmar o pagamento com o Stripe; esta página atualiza-se sozinha em poucos segundos.',
+  'https://github.com/your-name/your-site': 'https://github.com/o-teu-nome/o-teu-site',
   'Plans': 'Planos', 'Plan': 'Plano', 'See plans': 'Ver planos', 'Trial': 'Teste', 'Your plan': 'O teu plano', 'Most chosen': 'O mais escolhido',
   'Choose Starter': 'Escolher Starter', 'Choose Pro': 'Escolher Pro', 'Choose Business': 'Escolher Business',
   'To try one simple site': 'Para experimentar um site simples', 'For freelancers': 'Para freelancers', 'For developers': 'Para programadores', 'For agencies and companies': 'Para agências e empresas',

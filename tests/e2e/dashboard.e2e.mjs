@@ -367,6 +367,40 @@ try {
   await click('#auth-submit');
   await waitFor(`location.pathname.endsWith('index.html') && document.querySelector('#welcome-title')`, 'signed in');
   check('sign in returns to the dashboard', (await text('#welcome-title')) === 'Welcome back, Felipe B');
+  // 14. Real dashboard pictures for the website's "Como funciona" (only with FBNEX_SITE_SHOTS=1).
+  if (process.env.FBNEX_SITE_SHOTS) {
+    const shotsDir = path.join(here, '..', '..', 'apps', 'site', 'assets', 'shots');
+    fs.mkdirSync(shotsDir, { recursive: true });
+    const clip = async (selector, file) => {
+      const r = JSON.parse(await ev(`JSON.stringify((() => { const b = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return { x: b.x, y: b.y + scrollY, width: b.width, height: b.height }; })())`));
+      const out = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { ...r, scale: 2 } });
+      fs.writeFileSync(path.join(shotsDir, file), Buffer.from(out.data, 'base64'));
+    };
+    // One site goes through the steps: building first, then live at its address.
+    const setSite = (status) => ev(`(() => { localStorage.setItem('fbnex-lang', 'pt'); const db = JSON.parse(sessionStorage.getItem('fake-supabase-db'));
+      const site = db.services.find((x) => x.kind === 'web'); site.name = 'loja'; site.status = '${status}' === 'live' ? 'running' : 'building';
+      if (!db.deployments.some((d) => d.service_id === site.id)) db.deployments.push({ id: crypto.randomUUID(), service_id: site.id, status: 'queued', commit_message: 'Uploaded files', created_at: new Date().toISOString() });
+      db.deployments.filter((d) => d.service_id === site.id).forEach((d) => { d.status = '${status}'; d.url = '${status}' === 'live' ? 'https://loja.fbnex.com' : null; });
+      sessionStorage.setItem('fake-supabase-db', JSON.stringify(db)); return site.id; })()`);
+    const siteId = await setSite('building');
+    await size(1280, 860, false);
+    await ev(`location.hash = '#/overview'`); await send('Page.reload');
+    await waitFor(`document.querySelector('.publish-band')`, 'overview in Portuguese');
+    await new Promise((r) => setTimeout(r, 600));
+    await clip('.publish-band', 'como-1-arrasta.png');
+    await size(760, 860, false);
+    await ev(`location.hash = '#/publishing/${siteId}'`);
+    await waitFor(`document.querySelector('.progress-track')`, 'publishing in Portuguese');
+    await new Promise((r) => setTimeout(r, 600));
+    await clip('.progress-track', 'como-2-prepara.png');
+    await setSite('live');
+    await ev(`location.hash = '#/overview'`); await send('Page.reload');
+    await waitFor(`document.querySelector('.sites__url')`, 'live site');
+    await new Promise((r) => setTimeout(r, 600));
+    await clip('.sites', 'como-3-no-ar.png');
+    await size(1440, 900, false);
+    await ev(`localStorage.setItem('fbnex-lang', 'en')`);
+  }
 } catch (e) {
   steps.push(`FAIL aborted: ${e.message}`);
   steps.push('STATE ' + JSON.stringify(await ev(`({ url: location.href, email: document.querySelector('#email')?.value, pwd: document.querySelector('#password')?.value.length, notice: document.querySelector('#auth-notice')?.textContent, hidden: document.querySelector('#auth-notice')?.hidden, btn: document.querySelector('#auth-submit')?.disabled, view: document.querySelector('#auth-title')?.textContent, db: sessionStorage.getItem('fake-supabase-db')?.slice(0, 300) })`).catch((x) => x.message)));

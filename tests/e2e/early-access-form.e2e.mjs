@@ -28,8 +28,8 @@ const ev = async (expr) => { const r = await send('Runtime.evaluate', { expressi
 async function waitFor(expr, label, ms = 6000) { const t = Date.now(); while (Date.now() - t < ms) { if (await ev(expr).catch(() => false)) return true; await sleep(100); } throw new Error(`timed out: ${label}`); }
 const check = (label, cond) => steps.push(`${cond ? 'PASS' : 'FAIL'} ${label}`);
 const fill = (sel, value) => ev(`(() => { const el = document.querySelector(${JSON.stringify(sel)}); el.value = ${JSON.stringify(value)}; el.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
-const submit = () => ev(`document.querySelector('#acesso form button[type=submit]').click(), true`);
-const status = () => ev(`document.querySelector('#acesso [data-form-status]').textContent.trim()`);
+const submit = () => ev(`document.querySelector('#novidades button[type=submit]').click(), true`);
+const status = () => ev(`document.querySelector('#novidades [data-form-status]').textContent.trim()`);
 
 ws = new WebSocket(await connect());
 await new Promise((r) => ws.addEventListener('open', r));
@@ -42,8 +42,14 @@ ws.addEventListener('message', (e) => {
       send('Fetch.fulfillRequest', { requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'text/javascript' }], body: Buffer.from(CONFIG).toString('base64') });
       return;
     }
-    const cors = [{ name: 'Access-Control-Allow-Origin', value: '*' }, { name: 'Access-Control-Allow-Headers', value: '*' }, { name: 'Access-Control-Allow-Methods', value: 'POST' }];
+    const cors = [{ name: 'Access-Control-Allow-Origin', value: '*' }, { name: 'Access-Control-Allow-Headers', value: '*' }, { name: 'Access-Control-Allow-Methods', value: 'GET, POST' }];
     if (request.method === 'OPTIONS') { send('Fetch.fulfillRequest', { requestId, responseCode: 204, responseHeaders: cors }); return; }
+    if (request.method === 'GET' && request.url.includes('/rest/v1/plans')) {
+      // The pricing cards read the plans the dashboard uses; Starter here costs 10 EUR to prove it.
+      const plans = [{ id: 'starter', price_cents: 1000, service_limit: 3, storage_limit_mb: 250, memory_mb: 512, database_limit: 1, custom_domains: true }];
+      send('Fetch.fulfillRequest', { requestId, responseCode: 200, responseHeaders: [...cors, { name: 'Content-Type', value: 'application/json' }], body: Buffer.from(JSON.stringify(plans)).toString('base64') });
+      return;
+    }
     posts.push({ url: request.url, headers: request.headers, body: request.postData });
     if (nextStatus === 0) { send('Fetch.failRequest', { requestId, errorReason: 'ConnectionRefused' }); return; }
     send('Fetch.fulfillRequest', { requestId, responseCode: nextStatus, responseHeaders: cors, body: '' });
@@ -56,36 +62,38 @@ await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, dev
 
 try {
   await send('Page.navigate', { url: base });
-  await waitFor(`document.querySelector('#acesso form')`, 'page');
+  await waitFor(`document.querySelector('#novidades')`, 'page');
   await sleep(1200);
   check('nav has the Entrar link to the dashboard', await ev(`document.querySelector('.nav__actions a.nav__link')?.getAttribute('href') === 'apps/dashboard/auth.html'`));
   check('footer links privacy and terms', await ev(`!!document.querySelector('.footer__legal a[href="privacidade.html"]') && !!document.querySelector('.footer__legal a[href="termos.html"]')`));
+  await waitFor(`document.querySelector('[data-plan="starter"] [data-price]')?.textContent === '10'`, 'prices from the plans table');
+  check('the pricing cards show the plans from the same table as the dashboard', /3 sites ou bases de dados a funcionar/.test(await ev(`document.querySelector('[data-plan="starter"] .price__list').textContent`)));
   // Invalid: nothing is sent.
   await submit();
   await sleep(500);
   check('an empty form sends nothing', posts.length === 0);
   // Valid: stored.
-  await fill('#f-email', 'ana@test.dev'); await fill('#f-app', 'uma api em Node');
+  await fill('#f-email', 'ana@test.dev');
   await submit();
-  await waitFor(`document.querySelector('#acesso [data-form-status]').textContent.includes('Guardámos')`, 'success');
+  await waitFor(`document.querySelector('#novidades [data-form-status]').textContent.includes('Guardámos')`, 'success');
   check('valid request is posted to access_requests', posts.length === 1 && posts[0].url === 'https://test.supabase.co/rest/v1/access_requests');
   check('request sends the key as apikey, and no Bearer for a non-JWT key', posts[0].headers.apikey === 'test-anon-key' && !('Authorization' in posts[0].headers));
-  check('request body is the email and the app', posts[0].body === JSON.stringify({ email: 'ana@test.dev', app: 'uma api em Node' }));
+  check('request body is the email and the app', posts[0].body === JSON.stringify({ email: 'ana@test.dev', app: 'novidades' }));
   check('success message shown and form cleared', (await status()).startsWith('Guardámos o teu email') && (await ev(`document.querySelector('#f-email').value`)) === '');
   check('no navigation to mailto happened', (await ev('location.href')).startsWith(base));
   // Duplicate: friendly message.
   nextStatus = 409;
-  await fill('#f-email', 'ana@test.dev'); await fill('#f-app', 'outra coisa');
+  await fill('#f-email', 'ana@test.dev');
   await submit();
-  await waitFor(`document.querySelector('#acesso [data-form-status]').textContent.includes('já está na lista')`, 'duplicate');
+  await waitFor(`document.querySelector('#novidades [data-form-status]').textContent.includes('já está na lista')`, 'duplicate');
   check('duplicate email gets its own message', true);
   // Network failure: input kept.
   nextStatus = 0;
-  await fill('#f-email', 'bruno@test.dev'); await fill('#f-app', 'site em Python');
+  await fill('#f-email', 'bruno@test.dev');
   await submit();
-  await waitFor(`document.querySelector('#acesso [data-form-status]').textContent.includes('Não foi possível')`, 'failure');
+  await waitFor(`document.querySelector('#novidades [data-form-status]').textContent.includes('Não foi possível')`, 'failure');
   check('failure keeps what was typed', (await ev(`document.querySelector('#f-email').value`)) === 'bruno@test.dev');
-  check('button is usable again after a failure', !(await ev(`document.querySelector('#acesso form button[type=submit]').disabled`)));
+  check('button is usable again after a failure', !(await ev(`document.querySelector('#novidades button[type=submit]').disabled`)));
 } catch (e) {
   steps.push(`FAIL aborted: ${e.message}`);
 }
