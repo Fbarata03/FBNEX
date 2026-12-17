@@ -24,7 +24,7 @@ Deno.serve(async (req) => {
     if (error) throw error;
     // Administrators never pay: they see the customer's view with "View as customer" instead.
     if (profile.is_admin) return json({ error: 'Administrator accounts do not pay. Use "View as customer" on the Plans page to see what customers see.' }, 403);
-    if (addOn && !isPaidPlan(profile.plan)) return json({ error: 'The fixed IP is added to a paid plan. Choose Starter, Pro or Business first.' }, 400);
+    if (addOn && !isPaidPlan(profile.plan) && profile.plan !== 'trial') return json({ error: 'The fixed IP is added to a paid plan. Choose Starter, Pro or Business first.' }, 400);
     if (addOn && profile.static_ip) return json({ error: 'Your fixed IP is already active.' }, 400);
     const stripe = stripeClient();
     // Someone who already pays for a plan changes it in the Stripe customer portal, not with a

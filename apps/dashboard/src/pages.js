@@ -733,7 +733,7 @@ function billingPanel(b) {
 
 /** The fixed outbound IP add-on: what it is for, and the address once it is active. */
 function staticIpCard(profile, ip) {
-  const paid = ['starter', 'pro', 'business'].includes(profile?.plan);
+  const paid = ['trial', 'starter', 'pro', 'business'].includes(profile?.plan);
   const action = ip
     ? `<p class="addon__ip">Your fixed IP: <strong class="mono">${escapeHtml(ip)}</strong></p>`
     : paid
