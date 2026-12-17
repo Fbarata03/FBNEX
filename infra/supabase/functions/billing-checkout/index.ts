@@ -20,7 +20,7 @@ Deno.serve(async (req) => {
     if (addOn && !ipPrice) return json({ error: 'The fixed IP is not on sale yet. Write to us on the Help page.' }, 503);
 
     const sb = serviceClient();
-    const { data: profile, error } = await sb.from('profiles').select('plan, static_ip, display_name, is_admin, stripe_customer_id, stripe_subscription_id').eq('id', user.id).single();
+    const { data: profile, error } = await sb.from('profiles').select('plan, static_ip, display_name, is_admin, trial_ends_at, stripe_customer_id, stripe_subscription_id').eq('id', user.id).single();
     if (error) throw error;
     // Administrators never pay: they see the customer's view with "View as customer" instead.
     if (profile.is_admin) return json({ error: 'Administrator accounts do not pay. Use "View as customer" on the Plans page to see what customers see.' }, 403);
@@ -43,12 +43,17 @@ Deno.serve(async (req) => {
       customer = (await stripe.customers.create({ email: user.email, name: profile.display_name ?? undefined, preferred_locales: ['pt-PT'], metadata: { user_id: user.id } })).id;
       await sb.from('profiles').update({ stripe_customer_id: customer }).eq('id', user.id);
     }
+    // Starter comes with 7 free days, once per account and only with a card: Stripe charges on day 8
+    // unless the customer cancels. Accounts that had the old card-less trial pay at once.
+    const hadSubscription = (await stripe.subscriptions.list({ customer, status: 'all', limit: 1 })).data.length > 0;
+    const trial = plan === 'starter' && !hadSubscription && !profile.trial_ends_at;
     const session = await stripe.checkout.sessions.create({
       mode: 'subscription',
       customer,
       client_reference_id: user.id,
       line_items: [{ price: addOn ? ipPrice! : prices[plan as keyof typeof prices], quantity: 1 }],
-      subscription_data: { metadata: { user_id: user.id } },
+      subscription_data: { metadata: { user_id: user.id }, ...(trial ? { trial_period_days: 7 } : {}) },
+      payment_method_collection: 'always',
       allow_promotion_codes: true,
       locale: 'pt',
       success_url: `${DASHBOARD}#/plans?paid=1`,

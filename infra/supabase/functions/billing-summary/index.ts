@@ -40,6 +40,7 @@ Deno.serve(async (req) => {
         currency: item?.price.currency ?? 'eur',
         renews_at: iso(item?.current_period_end ?? (s as unknown as { current_period_end?: number }).current_period_end),
         cancel_at_period_end: s.cancel_at_period_end,
+        trial_end: s.status === 'trialing' ? iso(s.trial_end) : null,
       };
     });
     // The card: the subscription's own, else the customer's default.

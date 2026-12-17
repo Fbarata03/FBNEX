@@ -564,7 +564,7 @@ function daysLeft(until) {
 function planStatus(profile) {
   if (!profile) return 'Start with a 7-day free trial. No card needed.';
   if (profile.plan === 'trial') return `Free trial of the Starter plan: ${daysLeft(profile.trial_ends_at)}. Choose a plan to keep your sites online.`;
-  if (profile.plan === 'free') return 'Your free trial has ended. Choose a plan to publish your sites again; their files and data are kept.';
+  if (profile.plan === 'free') return 'Choose a plan to publish your sites. Starter starts with 7 free days: we ask for a card and charge only from day 8.';
   const renews = profile.plan_renews_at ? ` Renews on ${new Date(profile.plan_renews_at).toLocaleDateString('en-GB')}.` : '';
   return `${PLAN_NAMES[profile.plan] ?? profile.plan} plan.${renews}`;
 }
@@ -585,7 +585,7 @@ function planNotice(profile) {
 
 const euros = (cents) => `€${(cents / 100).toFixed(cents % 100 ? 2 : 0)}`;
 
-function planCard(plan, current) {
+function planCard(plan, current, trialOpen = false) {
   const features = [
     `${plan.service_limit} ${plan.service_limit === 1 ? 'site' : 'sites or databases'} running`,
     `${plan.memory_mb >= 1024 ? `${plan.memory_mb / 1024} GB` : `${plan.memory_mb} MB`} of memory per site`,
@@ -599,7 +599,7 @@ function planCard(plan, current) {
   const action = isCurrent
     ? '<button class="btn btn--block" type="button" disabled>Your plan</button>'
     : plan.price_cents
-      ? `<button class="btn btn--block${plan.id === 'pro' ? ' btn--primary' : ''}" type="button" data-action="choose-plan" data-plan="${plan.id}">Choose ${PLAN_NAMES[plan.id]}</button>`
+      ? `<button class="btn btn--block${plan.id === 'pro' ? ' btn--primary' : ''}" type="button" data-action="choose-plan" data-plan="${plan.id}">${plan.id === 'starter' && trialOpen ? 'Start 7 free days' : `Choose ${PLAN_NAMES[plan.id]}`}</button>`
       : '';
   return `<article class="plan-card${plan.id === 'pro' ? ' plan-card--featured' : ''}${isCurrent ? ' plan-card--current' : ''}" data-plan-card="${plan.id}">
     ${plan.id === 'pro' ? '<p class="plan-card__flag">Most chosen</p>' : ''}
@@ -651,7 +651,9 @@ function billingPanel(b) {
   if (!b || (!b.subscriptions.length && !b.invoices.length)) return '';
   const sub = (s) => `<li class="bill-sub">
     <div><strong>${escapeHtml(s.name)}</strong><span class="muted"> · ${escapeHtml(money(s.amount, s.currency))} / month</span></div>
-    <div class="bill-sub__when">${s.status === 'past_due'
+    <div class="bill-sub__when">${s.status === 'trialing' && s.trial_end
+      ? `${Badge('Free trial', 'accent')} <span class="muted">Free until ${escapeHtml(day(s.trial_end))}, then ${escapeHtml(money(s.amount, s.currency))} / month</span>`
+      : s.status === 'past_due'
       ? `${Badge('Payment failed', 'danger')} <span class="muted">Update your card to keep the plan.</span>`
       : s.cancel_at_period_end
         ? `${Badge('Cancelled', 'neutral')} <span class="muted">Ends on ${escapeHtml(day(s.renews_at))}</span>`
@@ -705,7 +707,7 @@ async function plansPage(ctx) {
   const manage = profile?.stripe_customer_id && !billing ? Button({ label: 'Manage payment and invoices', iconName: 'settings', action: 'billing-portal' }) : '';
   const status = `<div class="plan-status"><p><strong>${escapeHtml(PLAN_NAMES[profile?.plan] ?? 'Trial')}</strong> · ${escapeHtml(planStatus(profile))}</p>${manage}</div>`;
   if (ctx.live && params?.paid) ctx.refreshWhile = true; // the webhook updates the plan a few seconds later
-  return `${header}${viewAsBar(ctx)}${paidNotice}${overLimitNotice(usage)}${status}${billingPanel(billing)}<div class="plan-grid">${plans.map((p) => planCard(p, profile?.plan)).join('')}</div>${staticIpCard(profile, staticIp)}
+  return `${header}${viewAsBar(ctx)}${paidNotice}${overLimitNotice(usage)}${status}${billingPanel(billing)}<div class="plan-grid">${plans.map((p) => planCard(p, profile?.plan, !profile?.stripe_customer_id && !profile?.trial_ends_at)).join('')}</div>${staticIpCard(profile, staticIp)}
     <p class="muted plan-foot">Secure card payment through Stripe. Need an invoice with your company's VAT number, or to pay by bank transfer? Write to us on the <a class="link" href="#/support">Help</a> page.</p>`;
 }
 
