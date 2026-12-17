@@ -166,6 +166,13 @@ export async function adminSetStaticIp(userId, on) {
   const { error } = await sb.rpc('admin_set_static_ip', { p_user: userId, p_on: on });
   fail(error);
 }
+/** The account's payments from Stripe: subscriptions, the card on file and the invoices (null if unavailable). */
+export async function billingSummary() {
+  const sb = await client();
+  const { data, error } = await sb.functions.invoke('billing-summary', { body: {} });
+  if (error) return null;
+  return data?.enabled ? data : null;
+}
 export const startCheckout = (plan) => billingPage('billing-checkout', { plan });
 export const openBillingPortal = () => billingPage('billing-portal', {});
 

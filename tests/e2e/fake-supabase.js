@@ -150,6 +150,9 @@ export function createClient() {
     // Edge Functions: billing answers as it does before Stripe is configured.
     functions: {
       async invoke(name) {
+        if (name === 'billing-summary') {
+          return { data: { enabled: true, card: { brand: 'visa', last4: '4242', exp: '12/30' }, subscriptions: [{ name: 'Starter', status: 'active', amount: 9, currency: 'eur', renews_at: '2027-01-17T00:00:00Z', cancel_at_period_end: false }], invoices: [{ number: 'FBNEX-0001', date: '2026-12-17T00:00:00Z', total: 9, currency: 'eur', status: 'paid', pdf: 'https://example.test/invoice.pdf', url: null }] }, error: null };
+        }
         if (name.startsWith('billing-')) {
           const body = { error: 'Payments are not switched on yet. Write to us on the Help page to choose a plan.' };
           return { data: null, error: { message: 'Edge Function returned a non-2xx status code', context: new Response(JSON.stringify(body), { status: 503 }) } };

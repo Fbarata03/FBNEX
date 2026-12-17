@@ -605,6 +605,40 @@ function planCard(plan, current) {
   </article>`;
 }
 
+const money = (amount, currency = 'eur') => new Intl.NumberFormat('pt-PT', { style: 'currency', currency: currency.toUpperCase() }).format(amount);
+const day = (iso) => (iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+const INVOICE_STATE = { paid: ['Paid', 'success'], open: ['To pay', 'warning'], void: ['Cancelled', 'neutral'], uncollectible: ['Not paid', 'danger'], draft: ['Draft', 'neutral'] };
+
+/** What the account pays: each subscription, the next payment, the card and the invoices with PDFs. */
+function billingPanel(b) {
+  if (!b || (!b.subscriptions.length && !b.invoices.length)) return '';
+  const sub = (s) => `<li class="bill-sub">
+    <div><strong>${escapeHtml(s.name)}</strong><span class="muted"> · ${escapeHtml(money(s.amount, s.currency))} / month</span></div>
+    <div class="bill-sub__when">${s.status === 'past_due'
+      ? `${Badge('Payment failed', 'danger')} <span class="muted">Update your card to keep the plan.</span>`
+      : s.cancel_at_period_end
+        ? `${Badge('Cancelled', 'neutral')} <span class="muted">Ends on ${escapeHtml(day(s.renews_at))}</span>`
+        : `<span class="muted">Next payment on ${escapeHtml(day(s.renews_at))}</span>`}</div>
+  </li>`;
+  const total = b.subscriptions.filter((s) => !s.cancel_at_period_end).reduce((n, s) => n + s.amount, 0);
+  const card = b.card
+    ? `<p class="bill-card">${icon('lock', 'sm')}<span><strong>${escapeHtml(b.card.brand.toUpperCase())} •••• ${escapeHtml(b.card.last4)}</strong> <span class="muted">expires ${escapeHtml(b.card.exp)}</span></span></p>`
+    : '<p class="muted">No card on file.</p>';
+  const invoice = (i) => {
+    const [label, tone] = INVOICE_STATE[i.status] ?? [i.status, 'neutral'];
+    return `<tr><td>${escapeHtml(day(i.date))}</td><td class="mono">${escapeHtml(i.number ?? '')}</td><td>${escapeHtml(money(i.total, i.currency))}</td><td>${Badge(label, tone)}</td>
+      <td class="table__actions">${i.status === 'open' && i.url ? `<a class="btn btn--sm btn--primary" href="${escapeHtml(i.url)}" target="_blank" rel="noopener">Pay now</a>` : ''}${i.pdf ? `<a class="btn btn--sm btn--ghost" href="${escapeHtml(i.pdf)}" target="_blank" rel="noopener">Download PDF</a>` : ''}</td></tr>`;
+  };
+  return `<section class="bill" aria-labelledby="bill-title">
+    <div class="bill__head"><h2 id="bill-title">Your payments</h2>${total ? `<p class="bill__total"><strong>${escapeHtml(money(total))}</strong><span class="muted"> / month</span></p>` : ''}</div>
+    <div class="bill__grid">
+      <div><h3 class="bill__label">Subscriptions</h3>${b.subscriptions.length ? `<ul class="bill-subs">${b.subscriptions.map(sub).join('')}</ul>` : '<p class="muted">No active subscription.</p>'}</div>
+      <div><h3 class="bill__label">Card</h3>${card}${Button({ label: 'Change card or cancel', iconName: 'settings', action: 'billing-portal' })}</div>
+    </div>
+    ${b.invoices.length ? `<h3 class="bill__label">Invoices</h3><div class="table-wrap"><table class="table"><thead><tr><th scope="col">Date</th><th scope="col">Number</th><th scope="col">Total</th><th scope="col">State</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead><tbody>${b.invoices.map(invoice).join('')}</tbody></table></div>` : ''}
+  </section>`;
+}
+
 /** The fixed outbound IP add-on: what it is for, and the address once it is active. */
 function staticIpCard(profile, ip) {
   const paid = ['starter', 'pro', 'business'].includes(profile?.plan);
@@ -624,14 +658,14 @@ function staticIpCard(profile, ip) {
 async function plansPage(ctx) {
   const params = ctx.params;
   const header = PageHeader({ title: 'Plans', description: 'Prices in euros with VAT included. Change plan or cancel at any time.' });
-  const [allPlans, usage, staticIp] = ctx.live ? await Promise.all([api.listPlans(), api.myPlanUsage().catch(() => null), api.myStaticIp().catch(() => null)]) : [PLAN_PREVIEW, null, null];
+  const [allPlans, usage, staticIp, billing] = ctx.live ? await Promise.all([api.listPlans(), api.myPlanUsage().catch(() => null), api.myStaticIp().catch(() => null), ctx.profile?.stripe_customer_id ? api.billingSummary().catch(() => null) : null]) : [PLAN_PREVIEW, null, null, null];
   const plans = allPlans.filter((p) => !['trial', 'free'].includes(p.id));
   const profile = ctx.live ? ctx.profile : null;
   const paidNotice = params?.paid ? '<div class="plan-notice plan-notice--ok" role="status"><span>Thank you! Your payment went through; the new plan appears here within a minute.</span></div>' : '';
-  const manage = profile?.stripe_customer_id ? Button({ label: 'Manage payment and invoices', iconName: 'settings', action: 'billing-portal' }) : '';
+  const manage = profile?.stripe_customer_id && !billing ? Button({ label: 'Manage payment and invoices', iconName: 'settings', action: 'billing-portal' }) : '';
   const status = `<div class="plan-status"><p><strong>${escapeHtml(PLAN_NAMES[profile?.plan] ?? 'Trial')}</strong> · ${escapeHtml(planStatus(profile))}</p>${manage}</div>`;
   if (ctx.live && params?.paid) ctx.refreshWhile = true; // the webhook updates the plan a few seconds later
-  return `${header}${paidNotice}${overLimitNotice(usage)}${status}<div class="plan-grid">${plans.map((p) => planCard(p, profile?.plan)).join('')}</div>${staticIpCard(profile, staticIp)}
+  return `${header}${paidNotice}${overLimitNotice(usage)}${status}${billingPanel(billing)}<div class="plan-grid">${plans.map((p) => planCard(p, profile?.plan)).join('')}</div>${staticIpCard(profile, staticIp)}
     <p class="muted plan-foot">Secure card payment through Stripe. Need an invoice with your company's VAT number, or to pay by bank transfer? Write to us on the <a class="link" href="#/support">Help</a> page.</p>`;
 }
 

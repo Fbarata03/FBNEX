@@ -20,7 +20,7 @@ Deno.serve(async (req) => {
     if (addOn && !ipPrice) return json({ error: 'The fixed IP is not on sale yet. Write to us on the Help page.' }, 503);
 
     const sb = serviceClient();
-    const { data: profile, error } = await sb.from('profiles').select('plan, static_ip, stripe_customer_id, stripe_subscription_id').eq('id', user.id).single();
+    const { data: profile, error } = await sb.from('profiles').select('plan, static_ip, display_name, stripe_customer_id, stripe_subscription_id').eq('id', user.id).single();
     if (error) throw error;
     if (addOn && !isPaidPlan(profile.plan)) return json({ error: 'The fixed IP is added to a paid plan. Choose Starter, Pro or Business first.' }, 400);
     if (addOn && profile.static_ip) return json({ error: 'Your fixed IP is already active.' }, 400);
@@ -38,7 +38,7 @@ Deno.serve(async (req) => {
     }
     let customer = profile.stripe_customer_id;
     if (!customer) {
-      customer = (await stripe.customers.create({ email: user.email, metadata: { user_id: user.id } })).id;
+      customer = (await stripe.customers.create({ email: user.email, name: profile.display_name ?? undefined, metadata: { user_id: user.id } })).id;
       await sb.from('profiles').update({ stripe_customer_id: customer }).eq('id', user.id);
     }
     const session = await stripe.checkout.sessions.create({
