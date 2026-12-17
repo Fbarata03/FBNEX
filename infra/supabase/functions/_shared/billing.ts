@@ -1,5 +1,6 @@
 // Stripe billing for the FBNEX plans. Secrets (Supabase Edge Function secrets, never in the repository):
-//   STRIPE_SECRET_KEY        sk_live_... or sk_test_...
+//   STRIPE_SECRET_KEY        sk_live_..., rk_live_... (a restricted key with customers, subscriptions,
+//                            Checkout, billing portal, invoices and payment methods) or sk_test_...
 //   STRIPE_WEBHOOK_SECRET    whsec_... of the endpoint .../functions/v1/stripe-webhook
 //   STRIPE_PRICE_STARTER, STRIPE_PRICE_PRO, STRIPE_PRICE_BUSINESS   price_... (monthly, EUR)
 //   STRIPE_PRICE_STATIC_IP   price_... of the fixed outbound IP add-on (5 EUR monthly; optional)
