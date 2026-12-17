@@ -717,7 +717,7 @@ async function plansPage(ctx) {
   const manage = profile?.stripe_customer_id && !billing ? Button({ label: 'Manage payment and invoices', iconName: 'settings', action: 'billing-portal' }) : '';
   const status = `<div class="plan-status"><p><strong>${escapeHtml(PLAN_NAMES[profile?.plan] ?? 'Trial')}</strong> · ${escapeHtml(planStatus(profile))}</p>${manage}</div>`;
   return `${header}${viewAsBar(ctx)}${paidNotice}${overLimitNotice(usage)}${status}${billingPanel(billing)}<div class="plan-grid">${plans.map((p) => planCard(p, profile?.plan, !profile?.stripe_customer_id && !profile?.trial_ends_at)).join('')}</div>${staticIpCard(profile, staticIp)}
-    <p class="muted plan-foot">Secure card payment through Stripe. Need an invoice with your company's VAT number, or to pay by bank transfer? Write to us on the <a class="link" href="#/support">Help</a> page.</p>`;
+    <p class="muted plan-foot">Secure card payment through Stripe. Need an invoice with your company's VAT number, or to pay by bank transfer? Write to us in <a class="link" href="#/support">Help</a>.</p>`;
 }
 
 /* ------------------------------------------------------------ publish assistant */
