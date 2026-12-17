@@ -17,7 +17,7 @@ Portuguese hosting for websites and apps: drop a folder or connect GitHub, and t
 
 ## Folder map
 
-- **Browser:** `apps/site` (fbnex.com), `apps/dashboard` (dashboard and sign-in).
+- **Browser:** `apps/site` (fbnex.com), `apps/dashboard` (dashboard and sign-in, with drifting light behind a glass card).
 - **Server:** `services/engine` (Cloud Engine on Oracle), `infra/supabase` (database, migrations, functions), `infra/engine-server` (server setup).
 - **Around them:** `tests`, `docs`, `.github`.
 

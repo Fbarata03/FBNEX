@@ -872,3 +872,7 @@ p { text-wrap: pretty; }
 /* Drop card: the two choices read as one sentence, not columns */
 .launch__card--drop p { display: block; text-align: left; }
 .launch__card--drop label.link { display: inline; padding: 0; margin: 0; white-space: nowrap; }
+
+/* Sign-in: the page layers are transparent so the drifting light shows */
+body.site-look .auth, body.site-look .auth__main, body.site-look .auth__top { background: transparent !important; }
+body.site-look::before, body.site-look::after { z-index: 0; opacity: 1; }
