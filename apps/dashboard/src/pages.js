@@ -291,11 +291,13 @@ async function deployments(ctx) {
 async function databases(ctx) {
   const header = PageHeader({ title: 'Databases', description: 'Managed PostgreSQL and Redis, or a PostgreSQL database hosted outside FBNEX.' });
   if (!ctx.live) return header + Card({ body: EmptyState({ iconName: 'databases', title: 'No databases yet', text: 'Databases are created inside a project. Create a project first, then add PostgreSQL or Redis to it.', actions: createProjectButton() }), bodyClass: '' });
-  const [list, external, projects] = await Promise.all([
+  const [list, externalResult, projects] = await Promise.all([
     api.listDatabases(),
-    api.listExternalDatabases(),
+    api.listExternalDatabases().then((connections) => ({ connections }), (error) => ({ error })),
     api.listProjects(),
   ]);
+  const external = externalResult.connections ?? [];
+  const externalUnavailable = Boolean(externalResult.error);
   const metrics = list.length ? await api.latestMetrics(list.filter((d) => d.status === 'running').map((d) => d.id)).catch(() => ({})) : {};
   const backups = list.length ? await api.latestBackups(list.map((d) => d.id)).catch(() => ({})) : {};
   const backupCell = (d) => {
@@ -323,7 +325,9 @@ async function databases(ctx) {
     body: managedBody,
     bodyClass: list.length ? '' : 'card__body',
   });
-  const externalBody = external.length ? `<div class="table-wrap"><table class="table">
+  const externalBody = externalUnavailable
+    ? `<div class="note" role="alert"><span>External PostgreSQL connections are temporarily unavailable. Your managed databases are unaffected.</span>${Button({ label: 'Try again', variant: 'ghost', action: 'retry' })}</div>`
+    : external.length ? `<div class="table-wrap"><table class="table">
       <thead><tr><th scope="col">Name</th><th scope="col">Project</th><th scope="col">Test status</th><th scope="col">Last tested</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
       <tbody>${external.map((connection) => `<tr>
         <td><strong>${escapeHtml(connection.name)}</strong></td>
@@ -344,7 +348,7 @@ async function databases(ctx) {
   const externalCard = Card({
     title: 'External PostgreSQL',
     description: 'One connection per project. It does not use your managed database quota.',
-    headerRight: projects.length ? Button({ label: 'Connect external database', variant: 'primary', iconName: 'plus', action: 'add-external-database' }) : '',
+    headerRight: projects.length && !externalUnavailable ? Button({ label: 'Connect external database', variant: 'primary', iconName: 'plus', action: 'add-external-database' }) : '',
     body: externalBody,
     bodyClass: external.length ? '' : 'card__body',
   });

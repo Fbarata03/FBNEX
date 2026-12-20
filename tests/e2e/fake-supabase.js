@@ -162,6 +162,9 @@ export function createClient() {
             data: null,
             error: { message: 'Edge Function returned a non-2xx status code', context: new Response(JSON.stringify({ error: message }), { status }) },
           });
+          if (body.action === 'list' && db.external_database_unavailable) {
+            return failRequest('Could not complete the request. Try again.', 503);
+          }
           if (body.action === 'list') {
             const projects = db.projects.filter((p) => p.owner_id === me);
             return ok({

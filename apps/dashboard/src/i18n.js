@@ -289,6 +289,7 @@ const PT = {
   'Managed databases': 'Bases de dados geridas', 'Databases hosted and backed up by FBNEX.': 'Bases de dados alojadas e guardadas pelo FBNEX.',
   'No managed databases yet': 'Ainda não tens bases de dados geridas',
   'External PostgreSQL': 'PostgreSQL externo', 'Connect external database': 'Ligar base de dados externa',
+  'External PostgreSQL connections are temporarily unavailable. Your managed databases are unaffected.': 'As ligações PostgreSQL externas estão temporariamente indisponíveis. As bases de dados geridas não foram afetadas.',
   'One connection per project. It does not use your managed database quota.': 'Uma ligação por projeto. Não gasta a quota de bases de dados geridas.',
   'No external PostgreSQL connections yet': 'Ainda não tens ligações PostgreSQL externas',
   'Add one to provide DATABASE_URL to services in a project.': 'Adiciona uma para disponibilizar DATABASE_URL às partes de um projeto.',
