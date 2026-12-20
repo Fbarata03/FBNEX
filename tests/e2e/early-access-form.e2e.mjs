@@ -64,6 +64,9 @@ try {
   await send('Page.navigate', { url: base });
   await waitFor(`document.querySelector('#novidades')`, 'page');
   await sleep(1200);
+  await ev(`document.querySelector('#recursos .card--open .dg')?.scrollIntoView({ block: 'center' }); true`);
+  await waitFor(`!!document.querySelector('#recursos .card--open .panel > .loop-pause')`, 'private-network diagram animation');
+  check('private-network diagram animates while visible', await ev(`!document.querySelector('#recursos .card--open .dg').classList.contains('is-still')`));
   check('nav has the Entrar link to the dashboard', await ev(`document.querySelector('.nav__actions a.nav__link')?.getAttribute('href') === 'apps/dashboard/auth.html'`));
   check('footer links privacy and terms', await ev(`!!document.querySelector('.footer__legal a[href="privacidade.html"]') && !!document.querySelector('.footer__legal a[href="termos.html"]')`));
   await waitFor(`document.querySelector('[data-plan="starter"] [data-price]')?.textContent === '10'`, 'prices from the plans table');
