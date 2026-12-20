@@ -90,49 +90,21 @@ for port in 80 443; do
   iptables -C INPUT -p tcp --dport "$port" -m state --state NEW -j ACCEPT 2>/dev/null \
     || iptables -I INPUT 1 -p tcp --dport "$port" -m state --state NEW -j ACCEPT
 done
-echo "==> Firewall: isolate customer containers from the host and private networks"
-# Containers reach the internet, never the Oracle metadata service, host services or private
-# networks. Same-project container traffic stays on its private Docker bridge.
-for bridge in "docker0" "br-+"; do
-  for subnet in "169.254.0.0/16" "10.0.0.0/8" "172.16.0.0/12" "192.168.0.0/16" "100.64.0.0/10"; do
-    rule="-i $bridge -d $subnet -j DROP"
-    # shellcheck disable=SC2086
-    iptables -C DOCKER-USER $rule 2>/dev/null || iptables -I DOCKER-USER $rule
-  done
-done
+echo "==> Firewall: keep customer containers away from the host and the cloud metadata service"
+# Containers reach the internet, never the Oracle metadata service (instance details, credentials)
+# nor the private cloud network. DNS through the metadata address stays allowed for builds.
 for rule in \
+  "-d 169.254.0.0/16 -j DROP" \
+  "-d 10.0.0.0/8 -j DROP" \
   "-d 169.254.169.254/32 -p tcp --dport 53 -j RETURN" \
   "-d 169.254.169.254/32 -p udp --dport 53 -j RETURN"; do
   # shellcheck disable=SC2086
-  iptables -D DOCKER-USER $rule 2>/dev/null || true
-  iptables -I DOCKER-USER 1 $rule
+  iptables -C DOCKER-USER $rule 2>/dev/null || iptables -I DOCKER-USER $rule
 done
-# Allow a project's containers to reach one another on that same Docker bridge before the
-# private-range blocks; traffic between different bridges is still isolated by Docker.
-iptables -D DOCKER-USER -i br-+ -o br-+ -j RETURN 2>/dev/null || true
-iptables -I DOCKER-USER 1 -i br-+ -o br-+ -j RETURN
-iptables -D DOCKER-USER -m conntrack --ctstate ESTABLISHED,RELATED -j RETURN 2>/dev/null || true
-iptables -I DOCKER-USER 1 -m conntrack --ctstate ESTABLISHED,RELATED -j RETURN
-# Containers cannot access services bound to the host through their network gateway.
+# Containers cannot open SSH on the host through their network gateway.
 for bridge in "docker0" "br-+"; do
-  iptables -C INPUT -i "$bridge" -j DROP 2>/dev/null || iptables -I INPUT 1 -i "$bridge" -j DROP
+  iptables -C INPUT -i "$bridge" -p tcp --dport 22 -j DROP 2>/dev/null || iptables -I INPUT -i "$bridge" -p tcp --dport 22 -j DROP
 done
-if ip6tables -nL DOCKER-USER >/dev/null 2>&1; then
-  for bridge in "docker0" "br-+"; do
-    for subnet in "::1/128" "fc00::/7" "fe80::/10" "ff00::/8" "2001:db8::/32" "::ffff:0:0/96"; do
-      rule="-i $bridge -d $subnet -j DROP"
-      # shellcheck disable=SC2086
-      ip6tables -C DOCKER-USER $rule 2>/dev/null || ip6tables -I DOCKER-USER $rule
-    done
-  done
-  ip6tables -D DOCKER-USER -i br-+ -o br-+ -j RETURN 2>/dev/null || true
-  ip6tables -I DOCKER-USER 1 -i br-+ -o br-+ -j RETURN
-  ip6tables -D DOCKER-USER -m conntrack --ctstate ESTABLISHED,RELATED -j RETURN 2>/dev/null || true
-  ip6tables -I DOCKER-USER 1 -m conntrack --ctstate ESTABLISHED,RELATED -j RETURN
-  for bridge in "docker0" "br-+"; do
-    ip6tables -C INPUT -i "$bridge" -j DROP 2>/dev/null || ip6tables -I INPUT 1 -i "$bridge" -j DROP
-  done
-fi
 netfilter-persistent save >/dev/null 2>&1 || true
 
 echo "==> Services the engine does not need"

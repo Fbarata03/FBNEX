@@ -52,7 +52,6 @@ function fakeSupabase() {
   });
   return {
     tables,
-    externalDatabaseUrl: async () => null,
     select: async (t, q) => tables[t].filter((r) => match(r, q)).map((r) => ({ ...r })),
     insert: async (t, rows) => { tables[t].push(...rows); },
     upsert: async (t, rows) => { for (const r of rows) { tables[t] = tables[t].filter((x) => !(x.service_id === r.service_id && x.key === r.key)); tables[t].push(r); } },
@@ -70,24 +69,17 @@ function fakeSupabase() {
 function fakeDocker({ buildExit = 0, healthy = true } = {}) {
   const containers = new Map();
   const calls = [];
-  const envFiles = [];
   const docker = async (args) => {
     calls.push(args);
     const [cmd] = args;
-    if (cmd === 'run') {
-      const name = args[args.indexOf('--name') + 1];
-      containers.set(name, true);
-      const envIndex = args.indexOf('--env-file');
-      if (envIndex >= 0) envFiles.push(readFileSync(args[envIndex + 1], 'utf8'));
-      return 'id';
-    }
+    if (cmd === 'run') { const name = args[args.indexOf('--name') + 1]; containers.set(name, true); return 'id'; }
     if (cmd === 'port') return `127.0.0.1:${healthy ? appPort : 1}`;
     if (cmd === 'inspect') return containers.get(args.at(-1)) ? 'true' : 'false';
     if (cmd === 'rm') { containers.delete(args.at(-1)); return ''; }
     return '';
   };
   const dockerStream = async (args, onLine) => { calls.push(args); onLine('#1 building'); return buildExit; };
-  return { docker, dockerStream, followLogs: () => ({ stop() {} }), containers, calls, envFiles };
+  return { docker, dockerStream, followLogs: () => ({ stop() {} }), containers, calls };
 }
 
 const github = {
@@ -131,21 +123,6 @@ test('a deployment is built, health-checked, routed and goes live', async () => 
   assert.ok(sb.tables.deployment_logs.some((l) => l.stream === 'build' && l.line === '#1 building'));
   assert.ok(sb.tables.deployment_logs.some((l) => l.line.startsWith('Live at')));
   assert.equal(await engine.tick(), false);
-});
-
-test('external PostgreSQL is injected as DATABASE_URL and its credentials are not logged', async () => {
-  const { sb, d, engine } = setup();
-  const connectionString = 'postgresql://alice:very-secret@db.example.net:5432/app?sslmode=require';
-  sb.externalDatabaseUrl = async () => connectionString;
-  sb.tables.service_variables.push({ service_id: 'svc-1', key: 'DATABASE_URL', value: 'postgres://manual:old@db.local/app', managed: false });
-  queue(sb, 'dep-external-db');
-
-  await engine.tick();
-
-  assert.ok(d.envFiles[0].includes(`DATABASE_URL=${connectionString}`));
-  assert.ok(!d.envFiles[0].includes('manual:old@db.local'), 'the selected external URL overrides a service variable');
-  assert.ok(!sb.tables.deployment_logs.some((row) => row.line.includes('very-secret')));
-  assert.ok(!sb.tables.deployments.some((row) => row.error?.includes('very-secret')));
 });
 
 test('a new deployment replaces the previous one only after it is healthy', async () => {

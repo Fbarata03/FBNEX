@@ -96,10 +96,6 @@ test('apps receive the database URLs of their project, and their own variables w
   const { sb, docker } = fakes({ services, variables });
   const runtime = createRuntime({ sb, docker, config, proxy: createProxy(), routeFor });
   assert.deepEqual(await runtime.variablesFor({ id: 'svc-web', project_id: 'p' }), { DATABASE_URL: 'postgres://db', API_TOKEN: 't' });
-  assert.deepEqual(
-    await runtime.variablesFor({ id: 'svc-web', project_id: 'p' }, 'postgresql://alice:secret@remote.example/app'),
-    { DATABASE_URL: 'postgresql://alice:secret@remote.example/app', API_TOKEN: 't' },
-  );
 });
 
 test('custom domains become active when DNS points here, and the proxy routes them', async () => {

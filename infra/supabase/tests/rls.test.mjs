@@ -304,40 +304,6 @@ test('owners manage their variables; managed ones belong to the engine', async (
   await assert.rejects(as(db, 'anon', null, () => db.query('select * from public.service_variables')), /permission denied/);
 });
 
-test('external database credentials are service-only and do not consume managed database quota', async () => {
-  const [project] = await rows(db, "select id from public.projects where name = 'engine'");
-  const [before] = await asUser(db, USER_A, () => rows(db, 'select databases from public.my_plan_usage()'));
-  await as(db, 'service_role', null, () => db.query(
-    `insert into public.external_database_connections (owner_id, project_id, name, encrypted_connection_string)
-     values ('${USER_A}', '${project.id}', 'production', 'v1:encrypted-ciphertext')`
-  ));
-  const [after] = await asUser(db, USER_A, () => rows(db, 'select databases from public.my_plan_usage()'));
-  assert.deepEqual(after, before);
-  assert.equal((await as(db, 'service_role', null, () => rows(db, 'select encrypted_connection_string from public.external_database_connections')))[0].encrypted_connection_string, 'v1:encrypted-ciphertext');
-  await assert.rejects(asUser(db, USER_A, () => db.query('select * from public.external_database_connections')), /permission denied/);
-  await assert.rejects(asUser(db, USER_B, () => db.query('select * from public.external_database_connections')), /permission denied/);
-  await assert.rejects(as(db, 'anon', null, () => db.query('select * from public.external_database_connections')), /permission denied/);
-  const [otherProject] = await asUser(db, USER_B, () => rows(db, "insert into public.projects (name) values ('other-owner-project') returning id"));
-  await assert.rejects(as(db, 'service_role', null, () => db.query(
-    `insert into public.external_database_connections (owner_id, project_id, name, encrypted_connection_string)
-     values ('${USER_A}', '${otherProject.id}', 'mismatch', 'v1:ciphertext')`
-  )), /foreign key/);
-  await assert.rejects(as(db, 'service_role', null, () => db.query(
-    `insert into public.external_database_connections (owner_id, project_id, name, encrypted_connection_string)
-     values ('${USER_A}', '${project.id}', 'second', 'v1:ciphertext')`
-  )), /duplicate key/);
-});
-
-test('external database connection tests are limited to ten per minute and service role only', async () => {
-  await assert.rejects(asUser(db, USER_A, () => db.query(`select public.consume_external_database_test('${USER_A}')`)), /permission denied/);
-  const results = [];
-  for (let attempt = 0; attempt < 11; attempt += 1) {
-    const [result] = await as(db, 'service_role', null, () => rows(db, `select public.consume_external_database_test('${USER_B}') as allowed`));
-    results.push(result.allowed);
-  }
-  assert.deepEqual(results, [...Array(10).fill(true), false]);
-});
-
 test('metrics are written by the engine and read only by the owner', async () => {
   const [api] = await rows(db, "select id from public.services where name = 'api'");
   await assert.rejects(asUser(db, USER_A, () => db.query(`insert into public.service_metrics (service_id, cpu_percent, memory_bytes) values ('${api.id}', 1, 1)`)), /permission denied/);

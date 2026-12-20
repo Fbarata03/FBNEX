@@ -5,7 +5,7 @@ import * as api from './api.js';
 import { startTranslation, setLanguage } from './i18n.js';
 import { inspectRepository, parseRepository } from './inspect.js';
 import { describeZip, filesFromDrop, zipFolderInput } from './upload.js';
-import { NAV_GROUPS, NAV_ITEMS, PLAN_NAMES, viewAsPlan, activityPanel, canPublish, domainForm, externalDatabaseForm, projectForm, resolveRoute, serviceForm, variablesForm } from './pages.js';
+import { NAV_GROUPS, NAV_ITEMS, PLAN_NAMES, viewAsPlan, activityPanel, canPublish, domainForm, projectForm, resolveRoute, serviceForm, variablesForm } from './pages.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -89,12 +89,6 @@ function validate(form) {
 // A field marked invalid is checked again as it is corrected, so its error clears.
 document.addEventListener('input', (e) => {
   if (e.target.matches?.('[aria-invalid]')) checkField(e.target);
-  const form = e.target.form;
-  if (form?.dataset.externalDatabaseForm === 'true') {
-    form.dataset.externalDatabaseTested = 'false';
-    $('#form-dialog-submit').disabled = true;
-    $('#external-database-test-status').textContent = '';
-  }
 });
 
 async function runBusy(button, task) {
@@ -112,10 +106,6 @@ function openForm({ title, description, fields, submitLabel, onSubmit }) {
   $('#form-dialog-error').hidden = true;
   const submit = $('#form-dialog-submit');
   submit.textContent = submitLabel;
-  submit.disabled = false;
-  delete form.dataset.externalDatabaseForm;
-  delete form.dataset.externalDatabaseId;
-  delete form.dataset.externalDatabaseTested;
   form.onsubmit = async (e) => {
     e.preventDefault();
     if (!validate(form)) return;
@@ -132,50 +122,6 @@ function openForm({ title, description, fields, submitLabel, onSubmit }) {
   closePopovers();
   dialog.showModal();
   form.querySelector('input')?.focus();
-}
-
-async function openExternalDatabaseForm(connection = null) {
-  const projects = await api.listProjects();
-  if (!projects.length) {
-    toast('Create a project before adding an external database.', 'error');
-    return;
-  }
-  openForm({
-    title: connection ? 'Edit external PostgreSQL connection' : 'Connect external PostgreSQL',
-    description: connection
-      ? 'Change the name or project, or test and replace the saved connection URL.'
-      : 'Test the PostgreSQL URL before saving. FBNEX encrypts it and never shows it again.',
-    fields: externalDatabaseForm(projects, connection),
-    submitLabel: connection ? 'Save changes' : 'Save connection',
-    onSubmit: async (values) => {
-      if ($('#form-dialog-form').dataset.externalDatabaseTested !== 'true') {
-        throw new Error('Test the connection before saving.');
-      }
-      const connectionString = String(values.connection_string ?? '').trim();
-      if (connection) {
-        await api.updateExternalDatabase({
-          id: connection.id,
-          name: values.name,
-          projectId: values.project_id,
-          connectionString,
-        });
-      } else {
-        await api.createExternalDatabase({
-          name: values.name,
-          projectId: values.project_id,
-          connectionString,
-        });
-      }
-      $('#external-database-connection').value = '';
-      toast(connection ? 'External PostgreSQL connection updated.' : 'External PostgreSQL connection saved.');
-      await render();
-    },
-  });
-  const form = $('#form-dialog-form');
-  form.dataset.externalDatabaseForm = 'true';
-  form.dataset.externalDatabaseId = connection?.id ?? '';
-  form.dataset.externalDatabaseTested = 'false';
-  $('#form-dialog-submit').disabled = true;
 }
 
 function openConfirm({ title, text, confirmLabel, onConfirm }) {
@@ -339,40 +285,6 @@ const ACTIONS = {
     const url = await runBusy(target, () => api.backupDownloadUrl(target.dataset.path));
     location.assign(url);
   },
-  'add-external-database': () => openExternalDatabaseForm(),
-  'edit-external-database': async (target) => {
-    const connection = (await api.listExternalDatabases()).find((item) => item.id === target.dataset.id);
-    if (!connection) throw new Error('Connection not found or you do not have access to it.');
-    await openExternalDatabaseForm(connection);
-  },
-  'test-external-database': async (target) => {
-    const form = $('#form-dialog-form');
-    if (!validate(form)) return;
-    const values = Object.fromEntries(new FormData(form).entries());
-    const connectionString = String(values.connection_string ?? '').trim();
-    const id = form.dataset.externalDatabaseId;
-    await runBusy(target, () => api.testExternalDatabase(connectionString
-      ? { connectionString, projectId: values.project_id }
-      : { id }));
-    form.dataset.externalDatabaseTested = 'true';
-    $('#form-dialog-submit').disabled = false;
-    $('#external-database-test-status').textContent = 'Connection test passed. You can save now.';
-  },
-  'retest-external-database': async (target) => {
-    await runBusy(target, () => api.testExternalDatabase({ id: target.dataset.id }));
-    toast('External PostgreSQL connection tested successfully.');
-    await render();
-  },
-  'disconnect-external-database': (target) => openConfirm({
-    title: `Disconnect ${target.dataset.name}?`,
-    text: 'The saved encrypted connection will be removed. Running deployments keep their current environment until you redeploy their services.',
-    confirmLabel: 'Disconnect',
-    onConfirm: async () => {
-      await api.deleteExternalDatabase(target.dataset.id);
-      toast('External PostgreSQL connection disconnected.');
-      await render();
-    },
-  }),
   'add-domain': async () => {
     const services = await api.listWebServices();
     if (!services.length) { toast('Create a web service first: domains point at web services.', 'error'); return; }
@@ -627,11 +539,7 @@ async function checkUpload(getZip) {
 }
 
 document.addEventListener('change', (e) => {
-  if (e.target.form?.dataset.externalDatabaseForm === 'true') {
-    e.target.form.dataset.externalDatabaseTested = 'false';
-    $('#form-dialog-submit').disabled = true;
-    $('#external-database-test-status').textContent = '';
-  } else if (e.target.id === 'wizard-zip' && e.target.files[0]) {
+  if (e.target.id === 'wizard-zip' && e.target.files[0]) {
     const file = e.target.files[0];
     checkUpload(async () => ({ blob: file, name: file.name }));
   } else if (e.target.id === 'wizard-folder' && e.target.files.length) {

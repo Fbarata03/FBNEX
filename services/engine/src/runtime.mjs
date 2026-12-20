@@ -105,16 +105,14 @@ export function createRuntime({ sb, docker, config, proxy, routeFor, resolve = r
     return name;
   }
 
-  /** Variables a service runs with: managed, service-owned, then an assigned external DB URL. */
-  async function variablesFor(service, externalDatabaseUrl = null) {
+  /** Variables a service runs with: database URLs of its project, then its own (which win). */
+  async function variablesFor(service) {
     const dbs = await sb.select('services', `project_id=eq.${service.project_id}&kind=in.(postgres,redis)&select=id`);
     const managed = dbs.length
       ? await sb.select('service_variables', `service_id=in.(${dbs.map((d) => d.id).join(',')})&managed=eq.true&select=key,value`)
       : [];
     const own = await sb.select('service_variables', `service_id=eq.${service.id}&managed=eq.false&select=key,value`);
-    const variables = Object.fromEntries([...managed, ...own].map((v) => [v.key, v.value]));
-    if (externalDatabaseUrl !== null) variables.DATABASE_URL = externalDatabaseUrl;
-    return variables;
+    return Object.fromEntries([...managed, ...own].map((v) => [v.key, v.value]));
   }
 
   /** Starts (or keeps) the database container of a service, then publishes its connection URL. */

@@ -25,24 +25,6 @@ export function createSupabase(url, key) {
     upsert: (table, rows, onConflict) => request(`${table}?on_conflict=${onConflict}`, { method: 'POST', body: rows, prefer: 'resolution=merge-duplicates,return=minimal' }),
     delete: (table, query) => request(`${table}?${query}`, { method: 'DELETE', prefer: 'return=minimal' }),
     rpc: (fn, args = {}) => request(`rpc/${fn}`, { method: 'POST', body: args }),
-    /** Retrieves a project database URL for deployment; failure bodies are never surfaced. */
-    async externalDatabaseUrl(projectId) {
-      const response = await fetch(`${url.replace(/\/$/, '')}/functions/v1/external-database-runtime`, {
-        method: 'POST',
-        headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ project_id: projectId }),
-        signal: AbortSignal.timeout(10000),
-      });
-      if (!response.ok) throw new Error('Could not load external database settings.');
-      let payload;
-      try { payload = await response.json(); } catch { throw new Error('Could not load external database settings.'); }
-      const connectionString = payload?.connection_string;
-      if (connectionString === null) return null;
-      if (typeof connectionString !== 'string' || !/^postgres(?:ql)?:\/\//i.test(connectionString) || /[\r\n]/.test(connectionString)) {
-        throw new Error('Could not load external database settings.');
-      }
-      return connectionString;
-    },
     /** Uploads (or replaces) a file in a private Storage bucket. */
     async storageUpload(bucket, path, body, contentType) {
       const response = await fetch(`${url}/storage/v1/object/${bucket}/${path}`, {
