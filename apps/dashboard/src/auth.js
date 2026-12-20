@@ -58,7 +58,8 @@ function validate() {
   const newPassword = view === 'sign-up' || view === 'update-password';
   for (const id of VIEWS[view].required) {
     const input = $(`#${id}`);
-    const longEnough = id !== 'password' || !newPassword || input.value.length >= 8;
+    // New passwords: 8+ characters with letters and numbers, the same rule as Supabase Auth.
+    const longEnough = id !== 'password' || !newPassword || (input.value.length >= 8 && /[a-z]/i.test(input.value) && /\d/.test(input.value));
     const ok = input.value.trim() !== '' && input.checkValidity() && longEnough;
     input.toggleAttribute('aria-invalid', !ok);
     const error = $(`#${id}-error`);
@@ -66,7 +67,7 @@ function validate() {
     if (!ok) {
       error.textContent = input.value.trim() === '' ? 'This field is required.'
         : input.type === 'email' ? 'Enter an email address like name@example.com.'
-        : input.type === 'password' ? 'Use at least 8 characters.' : input.validationMessage;
+        : input.type === 'password' ? 'Use at least 8 characters, with letters and numbers.' : input.validationMessage;
       firstBad ??= input;
     }
   }

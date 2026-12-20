@@ -90,7 +90,10 @@ try {
   check('sign-up view shows the name field', !(await ev(`document.querySelector('[data-for="sign-up"]').hidden`)));
   await fill('#display-name', 'Felipe'); await fill('#email', 'felipe@test.dev'); await fill('#password', 'short');
   await click('#auth-submit');
-  check('short password rejected', (await text('#password-error')) === 'Use at least 8 characters.');
+  check('short password rejected', (await text('#password-error')) === 'Use at least 8 characters, with letters and numbers.');
+  await fill('#password', 'onlyletters');
+  await click('#auth-submit');
+  check('a password without numbers is rejected', (await text('#password-error')) === 'Use at least 8 characters, with letters and numbers.');
   await fill('#password', 'correct-horse-1');
   await click('#auth-submit');
   await waitFor(`location.pathname.endsWith('index.html') && document.querySelector('#content h1')`, 'dashboard after sign up');
