@@ -292,6 +292,44 @@ export async function listDatabases() {
   return data;
 }
 
+async function externalDatabaseRequest(body) {
+  const sb = await client();
+  const { data, error } = await sb.functions.invoke('external-databases', { body });
+  if (error) {
+    let message = 'Could not complete the request. Try again.';
+    try { message = (await error.context?.json())?.error || message; } catch { /* use the translated generic message */ }
+    throw new Error(message);
+  }
+  return data;
+}
+
+/** Metadata only; the encrypted connection string is never returned to the dashboard. */
+export async function listExternalDatabases() {
+  const data = await externalDatabaseRequest({ action: 'list' });
+  if (!Array.isArray(data?.connections)) throw new Error('External PostgreSQL connections could not be loaded.');
+  return data.connections;
+}
+
+export async function testExternalDatabase({ id, connectionString, projectId }) {
+  const data = await externalDatabaseRequest({
+    action: 'test',
+    ...(id ? { id } : { connection_string: connectionString, project_id: projectId }),
+  });
+  if (data?.ok !== true) throw new Error('The PostgreSQL connection test did not complete.');
+}
+
+export async function createExternalDatabase({ name, projectId, connectionString }) {
+  await externalDatabaseRequest({ action: 'create', name, project_id: projectId, connection_string: connectionString });
+}
+
+export async function updateExternalDatabase({ id, name, projectId, connectionString }) {
+  await externalDatabaseRequest({ action: 'update', id, name, project_id: projectId, connection_string: connectionString });
+}
+
+export async function deleteExternalDatabase(id) {
+  await externalDatabaseRequest({ action: 'delete', id });
+}
+
 /* ------------------------------------------------------------ deployments and activity */
 
 export async function listDeployments(limit = 50) {

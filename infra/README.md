@@ -20,6 +20,7 @@ infra/
 | `deployments` | Builds and releases of a service | Only the Cloud Engine (service role); users read |
 | `activity` | Feed of real changes, written by triggers | Nobody through the API; users read their own |
 | `access_requests` | Early access requests from the website form: email and what they want to host | Anyone may insert; nobody reads through the API (read them in the Supabase Table Editor) |
+| `external_database_connections` | Per-project PostgreSQL connection metadata and AES-GCM ciphertext | Service role only; users manage connections through the authenticated Edge Function |
 
 Security rules, all tested in `tests/rls.test.mjs`:
 
@@ -28,11 +29,12 @@ Security rules, all tested in `tests/rls.test.mjs`:
 - A service is always created as `not_deployed`, and users cannot change its status: only the Cloud Engine reports runtime state.
 - Users cannot create deployments or activity events, so the dashboard can never show work that did not happen.
 - The database validates names, kinds, repository format and lengths.
+- External database credentials are never directly readable through the browser API and are bound to their project owner.
 
 ## Set up Supabase (free plan)
 
 1. Create a project at https://supabase.com (Free plan). Pick the region closest to your users.
-2. **Database:** open SQL Editor and run each file of `supabase/migrations/` once, in name order (`20261213120000_foundation.sql`, then `20261214100000_access_requests.sql`).
+2. **Database:** open SQL Editor and run each file of `supabase/migrations/` once, in filename order.
 3. **Auth settings** (Authentication > URL Configuration):
    - Site URL: `https://fbnex.com/apps/dashboard/` (the published dashboard).
    - Redirect URLs: `https://fbnex.com/apps/dashboard/**`, `http://fbnex.com/apps/dashboard/**`, `https://www.fbnex.com/apps/dashboard/**`, the old `https://fbarata03.github.io/FBNEX/apps/dashboard/**` and, for local testing, `http://localhost:8080/apps/dashboard/**`.
@@ -42,6 +44,21 @@ Security rules, all tested in `tests/rls.test.mjs`:
    - Never put the `service_role` key in the dashboard or the repository. It is for the Cloud Engine only, stored as a server secret.
 
 With the Supabase CLI instead of the SQL Editor: `supabase link --workdir infra` then `supabase db push --workdir infra`.
+
+## External PostgreSQL connections
+
+The dashboard's **Databases** page stores one external PostgreSQL connection per project. Credentials are AES-GCM encrypted with a 32-byte key; the browser receives metadata only. The connection tester requires a publicly resolvable host and verified TLS, rejects private/reserved IP addresses, and is rate limited. The Engine rechecks DNS during deploy and supplies the URL to application containers as `DATABASE_URL`; an external URL takes precedence over managed PostgreSQL. It does not consume managed database quota or use FBNEX's managed backups.
+
+After linking the Supabase project, apply the migration, set the encryption secret, and deploy both functions:
+
+```bash
+supabase db push --workdir infra
+supabase secrets set --workdir infra --yes EXTERNAL_DATABASE_ENCRYPTION_KEY="$(openssl rand -base64 32)"
+supabase functions deploy --no-verify-jwt --use-api external-databases --workdir infra
+supabase functions deploy --no-verify-jwt --use-api external-database-runtime --workdir infra
+```
+
+Keep `EXTERNAL_DATABASE_ENCRYPTION_KEY` stable; saved connections cannot be decrypted after an unplanned key rotation. `external-databases` verifies the user's Supabase session itself. The runtime function disables gateway JWT checks so it can authenticate the Engine's service-role key, including `sb_secret_...` keys, against the service-only connection table.
 
 ## GitHub App integration
 

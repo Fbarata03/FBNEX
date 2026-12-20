@@ -1,7 +1,7 @@
 // In-memory stand-in for @supabase/supabase-js, used only by the headless UI test.
 // It mimics the calls api.js makes; data lives in sessionStorage so it survives page loads.
 const KEY = 'fake-supabase-db';
-const load = () => JSON.parse(sessionStorage.getItem(KEY) || '{"users":[],"session":null,"profiles":[],"projects":[],"services":[],"deployments":[],"deployment_logs":[],"activity":[],"service_variables":[],"service_metrics":[],"domains":[],"database_backups":[],"support_requests":[]}');
+const load = () => JSON.parse(sessionStorage.getItem(KEY) || '{"users":[],"session":null,"profiles":[],"projects":[],"services":[],"deployments":[],"deployment_logs":[],"activity":[],"service_variables":[],"service_metrics":[],"domains":[],"database_backups":[],"external_database_connections":[],"support_requests":[]}');
 const save = (db) => sessionStorage.setItem(KEY, JSON.stringify(db));
 const uid = () => crypto.randomUUID();
 const now = () => new Date().toISOString();
@@ -97,7 +97,11 @@ class Query {
     if (this.op === 'delete') {
       for (const r of rows) {
         db[this.table] = db[this.table].filter((x) => x.id !== r.id);
-        if (this.table === 'projects') { db.services = db.services.filter((s) => s.project_id !== r.id); log(db, me, r.id, 'project', 'deleted', r.name); }
+        if (this.table === 'projects') {
+          db.services = db.services.filter((s) => s.project_id !== r.id);
+          db.external_database_connections = (db.external_database_connections ?? []).filter((c) => c.project_id !== r.id);
+          log(db, me, r.id, 'project', 'deleted', r.name);
+        }
         if (this.table === 'services') log(db, me, r.project_id, 'service', 'deleted', r.name);
       }
       save(db); return ok(null);
@@ -150,7 +154,63 @@ export function createClient() {
     from: (table) => new Query(table),
     // Edge Functions: billing answers as it does before Stripe is configured.
     functions: {
-      async invoke(name) {
+      async invoke(name, { body = {} } = {}) {
+        if (name === 'external-databases') {
+          const db = load();
+          const me = db.session?.user.id;
+          const failRequest = (message, status = 400) => ({
+            data: null,
+            error: { message: 'Edge Function returned a non-2xx status code', context: new Response(JSON.stringify({ error: message }), { status }) },
+          });
+          if (body.action === 'list') {
+            const projects = db.projects.filter((p) => p.owner_id === me);
+            return ok({
+              connections: (db.external_database_connections ?? [])
+                .filter((c) => projects.some((p) => p.id === c.project_id))
+                .map((c) => ({
+                  id: c.id, name: c.name, project_id: c.project_id,
+                  last_tested_at: c.last_tested_at, last_test_status: c.last_test_status,
+                  created_at: c.created_at, updated_at: c.updated_at,
+                  project_name: projects.find((p) => p.id === c.project_id)?.name ?? '',
+                })),
+            });
+          }
+          if (body.action === 'test') {
+            const owned = (db.external_database_connections ?? []).some((c) => c.id === body.id && db.projects.some((p) => p.id === c.project_id && p.owner_id === me));
+            if (body.id && !owned) return failRequest('Connection not found or you do not have access to it.', 404);
+            if (body.connection_string && !body.connection_string.startsWith('postgresql://')) return failRequest('Use a valid PostgreSQL connection URL.');
+            return ok({ ok: true });
+          }
+          if (body.action === 'create') {
+            if (!db.projects.some((p) => p.id === body.project_id && p.owner_id === me)) return failRequest('Project not found or you do not have access to it.', 404);
+            if ((db.external_database_connections ?? []).some((c) => c.project_id === body.project_id)) return failRequest('Each project can have one external PostgreSQL connection.', 409);
+            db.external_database_connections ??= [];
+            db.external_database_connections.push({
+              id: uid(), name: body.name, project_id: body.project_id, owner_id: me,
+              encrypted_connection_string: 'v1:test-ciphertext',
+              last_tested_at: now(), last_test_status: 'passed', created_at: now(), updated_at: now(),
+            });
+            save(db);
+            return ok({ ok: true });
+          }
+          if (body.action === 'update') {
+            const record = (db.external_database_connections ?? []).find((c) => c.id === body.id && c.owner_id === me);
+            if (!record) return failRequest('Connection not found or you do not have access to it.', 404);
+            if ((db.external_database_connections ?? []).some((c) => c.project_id === body.project_id && c.id !== body.id)) return failRequest('Each project can have one external PostgreSQL connection.', 409);
+            Object.assign(record, { name: body.name, project_id: body.project_id, updated_at: now() });
+            if (body.connection_string) Object.assign(record, { last_tested_at: now(), last_test_status: 'passed' });
+            save(db);
+            return ok({ ok: true });
+          }
+          if (body.action === 'delete') {
+            const before = (db.external_database_connections ?? []).length;
+            db.external_database_connections = (db.external_database_connections ?? []).filter((c) => !(c.id === body.id && c.owner_id === me));
+            if (db.external_database_connections.length === before) return failRequest('Connection not found or you do not have access to it.', 404);
+            save(db);
+            return ok({ ok: true });
+          }
+          return failRequest('Choose a valid database action.');
+        }
         if (name === 'billing-summary') {
           return { data: { enabled: true, card: { brand: 'visa', last4: '4242', exp: '12/30' }, subscriptions: [{ name: 'Starter', status: 'active', amount: 9, currency: 'eur', renews_at: '2027-01-17T00:00:00Z', cancel_at_period_end: false }], invoices: [{ number: 'FBNEX-0001', date: '2026-12-17T00:00:00Z', total: 9, currency: 'eur', status: 'paid', pdf: 'https://example.test/invoice.pdf', url: null }] }, error: null };
         }

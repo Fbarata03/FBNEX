@@ -289,26 +289,71 @@ async function deployments(ctx) {
 }
 
 async function databases(ctx) {
-  const header = PageHeader({ title: 'Databases', description: 'Managed PostgreSQL and Redis, reachable from your services over the private network.' });
+  const header = PageHeader({ title: 'Databases', description: 'Managed PostgreSQL and Redis, or a PostgreSQL database hosted outside FBNEX.' });
   if (!ctx.live) return header + Card({ body: EmptyState({ iconName: 'databases', title: 'No databases yet', text: 'Databases are created inside a project. Create a project first, then add PostgreSQL or Redis to it.', actions: createProjectButton() }), bodyClass: '' });
-  const list = await api.listDatabases();
-  if (!list.length) return header + Card({ body: EmptyState({ iconName: 'databases', title: 'No databases yet', text: 'Open a project and add a PostgreSQL or Redis service to it.', actions: Button({ label: 'Go to Projects', variant: 'primary', iconName: 'projects', href: '#/projects' }) }), bodyClass: '' });
-  const metrics = await api.latestMetrics(list.filter((d) => d.status === 'running').map((d) => d.id)).catch(() => ({}));
-  const backups = await api.latestBackups(list.map((d) => d.id)).catch(() => ({}));
+  const [list, external, projects] = await Promise.all([
+    api.listDatabases(),
+    api.listExternalDatabases(),
+    api.listProjects(),
+  ]);
+  const metrics = list.length ? await api.latestMetrics(list.filter((d) => d.status === 'running').map((d) => d.id)).catch(() => ({})) : {};
+  const backups = list.length ? await api.latestBackups(list.map((d) => d.id)).catch(() => ({})) : {};
   const backupCell = (d) => {
     const b = backups[d.id];
     if (!b) return `<span class="muted">${d.status === 'running' ? 'First backup within a day' : 'None'}</span>`;
     return `${timeTag(b.created_at)} <span class="muted">· ${formatBytes(b.size_bytes)}</span><br><button class="btn btn--ghost btn--sm" type="button" data-action="download-backup" data-path="${escapeHtml(b.path)}">Download</button>`;
   };
-  const note = 'Backed up every day to private storage outside the server, kept 7 days. You can download a backup here; to restore one, ask on the Help page. Each database runs in its own container with a persistent volume, on the private network of its project. Services of that project receive its address as <span class="mono">DATABASE_URL</span> (PostgreSQL) or <span class="mono">REDIS_URL</span> (Redis); it is never reachable from the internet.';
-  return header + `<div class="note" role="note">${icon('info', 'sm')}<span>${note}</span></div>` + Card({ body: `<div class="table-wrap"><table class="table">
+  const note = 'Managed databases are backed up every day to private storage outside the server, kept 7 days. You can download a backup here; to restore one, ask on the Help page. Each database runs in its own container with a persistent volume, on the private network of its project. Services of that project receive its address as <span class="mono">DATABASE_URL</span> (PostgreSQL) or <span class="mono">REDIS_URL</span> (Redis); it is never reachable from the internet.';
+  const managedBody = list.length ? `<div class="table-wrap"><table class="table">
       <thead><tr><th scope="col">Name</th><th scope="col">Engine</th><th scope="col">Project</th><th scope="col">Status</th><th scope="col">Last backup</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
       <tbody>${list.map((d) => `<tr>
         <td><strong>${escapeHtml(d.name)}</strong></td><td>${escapeHtml(kindLabel(d.kind))}</td>
         <td><a class="link" href="#/projects/${escapeHtml(d.project?.id ?? '')}">${escapeHtml(d.project?.name ?? '')}</a></td>
         <td>${statusBadge(SERVICE_STATUS, d.status)}${d.status === 'running' ? usageLine(metrics[d.id]) : ''}</td>
         <td>${backupCell(d)}</td>
-        <td class="table__actions"><div class="btn-row btn-row--end"><button class="btn btn--sm" type="button" data-action="deploy-service" data-id="${escapeHtml(d.id)}" data-name="${escapeHtml(d.name)}">${d.status === 'running' ? 'Restart' : 'Provision'}</button><button class="btn btn--ghost btn--sm" type="button" data-action="service-variables" data-id="${escapeHtml(d.id)}" data-name="${escapeHtml(d.name)}" data-kind="${escapeHtml(d.kind)}">Connection</button></div></td></tr>`).join('')}</tbody></table></div>`, bodyClass: '' });
+        <td class="table__actions"><div class="btn-row btn-row--end"><button class="btn btn--sm" type="button" data-action="deploy-service" data-id="${escapeHtml(d.id)}" data-name="${escapeHtml(d.name)}">${d.status === 'running' ? 'Restart' : 'Provision'}</button><button class="btn btn--ghost btn--sm" type="button" data-action="service-variables" data-id="${escapeHtml(d.id)}" data-name="${escapeHtml(d.name)}" data-kind="${escapeHtml(d.kind)}">Connection</button></div></td></tr>`).join('')}</tbody></table></div>` : EmptyState({
+    iconName: 'databases',
+    title: 'No managed databases yet',
+    text: 'Open a project and add a PostgreSQL or Redis service to it.',
+    actions: Button({ label: 'Go to Projects', variant: 'primary', iconName: 'projects', href: '#/projects' }),
+  });
+  const managedCard = Card({
+    title: 'Managed databases',
+    description: 'Databases hosted and backed up by FBNEX.',
+    body: managedBody,
+    bodyClass: list.length ? '' : 'card__body',
+  });
+  const externalBody = external.length ? `<div class="table-wrap"><table class="table">
+      <thead><tr><th scope="col">Name</th><th scope="col">Project</th><th scope="col">Test status</th><th scope="col">Last tested</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody>${external.map((connection) => `<tr>
+        <td><strong>${escapeHtml(connection.name)}</strong></td>
+        <td><a class="link" href="#/projects/${escapeHtml(connection.project_id)}">${escapeHtml(connection.project_name)}</a></td>
+        <td>${connection.last_test_status === 'passed' ? Badge('Test passed', 'success') : connection.last_test_status === 'failed' ? Badge('Test failed', 'danger') : Badge('Not tested')}</td>
+        <td>${connection.last_tested_at ? timeTag(connection.last_tested_at) : 'Not tested'}</td>
+        <td class="table__actions"><div class="btn-row btn-row--end">
+          <button class="btn btn--ghost btn--sm" type="button" data-action="retest-external-database" data-id="${escapeHtml(connection.id)}">Test again</button>
+          <button class="btn btn--sm" type="button" data-action="edit-external-database" data-id="${escapeHtml(connection.id)}">Edit</button>
+          <button class="btn btn--ghost btn--sm" type="button" data-action="disconnect-external-database" data-id="${escapeHtml(connection.id)}" data-name="${escapeHtml(connection.name)}">Disconnect</button>
+        </div></td>
+      </tr>`).join('')}</tbody></table></div>` : EmptyState({
+    iconName: 'databases',
+    title: 'No external PostgreSQL connections yet',
+    text: projects.length ? 'Add one to provide DATABASE_URL to services in a project.' : 'Create a project first, then add an external PostgreSQL connection.',
+    actions: projects.length ? '' : createProjectButton(),
+  });
+  const externalCard = Card({
+    title: 'External PostgreSQL',
+    description: 'One connection per project. It does not use your managed database quota.',
+    headerRight: projects.length ? Button({ label: 'Connect external database', variant: 'primary', iconName: 'plus', action: 'add-external-database' }) : '',
+    body: externalBody,
+    bodyClass: external.length ? '' : 'card__body',
+  });
+  const externalNote = 'The external connection is encrypted and never shown after saving. It becomes <span class="mono">DATABASE_URL</span> for the project application services on their next deployment, overriding a managed PostgreSQL URL. FBNEX does not back up external databases. After disconnecting, redeploy services to remove the old value from running deployments.';
+  return header
+    + `<div class="note" role="note">${icon('info', 'sm')}<span>${note}</span></div>`
+    + managedCard
+    + `<div class="note" role="note">${icon('info', 'sm')}<span>${externalNote}</span></div>`
+    + externalCard;
 }
 
 async function domains(ctx) {
@@ -918,6 +963,21 @@ export function domainForm(services) {
       <small class="field__error" id="domain-host-error" hidden></small></div>
     <div class="field"><label for="domain-service">Web service</label>
       <select id="domain-service" name="service_id">${services.map((s) => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)} (${escapeHtml(s.project?.name ?? '')})</option>`).join('')}</select></div>`;
+}
+
+export function externalDatabaseForm(projects, connection = null) {
+  const projectId = connection?.project_id ?? projects[0]?.id ?? '';
+  return `<div class="field"><label for="external-database-name">Connection name</label>
+      <input id="external-database-name" name="name" type="text" required maxlength="80" value="${escapeHtml(connection?.name ?? '')}" autocomplete="off" aria-describedby="external-database-name-error">
+      <small class="field__error" id="external-database-name-error" hidden></small></div>
+    <div class="field"><label for="external-database-project">Project</label>
+      <select id="external-database-project" name="project_id" required aria-describedby="external-database-project-error">${projects.map((project) => `<option value="${escapeHtml(project.id)}"${project.id === projectId ? ' selected' : ''}>${escapeHtml(project.name)}</option>`).join('')}</select>
+      <small class="field__error" id="external-database-project-error" hidden></small></div>
+    <div class="field"><label for="external-database-connection">${connection ? 'Replace connection URL (optional)' : 'PostgreSQL connection URL'}</label>
+      <input id="external-database-connection" name="connection_string" type="password" ${connection ? '' : 'required'} maxlength="4096" autocomplete="new-password" spellcheck="false" placeholder="postgresql://user:password@host:5432/database" aria-describedby="external-database-connection-hint">
+      <small id="external-database-connection-hint">${connection ? 'Leave blank to keep the saved URL. The saved URL is never displayed.' : 'Paste the PostgreSQL URL from your provider. FBNEX requires a public host and verified TLS, and encrypts the URL before saving it.'}</small></div>
+    <div class="field"><button class="btn" type="button" data-action="test-external-database">Test connection</button>
+      <small id="external-database-test-status" role="status" aria-live="polite"></small></div>`;
 }
 
 /* ------------------------------------------------------------ routes */

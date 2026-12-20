@@ -21,8 +21,8 @@ Builds and runs FBNEX services in containers. One Node.js process (no dependenci
 5. **Health check.** A web service must answer HTTP (any status below 500) within 90 s; a worker must still be running after 10 s.
 6. **Traffic switch.** Only then does the built-in proxy route the service's address to the new container. The previous deployment becomes `superseded` and its container is removed. If anything fails, the new container is removed and **the previous deployment keeps serving** (automatic rollback).
 7. **Logs.** Build output and the running container's output are stored in `deployment_logs` and shown on the dashboard Logs page.
-8. **Variables.** A service runs with its own variables (dashboard, Variables) plus the connection URLs of the databases in its project, passed through an env file so values never show in the process list.
-9. **Databases.** PostgreSQL 16 and Redis 7 run in one container each with a persistent volume, on the private Docker network of the project (`fbnex-net-<project>`), reachable by service name. Their URL is stored as a managed variable (`DATABASE_URL`, `REDIS_URL`); a redeploy keeps the password and the data. They are never published.
+8. **Variables.** A service runs with its own variables (dashboard, Variables) plus the connection URLs of the databases in its project, passed through an env file so values never show in the process list. An external PostgreSQL connection takes precedence over a managed PostgreSQL URL for `DATABASE_URL`.
+9. **Managed databases.** PostgreSQL 16 and Redis 7 run in one container each with a persistent volume, on the private Docker network of the project (`fbnex-net-<project>`), reachable by service name. Their URL is stored as a managed variable (`DATABASE_URL`, `REDIS_URL`); a redeploy keeps the password and the data. They are never published.
 10. **Monitoring.** Every 30 s the engine stores CPU, memory and restart counts of each container (`service_metrics`, kept 24 h).
 11. **Custom domains.** Every minute the engine resolves each domain; when it points at `ENGINE_PUBLIC_IP` it becomes active, the proxy routes it and Caddy issues its certificate on the first visit.
 12. **Cleanup.** Containers and volumes of services deleted in the dashboard are removed; every 6 hours old build cache and unused images are pruned.
@@ -36,6 +36,23 @@ Rollback by hand: on the dashboard Deployments page, **Roll back** on a replaced
 ## Addresses
 
 Each web service gets one address from `ENGINE_URL_TEMPLATE`, where `{route}` is the site's unique public name (`services.slug`, TD-24). On the cloud server that is `https://{route}.fbnex.com` (a wildcard DNS record `*.fbnex.com` points at it); with no domain, `https://{route}.<ip with dashes>.sslip.io` works too; on a development machine the default is `http://{route}.localhost:8088` (browsers resolve `*.localhost` to that machine).
+
+## External PostgreSQL connections
+
+In the dashboard, open **Databases**, add a connection to a project, provide a display name and a standard `postgres://` or `postgresql://` URL, then test and save it. Each project can have one external connection because applications receive it through the single `DATABASE_URL` variable. The connection is AES-GCM encrypted in Supabase; the dashboard only receives its name and test status. The engine retrieves the URL server-side when deploying and supplies it to the application as `DATABASE_URL`. Disconnecting removes the saved connection, but already-running containers retain their current environment until redeployed.
+
+The connection test requires a publicly resolvable host and verified TLS, and rejects private, loopback, link-local and reserved addresses. At deploy time the hostname is checked again. The engine host's Docker firewall blocks private IPv4/IPv6 ranges, prevents containers from reaching host services, and preserves traffic between containers on the same project bridge. Rerun `infra/engine-server/setup.sh` on an existing engine host to install these rules. External databases do not count against FBNEX's managed database quota; the FBNEX hosting, deployment and management plan still applies.
+
+For a Supabase project, apply the migration, set a persistent 32-byte encryption key, and deploy both Edge Functions:
+
+```bash
+supabase db push --workdir infra --project-ref <project-ref>
+supabase secrets set --workdir infra --yes --project-ref <project-ref> EXTERNAL_DATABASE_ENCRYPTION_KEY="$(openssl rand -base64 32)"
+supabase functions deploy --no-verify-jwt --use-api external-databases --workdir infra --project-ref <project-ref>
+supabase functions deploy --no-verify-jwt --use-api external-database-runtime --workdir infra --project-ref <project-ref>
+```
+
+The runtime function disables gateway JWT verification because it authenticates the engine's service-role bearer key itself, including `sb_secret_...` keys, by checking its access to the service-only connection table. Keep the encryption key stable: changing it without first re-encrypting saved connections makes them unreadable. Apply the migration, set the secret and deploy both functions before updating/restarting the engine; then publish the dashboard with the matching UI and translations.
 
 ## Run it in the cloud
 
@@ -85,5 +102,4 @@ Build detection, log cleaning and the whole deployment flow (build, health check
 ## Limits now
 
 - One engine, one machine; deployments are built one at a time.
-- No environment variables per service yet, no custom domains or HTTPS (both need the public entry point above).
-- Databases (PostgreSQL, Redis) are not provisioned yet.
+- One external PostgreSQL connection per project; MySQL and other external database engines are not supported yet.

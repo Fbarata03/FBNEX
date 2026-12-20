@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { detectBuild, APP_PORT } from './detect.mjs';
-import { createLogWriter } from './logs.mjs';
+import { createLogWriter, sanitizeSensitiveText } from './logs.mjs';
 import { createRuntime, containerLimits, DATABASE_KINDS, envFile } from './runtime.mjs';
 
 const execFileP = promisify(execFile);
@@ -212,7 +212,8 @@ export function createEngine({ sb, docker, dockerStream, followLogs, github, pro
       const publish = service.kind === 'web' ? ['-p', `127.0.0.1::${APP_PORT}`] : [];
       const network = await runtime.ensureNetwork(service.project_id);
       // Variables go through a file, so their values never appear in the process list.
-      const variables = await runtime.variablesFor(service);
+      const externalDatabaseUrl = DATABASE_KINDS.includes(service.kind) ? null : await sb.externalDatabaseUrl(service.project_id);
+      const variables = await runtime.variablesFor(service, externalDatabaseUrl);
       const envPath = join(workDir, 'service.env');
       writeFileSync(envPath, envFile(variables), { mode: 0o600 });
       if (Object.keys(variables).length) log.system(`Environment variables: ${Object.keys(variables).sort().join(', ')}`);
@@ -241,14 +242,15 @@ export function createEngine({ sb, docker, dockerStream, followLogs, github, pro
       log.system(url ? `Live at ${url}` : 'Worker is running.');
       await pruneImages(service, image);
     } catch (error) {
-      log.system(`Deployment failed: ${error.message}`);
+      const failure = sanitizeSensitiveText(error instanceof Error ? error.message : 'Unexpected deployment error.').slice(0, 1000);
+      log.system(`Deployment failed: ${failure}`);
       if (started && !DATABASE_KINDS.includes(service.kind)) {
         runtimeLogs.get(service.id)?.stop();
         runtimeLogs.delete(service.id);
         await docker(['rm', '-f', container]).catch(() => {});
         await reattachLive(service);
       }
-      await setDeployment(deployment.id, { status: 'failed', error: error.message.slice(0, 1000), finished_at: new Date().toISOString() });
+      await setDeployment(deployment.id, { status: 'failed', error: failure, finished_at: new Date().toISOString() });
       const live = await sb.select('deployments', `service_id=eq.${service.id}&status=eq.live&select=id`);
       await setService(service.id, live.length ? 'running' : 'failed');
       if (live.length) log.system('The previous deployment keeps serving traffic.');
