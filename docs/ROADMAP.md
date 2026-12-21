@@ -97,6 +97,8 @@ Phases are done in order. A phase is finished only when its checks pass and the 
 - [ ] Cron jobs; restoring a backup from the dashboard (manual for now)
 - [ ] Stronger isolation for untrusted customers (gVisor or one VM per customer) and per-service disk quotas
 - [ ] More than one engine server
+- [ ] **Before the first yearly renewal (no earlier than December 2027):** an email from the engine through Resend 30 days before a Site yearly plan renews, with the date, the amount (36 €) and how to cancel. Stripe's own renewal reminder is off because it would reach monthly customers every month; check the rules on reminders before automatic renewal in the customer's country.
+- [ ] When customers ask for it: paste a whole `.env` into Variables; import a database dump; a "2 days left" trial email.
 
 ## Later
 
