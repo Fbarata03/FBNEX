@@ -1,6 +1,8 @@
 // Emails to customers about their sites, sent through Resend (https://resend.com/docs/api-reference).
 // Without RESEND_API_KEY nothing is sent. A failed email is logged and never stops a deployment.
 const DASHBOARD = 'https://fbnex.com/apps/dashboard/';
+// Customers reach FBNEX through the Help page (answered by the assistant, then by an administrator), never by email.
+export const HELP = `${DASHBOARD}#/support`;
 
 export function createMailer({ apiKey, from = 'FBNEX <avisos@fbnex.com>', fetchImpl = fetch, log = console } = {}) {
   async function send({ to, subject, text, html }) {
@@ -32,9 +34,9 @@ function layout({ title, lines, button }) {
 <tr><td style="font-size:22px;font-weight:700;color:#ffffff;padding-bottom:12px">${escape(title)}</td></tr>
 ${lines.map((l) => `<tr><td style="font-size:15px;line-height:1.6;color:#c9ccd3;padding-bottom:10px">${escape(l)}</td></tr>`).join('')}
 <tr><td style="padding-top:14px"><a href="${escape(button.href)}" style="display:inline-block;background:#ff7a1a;color:#1a0c02;text-decoration:none;font-weight:600;padding:12px 22px;border-radius:999px">${escape(button.label)}</a></td></tr>
-<tr><td style="font-size:12px;color:#8b909c;padding-top:24px">Recebes este email porque tens um site na FBNEX. Precisas de ajuda? Escreve na página Ajuda do painel.</td></tr>
+<tr><td style="font-size:12px;color:#8b909c;padding-top:24px">Recebes este email porque tens um site na FBNEX. Não respondas a este email: para falar connosco, abre a <a href="${HELP}" style="color:#ffb27a">página Ajuda</a> no painel.</td></tr>
 </table></td></tr></table></body></html>`;
-  const text = `${title}\n\n${lines.join('\n')}\n\n${button.label}: ${button.href}\n\nFBNEX`;
+  const text = `${title}\n\n${lines.join('\n')}\n\n${button.label}: ${button.href}\n\nPara falar connosco, abre a página Ajuda: ${HELP}\n\nFBNEX`;
   return { html, text };
 }
 

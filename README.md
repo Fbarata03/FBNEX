@@ -14,7 +14,7 @@ Portuguese hosting for websites and apps: drop a folder or connect GitHub, and t
 - Own domains with automatic HTTPS, a fixed outbound IP add-on, logs, usage and a read-only activity history of the last 90 days.
 - Plans in euros (Site 4 € or 36 € a year, Starter 9 €, Pro 19 €, Business 39 €) paid through Stripe; Site and Starter start with 7 free days; the Plans page says when the plan renews.
 - No manual approval: every account publishes with a plan; an administrator can block one that breaks the rules.
-- Help page with an automatic first answer from an open-source assistant; Portuguese by default, English optional.
+- Help page (the one way customers contact FBNEX, linked from every email) with an automatic first answer from an open-source assistant; Portuguese by default, English optional.
 - Emails to customers when a site goes live or a publish fails (Resend, from avisos@fbnex.com); payment emails and receipts from Stripe.
 
 ## Folder map

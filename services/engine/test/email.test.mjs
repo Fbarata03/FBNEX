@@ -37,6 +37,7 @@ test('the emails are in Portuguese and escape what customers typed', () => {
   assert.match(live.subject, /está no ar/);
   assert.ok(live.html.includes('&lt;b&gt;loja&lt;/b&gt;') && !live.html.includes('<b>loja</b>'));
   assert.ok(live.text.includes('https://loja.fbnex.com'));
+  assert.ok(live.html.includes('https://fbnex.com/apps/dashboard/#/support') && live.text.includes('#/support'), 'customers are sent to the Help page, not to an email address');
   const failed = deployFailedEmail({ name: '', site: 'api', reason: 'The build failed', deploymentId: 'dep-1', stillLive: true });
   assert.match(failed.subject, /falhou/);
   assert.ok(failed.html.includes('#/logs/dep-1') && failed.text.includes('A versão anterior continua no ar'));
