@@ -28,6 +28,8 @@ npm install
 npm test
 ```
 
+GitHub Actions runs the same checks on every push (security tests, engine tests, syntax and type checks, browser tests).
+
 ## More
 
 Security audit (18 Dec 2026) and full technical notes, decisions and history: [docs/DETAILS.md](docs/DETAILS.md), [docs/ROADMAP.md](docs/ROADMAP.md).
