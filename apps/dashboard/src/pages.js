@@ -415,8 +415,8 @@ async function settings(ctx) {
   const storage = await api.myStorage().catch(() => null);
   const storageLine = storage ? `<p class="muted" style="margin:0 0 16px">Uploaded files: ${formatBytes(Number(storage.used_bytes))} of ${formatBytes(Number(storage.limit_bytes))}.</p>` : '';
   const access = p.can_deploy
-    ? `Deploy access: approved, up to ${escapeHtml(String(p.service_limit))} services running at once.`
-    : 'Deploy access: waiting for review. You can set up projects now; running code on FBNEX starts once your account is approved.';
+    ? `Publishing: on, up to ${escapeHtml(String(p.service_limit))} parts running at once.`
+    : 'Publishing is paused for this account. Write to us on the Help page to know why.';
   const account = Card({ title: 'Account', headerRight: Badge('Signed in', 'success'), body: `<p class="muted" style="margin:0 0 8px">Signed in as ${escapeHtml(p.email)}.</p><p class="muted" style="margin:0 0 8px">${access}</p>${storageLine}
       <div class="btn-row">${Button({ label: 'Send password reset email', iconName: 'lock', action: 'reset-password' })}${Button({ label: 'Sign out', action: 'sign-out', variant: 'ghost' })}</div>` });
   const language = Card({ title: 'Language', description: 'Choose the language of the dashboard.', body: `<div class="btn-row">${[['pt', 'Português'], ['en', 'English']].map(([code, label]) => `<button class="btn btn--sm${lang === code ? ' btn--primary' : ''}" type="button" data-action="set-lang" data-lang="${code}" aria-pressed="${lang === code}" data-no-translate>${label}</button>`).join('')}</div>` });
@@ -425,7 +425,7 @@ async function settings(ctx) {
 
 /** The getting-started guide: what FBNEX runs, how, and its current limits. */
 const GUIDE = [
-  ['Your account', `<p>Create an account and confirm your email. You can look around and set up projects straight away. To publish, choose a plan on the Plans page: Starter starts with 7 free days (we ask for a card and charge only from day 8); Pro and Business are paid at once. Choosing a plan with a card lets you publish immediately.</p>`],
+  ['Your account', `<p>Create an account and confirm your email. You can look around and set up projects straight away. To publish, choose a plan on the Plans page: Site and Starter start with 7 free days (we ask for a card and charge only from day 8); Pro and Business are paid at once. You can publish as soon as you choose.</p>`],
   ['Projects and services', `<p>A project groups the parts of one application. Add a <strong>web service</strong> (a site or an API), a <strong>worker</strong> (runs in the background), or a <strong>PostgreSQL</strong> or <strong>Redis</strong> database.</p>`],
   ['Deploying from GitHub', `<p>In Settings, connect GitHub and choose the repository of each project; every push to its default branch then deploys on its own. A public repository also works by typing <span class="mono">owner/repository</span> on the service and pressing <strong>Deploy</strong>.</p>
     <p>FBNEX uses the <span class="mono">Dockerfile</span> of the repository, or recognises Node.js (<span class="mono">package.json</span> with a <span class="mono">start</span> or <span class="mono">build</span> script), Python (<span class="mono">requirements.txt</span> with a <span class="mono">Procfile</span>, <span class="mono">main.py</span> or <span class="mono">app.py</span>), Go (<span class="mono">go.mod</span>) and static sites (<span class="mono">index.html</span>). Your app must listen on <span class="mono">0.0.0.0</span> and the port in the <span class="mono">PORT</span> variable.</p>
@@ -505,10 +505,10 @@ async function admin(ctx) {
       <input type="number" min="0" max="10000" step="50" value="${escapeHtml(String(a.storage_limit_mb))}" data-limit="storage" aria-label="Storage in MB"><span class="muted">MB</span>
       <button class="btn btn--sm" type="button" data-action="admin-limits" data-id="${escapeHtml(a.id)}" data-name="${escapeHtml(a.display_name)}">Save</button>
     </div></td>
-    <td>${a.can_deploy ? Badge('Approved', 'success') : Badge('Waiting', 'warning')}</td>
-    <td class="table__actions">${a.id === ctx.profile.id ? '' : `<button class="btn btn--sm${a.can_deploy ? ' btn--ghost' : ' btn--primary'}" type="button" data-action="admin-access" data-id="${escapeHtml(a.id)}" data-allow="${a.can_deploy ? 'false' : 'true'}" data-name="${escapeHtml(a.display_name)}">${a.can_deploy ? 'Withdraw' : 'Approve'}</button>`}</td></tr>`;
+    <td>${a.can_deploy ? Badge('Can publish', 'success') : Badge('Blocked', 'warning')}</td>
+    <td class="table__actions">${a.id === ctx.profile.id ? '' : `<button class="btn btn--sm${a.can_deploy ? ' btn--ghost' : ' btn--primary'}" type="button" data-action="admin-access" data-id="${escapeHtml(a.id)}" data-allow="${a.can_deploy ? 'false' : 'true'}" data-name="${escapeHtml(a.display_name)}">${a.can_deploy ? 'Block' : 'Allow'}</button>`}</td></tr>`;
   const accountsCard = Card({
-    title: 'Accounts', description: waiting ? `${waiting} waiting for approval` : 'Nobody is waiting',
+    title: 'Accounts', description: waiting ? `${waiting} blocked` : 'Nobody is blocked',
     body: `<div class="table-wrap"><table class="table"><thead><tr><th scope="col">Account</th><th scope="col">Created</th><th scope="col">Plan</th><th scope="col">Projects / running</th><th scope="col">Limits (parts, storage)</th><th scope="col">Can publish</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead><tbody>${accounts.map(account).join('')}</tbody></table></div>`,
     bodyClass: '',
   });
@@ -587,7 +587,7 @@ function daysLeft(until) {
 function planStatus(profile) {
   if (!profile) return 'Start with a 7-day free trial. No card needed.';
   if (profile.plan === 'trial') return `Free trial of the Starter plan: ${daysLeft(profile.trial_ends_at)}. Choose a plan to keep your sites online.`;
-  if (profile.plan === 'free') return 'Choose a plan to publish your sites. Starter starts with 7 free days: we ask for a card and charge only from day 8.';
+  if (profile.plan === 'free') return 'Choose a plan to publish your sites. Site and Starter start with 7 free days: we ask for a card and charge only from day 8.';
   const renews = profile.plan_renews_at ? ` Renews on ${new Date(profile.plan_renews_at).toLocaleDateString('en-GB')}.` : '';
   return `${PLAN_NAMES[profile.plan] ?? profile.plan} plan.${renews}`;
 }
@@ -602,7 +602,7 @@ function overLimitNotice(usage) {
 
 const inDays = (n) => new Date(Date.now() + n * 86_400_000).toLocaleDateString(document.documentElement.lang || 'pt-PT', { day: 'numeric', month: 'long' });
 const isPaid = (p) => ['starter', 'pro', 'business'].includes(p?.plan);
-/** Whether the account may publish now: a plan (or the old trial) and approval. */
+/** Whether the account may publish now: a plan (or the old trial), and not blocked by an administrator. */
 export const canPublish = (p) => !p || p.is_admin || (p.can_deploy && p.plan !== 'free');
 
 /**
@@ -613,14 +613,14 @@ function accountStatus(p) {
   if (!p || p.is_admin) return '';
   const box = (tone, title, text, action) => `<section class="account-state account-state--${tone}" aria-labelledby="account-state-title"><div><h2 id="account-state-title">${escapeHtml(title)}</h2><p>${escapeHtml(text)}</p></div>${action}</section>`;
   if (p.plan === 'free' && !p.stripe_customer_id && !p.trial_ends_at) {
-    return box('start', 'Start your plan to publish', `You can look around and prepare projects now. To publish, start Starter with 7 free days: we ask for your card now and the first charge is on ${inDays(7)}.`,
-      '<button class="btn btn--primary" type="button" data-action="choose-plan" data-plan="starter"><span>Start 7 free days</span></button>');
+    return box('start', 'Start your plan to publish', `You can look around and prepare projects now. To publish, choose Site (4 €) or Starter (9 €) with 7 free days: we ask for your card now and the first charge is on ${inDays(7)}.`,
+      Button({ label: 'Start 7 free days', variant: 'primary', href: '#/plans' }));
   }
   if (p.plan === 'free') {
     return box('ended', 'Your free trial has ended', 'Your sites are offline, but their files and databases are kept. Choose a plan to publish them again.', Button({ label: 'See plans', variant: 'primary', href: '#/plans' }));
   }
   if (!p.can_deploy) {
-    return box('waiting', 'Your account is waiting for approval', 'You can prepare projects now. Publishing opens when we approve the account, usually the same day; choosing a plan with a card approves it at once.', Button({ label: 'See plans', href: '#/plans' }));
+    return box('waiting', 'Publishing is paused for your account', 'Your sites and data are kept. Write to us on the Help page to know why and how to publish again.', Button({ label: 'Open Help', href: '#/support' }));
   }
   if (p.plan === 'trial') {
     // A running trial is a slim line, not a card: the page belongs to publishing.

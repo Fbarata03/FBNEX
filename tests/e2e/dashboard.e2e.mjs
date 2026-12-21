@@ -139,11 +139,11 @@ try {
   check('second service added', true);
   check('the web service offers Deploy and the database Provision', (await ev(`[...document.querySelectorAll('[data-action="deploy-service"]')].map((b) => b.textContent).join(',')`)) === 'Deploy,Provision');
   await shot('live-project-detail');
-  // 6a. An account that is not approved yet is told so in plain words.
+  // 6a. An account an administrator blocked is told so in plain words.
   await ev(`(() => { const db = JSON.parse(sessionStorage.getItem('fake-supabase-db')); db.profiles.forEach((p) => { p.can_deploy = false; }); sessionStorage.setItem('fake-supabase-db', JSON.stringify(db)); })()`);
   await click('[data-action="deploy-service"]');
   await waitFor(`!document.querySelector('#toast').hidden`, 'refusal toast');
-  check('an unapproved account sees why it cannot deploy', /waiting for deploy access/.test(await text('#toast')));
+  check('a blocked account sees why it cannot deploy', /Publishing is paused for your account/.test(await text('#toast')));
   await ev(`(() => { const db = JSON.parse(sessionStorage.getItem('fake-supabase-db')); db.profiles.forEach((p) => { p.can_deploy = true; }); sessionStorage.setItem('fake-supabase-db', JSON.stringify(db)); })()`);
   // 6b. Deploy queues a deployment for the Cloud Engine and its logs page waits for it.
   const projectHash = await ev('location.hash');
@@ -289,16 +289,16 @@ try {
   await ev(`location.hash = '#/support'`);
   await waitFor(`document.querySelector('.support-item__reply--assistant')`, 'assistant answer');
   check('the assistant answer is shown as automatic', (await text('.support-item__reply--assistant')).includes('Abre os Registos do site.') && !(await ev(`document.querySelector('.support-item__waiting')`)));
-  // 12d. An administrator approves accounts from the Administration page.
+  // 12d. An administrator allows a blocked account again from the Administration page.
   await ev(`(() => { const db = JSON.parse(sessionStorage.getItem('fake-supabase-db')); db.profiles.forEach((p) => { p.is_admin = true; }); db.users.push({ id: 'u-waiting', email: 'new@test.dev', password: 'x' }); db.profiles.push({ id: 'u-waiting', display_name: 'Nova Conta', created_at: new Date().toISOString(), can_deploy: false, service_limit: 3 }); sessionStorage.setItem('fake-supabase-db', JSON.stringify(db)); })()`);
   await send('Page.reload');
   await waitFor(`document.querySelector('.nav__link[data-path="admin"]')`, 'admin link');
   await ev(`location.hash = '#/admin'`);
   await waitFor(`document.querySelector('[data-action="admin-access"]')`, 'admin page');
-  check('the administration page lists the account waiting for approval', (await text('#content tbody tr .badge')) === 'Waiting' && (await text('[aria-labelledby="card-accounts"] .card__head p')) === '1 waiting for approval');
+  check('the administration page lists the blocked account', (await text('#content tbody tr .badge')) === 'Blocked' && (await text('[aria-labelledby="card-accounts"] .card__head p')) === '1 blocked');
   await click('[data-action="admin-access"]');
-  await waitFor(`document.querySelector('[aria-labelledby="card-accounts"] .card__head p')?.textContent === 'Nobody is waiting'`, 'approved');
-  check('approving gives the account deploy access', await ev(`JSON.parse(sessionStorage.getItem('fake-supabase-db')).profiles.find((p) => p.id === 'u-waiting').can_deploy === true`));
+  await waitFor(`document.querySelector('[aria-labelledby="card-accounts"] .card__head p')?.textContent === 'Nobody is blocked'`, 'allowed');
+  check('allowing gives the account deploy access', await ev(`JSON.parse(sessionStorage.getItem('fake-supabase-db')).profiles.find((p) => p.id === 'u-waiting').can_deploy === true`));
   check('the administrator sees the server capacity', /3\.0 GB reserved of 23\.4 GB/.test(await text('.capacity__text')));
   check('the administrator sees the help request', (await text('[aria-labelledby="card-help-requests"] .card__head p')) === '1 open');
   await ev(`document.querySelector('.support-answer textarea').value = 'Já está resolvido.'`);

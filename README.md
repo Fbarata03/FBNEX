@@ -13,6 +13,7 @@ Portuguese hosting for websites and apps: drop a folder or connect GitHub, and t
 - Node.js, Python, Go, static sites or any Dockerfile; managed PostgreSQL and Redis with daily backups.
 - Own domains with automatic HTTPS, a fixed outbound IP add-on, logs, usage and a read-only activity history of the last 90 days.
 - Plans in euros (Site 4 € or 36 € a year, Starter 9 €, Pro 19 €, Business 39 €) paid through Stripe; Site and Starter start with 7 free days.
+- No manual approval: every account publishes with a plan; an administrator can block one that breaks the rules.
 - Help page with an automatic first answer from an open-source assistant; Portuguese by default, English optional.
 
 ## Folder map

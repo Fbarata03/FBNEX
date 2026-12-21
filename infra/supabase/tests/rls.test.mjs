@@ -352,7 +352,7 @@ test('an account whose access an administrator withdrew cannot run code, and can
   await rows(db, `update public.profiles set can_deploy = false where id = '${USER_B}'`);
   const [project] = await asUser(db, USER_B, () => rows(db, "insert into public.projects (name) values ('mine') returning id"));
   const [service] = await asUser(db, USER_B, () => rows(db, `insert into public.services (project_id, name, kind) values ('${project.id}', 'web', 'web') returning id`));
-  await assert.rejects(asUser(db, USER_B, () => db.query(`select public.request_deploy('${service.id}')`)), /waiting for deploy access/);
+  await assert.rejects(asUser(db, USER_B, () => db.query(`select public.request_deploy('${service.id}')`)), /Publishing is paused for your account/);
   await assert.rejects(asUser(db, USER_B, () => db.query(`update public.profiles set can_deploy = true where id = '${USER_B}'`)), /permission denied/);
   await assert.rejects(asUser(db, USER_B, () => db.query(`update public.profiles set service_limit = 100 where id = '${USER_B}'`)), /permission denied/);
   await assert.rejects(asUser(db, USER_B, () => db.query(`select public.check_deploy_allowed('${USER_B}', '${service.id}')`)), /permission denied/);

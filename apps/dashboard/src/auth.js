@@ -8,7 +8,7 @@ const submit = $('#auth-submit');
 
 const VIEWS = {
   'sign-in': { title: 'Sign in', lead: 'Welcome back to your FBNEX workspace.', button: 'Sign in', required: ['email', 'password'], passwordAutocomplete: 'current-password' },
-  'sign-up': { title: 'Create your account', lead: 'Create your account, then start Starter with 7 free days.', button: 'Create account', required: ['display-name', 'email', 'password'], passwordAutocomplete: 'new-password' },
+  'sign-up': { title: 'Create your account', lead: 'Create your account, then start Site or Starter with 7 free days.', button: 'Create account', required: ['display-name', 'email', 'password'], passwordAutocomplete: 'new-password' },
   forgot: { title: 'Reset your password', lead: 'We will email you a link to choose a new password.', button: 'Send reset link', required: ['email'] },
   'update-password': { title: 'Choose a new password', lead: 'Enter the new password for your account.', button: 'Save password', required: ['password'], passwordAutocomplete: 'new-password' },
 };
