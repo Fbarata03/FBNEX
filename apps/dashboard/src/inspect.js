@@ -14,7 +14,8 @@ export function parseRepository(input) {
 
 /** A name usable in an address: lowercase letters, digits and dashes, starting with a letter. */
 export function siteName(fullName) {
-  const base = fullName.split('/').pop().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '');
+  // A ZIP downloaded from GitHub holds "<repo>-main" (or "-master"): the address keeps the repository name.
+  const base = fullName.split('/').pop().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').replace(/(.)-(main|master)$/, '$1');
   const name = /^[a-z]/.test(base) ? base : `site-${base}`;
   return (name || 'site').slice(0, 40).replace(/-+$/, '');
 }

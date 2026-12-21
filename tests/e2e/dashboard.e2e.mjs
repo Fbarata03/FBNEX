@@ -339,7 +339,7 @@ try {
   const { execFileSync } = await import('node:child_process');
   fs.mkdirSync(path.join(outDir, 'my-site'), { recursive: true });
   fs.writeFileSync(path.join(outDir, 'my-site', 'index.html'), '<h1>Hello</h1>');
-  execFileSync(process.platform === 'win32' ? 'python' : 'python3', ['-c', 'import sys, zipfile, os; z = zipfile.ZipFile(sys.argv[1], "w"); z.write(os.path.join(sys.argv[2], "my-site", "index.html"), "my-site/index.html"); z.close()', zipPath, outDir]);
+  execFileSync(process.platform === 'win32' ? 'python' : 'python3', ['-c', 'import sys, zipfile, os; z = zipfile.ZipFile(sys.argv[1], "w"); z.write(os.path.join(sys.argv[2], "my-site", "index.html"), "my-site-main/index.html"); z.close()', zipPath, outDir]);
   await ev(`location.hash = '#/new'`);
   await waitFor(`document.querySelector('#wizard-zip')`, 'upload choice');
   const { root } = await send('DOM.getDocument', { depth: -1 });
@@ -347,7 +347,7 @@ try {
   await send('DOM.setFileInputFiles', { nodeId, files: [zipPath] });
   // Like a drop on Netlify: a static folder needs no answers, so it is published at once.
   await waitFor(`location.hash.startsWith('#/publishing/') && document.querySelector('.progress-track')`, 'publishing the upload', 15000);
-  check('a dropped static folder is published at once under its own name', await ev(`(() => { const db = JSON.parse(sessionStorage.getItem('fake-supabase-db')); return db.services.some((s) => s.name === 'my-site' && s.kind === 'web'); })()`));
+  check('a dropped static folder is published at once under its own name, without the -main of a GitHub ZIP', await ev(`(() => { const db = JSON.parse(sessionStorage.getItem('fake-supabase-db')); return db.services.some((s) => s.name === 'my-site' && s.kind === 'web'); })()`));
   check('the files are uploaded and their deployment is queued', await ev(`(() => { const db = JSON.parse(sessionStorage.getItem('fake-supabase-db')); const d = db.deployments.find((x) => x.source_path); return Boolean(d && d.status === 'queued' && db.uploads?.some((u) => u.bucket === 'uploads' && u.path === d.source_path)); })()`));
   // 12c. Anyone asks for help from the Help page.
   await ev(`location.hash = '#/support'`);
