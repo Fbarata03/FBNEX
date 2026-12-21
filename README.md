@@ -4,7 +4,7 @@
 
 Portuguese hosting for websites and apps: drop a folder or connect GitHub, and the site goes live with HTTPS at `name.fbnex.com` or your own domain.
 
-- **Website:** https://fbnex.com
+- **Website:** https://fbnex.com (English: https://fbnex.com/en/; features, pricing, docs, about and comparisons with Vercel, Netlify and Railway)
 - **Dashboard:** https://fbnex.com/apps/dashboard/
 
 ## What it does
@@ -21,7 +21,7 @@ Portuguese hosting for websites and apps: drop a folder or connect GitHub, and t
 
 - **Browser:** `apps/site` (fbnex.com, graphite with a dim orange glow), `apps/dashboard` (dashboard and sign-in, where the form and an orange panel swap sides; all text in Portuguese; passwords need 8 characters with letters and numbers).
 - **Server:** `services/engine` (Cloud Engine on Oracle), `infra/supabase` (database, migrations, functions), `infra/engine-server` (server setup).
-- **Around them:** `tests`, `docs`, `.github`, and `examples/database-test` (a small app to check a database from Neon, Supabase or FBNEX).
+- **Around them:** `tools/site-pages.mjs` (builds the public pages in Portuguese and English, the sitemap and `llms.txt`: run `npm run site:pages`), `tests`, `docs`, `.github`, and `examples/database-test` (a small app to check a database from Neon, Supabase or FBNEX).
 
 ## Run the tests
 

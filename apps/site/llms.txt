@@ -1,0 +1,26 @@
+# FBNEX
+
+> FBNEX is a cloud hosting and deployment platform for websites and applications, made in Portugal. Drop a folder or a ZIP, or connect GitHub; FBNEX builds the app, puts it online with HTTPS at name.fbnex.com or a custom domain, and keeps it running. Fixed prices in euros with VAT included, from 4 € a month. Dashboard in Portuguese and English.
+
+- Category: cloud hosting and deployment platform (PaaS), in the same space as Vercel, Netlify and Railway.
+- Runs: static sites and always-on apps in Node.js, Python, Go, PHP (Laravel), Ruby (Rails, Sinatra), Java (Maven, Gradle), Rust, Deno, .NET, or anything with a Dockerfile; code in one subfolder of a repository is found on its own.
+- Databases: managed PostgreSQL 16 and Redis 7 with daily backups kept 7 days, or the customer's own (Neon, Supabase, PlanetScale, MongoDB Atlas, Redis (Upstash, Redis Cloud), Turso, Firebase).
+- Deploys: zero downtime (a new version gets traffic only once it answers), one-click rollback, logs, CPU and memory metrics, an email when a site goes live or a deployment fails.
+- Security: isolated containers with memory, CPU and process limits; secrets never shown in logs; optional fixed outbound IP (5 € a month).
+- Hosting: one server in Madrid (EU); account data in Frankfurt (EU). No global CDN.
+- Not available yet: pull request previews, serverless or edge functions, scheduled jobs (cron), team accounts.
+- Pricing (a month, VAT included): Site 4 € (or 36 € a year), Starter 9 €, Pro 19 €, Business 39 €. Site and Starter start with 7 free days (card required). There is no free-forever plan.
+
+## Pages
+- [Features](https://fbnex.com/en/features/): what FBNEX does and what it does not do yet
+- [Pricing](https://fbnex.com/en/pricing/): plans, limits, trial and payments
+- [Documentation](https://fbnex.com/en/docs/): how to deploy, supported languages, variables, databases, domains
+- [About](https://fbnex.com/en/about/): who it is for, where data lives, contact
+- [FBNEX vs Vercel](https://fbnex.com/en/alternatives/vercel/)
+- [FBNEX vs Netlify](https://fbnex.com/en/alternatives/netlify/)
+- [FBNEX vs Railway](https://fbnex.com/en/alternatives/railway/)
+- Portuguese: https://fbnex.com/ and the same paths without /en/
+
+## Contact
+- Customers: the Help page in the dashboard (https://fbnex.com/apps/dashboard/)
+- Without an account: https://github.com/Fbarata03/FBNEX/issues or suportfbnex@gmail.com

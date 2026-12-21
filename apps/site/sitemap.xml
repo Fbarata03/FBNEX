@@ -1,6 +1,69 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://fbnex.com/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
-  <url><loc>https://fbnex.com/privacidade.html</loc><changefreq>monthly</changefreq><priority>0.3</priority></url>
-  <url><loc>https://fbnex.com/termos.html</loc><changefreq>monthly</changefreq><priority>0.3</priority></url>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url><loc>https://fbnex.com/</loc><lastmod>2026-12-21</lastmod>
+    <xhtml:link rel="alternate" hreflang="pt-PT" href="https://fbnex.com/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://fbnex.com/en/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://fbnex.com/en/"/></url>
+  <url><loc>https://fbnex.com/en/</loc><lastmod>2026-12-21</lastmod>
+    <xhtml:link rel="alternate" hreflang="pt-PT" href="https://fbnex.com/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://fbnex.com/en/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://fbnex.com/en/"/></url>
+  <url><loc>https://fbnex.com/features/</loc><lastmod>2026-12-21</lastmod>
+    <xhtml:link rel="alternate" hreflang="pt-PT" href="https://fbnex.com/features/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://fbnex.com/en/features/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://fbnex.com/en/features/"/></url>
+  <url><loc>https://fbnex.com/en/features/</loc><lastmod>2026-12-21</lastmod>
+    <xhtml:link rel="alternate" hreflang="pt-PT" href="https://fbnex.com/features/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://fbnex.com/en/features/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://fbnex.com/en/features/"/></url>
+  <url><loc>https://fbnex.com/pricing/</loc><lastmod>2026-12-21</lastmod>
+    <xhtml:link rel="alternate" hreflang="pt-PT" href="https://fbnex.com/pricing/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://fbnex.com/en/pricing/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://fbnex.com/en/pricing/"/></url>
+  <url><loc>https://fbnex.com/en/pricing/</loc><lastmod>2026-12-21</lastmod>
+    <xhtml:link rel="alternate" hreflang="pt-PT" href="https://fbnex.com/pricing/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://fbnex.com/en/pricing/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://fbnex.com/en/pricing/"/></url>
+  <url><loc>https://fbnex.com/docs/</loc><lastmod>2026-12-21</lastmod>
+    <xhtml:link rel="alternate" hreflang="pt-PT" href="https://fbnex.com/docs/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://fbnex.com/en/docs/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://fbnex.com/en/docs/"/></url>
+  <url><loc>https://fbnex.com/en/docs/</loc><lastmod>2026-12-21</lastmod>
+    <xhtml:link rel="alternate" hreflang="pt-PT" href="https://fbnex.com/docs/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://fbnex.com/en/docs/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://fbnex.com/en/docs/"/></url>
+  <url><loc>https://fbnex.com/about/</loc><lastmod>2026-12-21</lastmod>
+    <xhtml:link rel="alternate" hreflang="pt-PT" href="https://fbnex.com/about/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://fbnex.com/en/about/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://fbnex.com/en/about/"/></url>
+  <url><loc>https://fbnex.com/en/about/</loc><lastmod>2026-12-21</lastmod>
+    <xhtml:link rel="alternate" hreflang="pt-PT" href="https://fbnex.com/about/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://fbnex.com/en/about/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://fbnex.com/en/about/"/></url>
+  <url><loc>https://fbnex.com/alternatives/vercel/</loc><lastmod>2026-12-21</lastmod>
+    <xhtml:link rel="alternate" hreflang="pt-PT" href="https://fbnex.com/alternatives/vercel/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://fbnex.com/en/alternatives/vercel/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://fbnex.com/en/alternatives/vercel/"/></url>
+  <url><loc>https://fbnex.com/en/alternatives/vercel/</loc><lastmod>2026-12-21</lastmod>
+    <xhtml:link rel="alternate" hreflang="pt-PT" href="https://fbnex.com/alternatives/vercel/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://fbnex.com/en/alternatives/vercel/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://fbnex.com/en/alternatives/vercel/"/></url>
+  <url><loc>https://fbnex.com/alternatives/netlify/</loc><lastmod>2026-12-21</lastmod>
+    <xhtml:link rel="alternate" hreflang="pt-PT" href="https://fbnex.com/alternatives/netlify/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://fbnex.com/en/alternatives/netlify/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://fbnex.com/en/alternatives/netlify/"/></url>
+  <url><loc>https://fbnex.com/en/alternatives/netlify/</loc><lastmod>2026-12-21</lastmod>
+    <xhtml:link rel="alternate" hreflang="pt-PT" href="https://fbnex.com/alternatives/netlify/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://fbnex.com/en/alternatives/netlify/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://fbnex.com/en/alternatives/netlify/"/></url>
+  <url><loc>https://fbnex.com/alternatives/railway/</loc><lastmod>2026-12-21</lastmod>
+    <xhtml:link rel="alternate" hreflang="pt-PT" href="https://fbnex.com/alternatives/railway/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://fbnex.com/en/alternatives/railway/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://fbnex.com/en/alternatives/railway/"/></url>
+  <url><loc>https://fbnex.com/en/alternatives/railway/</loc><lastmod>2026-12-21</lastmod>
+    <xhtml:link rel="alternate" hreflang="pt-PT" href="https://fbnex.com/alternatives/railway/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://fbnex.com/en/alternatives/railway/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://fbnex.com/en/alternatives/railway/"/></url>
+  <url><loc>https://fbnex.com/termos.html</loc><lastmod>2026-12-17</lastmod></url>
+  <url><loc>https://fbnex.com/privacidade.html</loc><lastmod>2026-12-17</lastmod></url>
 </urlset>
