@@ -955,3 +955,8 @@ body.site-look::before, body.site-look::after { z-index: 0; opacity: 1; }
 .ext-db__key { margin: 0; font-size: 13px; }
 .ext-db__form textarea { width: 100%; font: 13px/1.5 var(--font-mono, ui-monospace, monospace); }
 @media (max-width: 640px) { .ext-db__row { grid-template-columns: 1fr; } }
+
+/* Your own database: the providers as chips when there is no site yet; the block in the publish assistant */
+.ext-db__chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.ext-db__chips li { padding: 6px 12px; border-radius: 999px; font-size: 13px; color: #ffb27a; border: 1px solid rgb(255 138 61 / .3); background: rgb(255 138 61 / .06); }
+.wizard-own-db { display: grid; gap: 12px; padding: 14px 16px; border-radius: 14px; border: 1px dashed rgb(255 255 255 / .14); }

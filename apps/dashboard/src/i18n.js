@@ -324,6 +324,8 @@ const PT = {
   'This is not a Firebase service account file. Generate a private key in Service accounts.': 'Este não é um ficheiro de conta de serviço do Firebase. Gera uma chave privada em Contas de serviço.',
   'This file is too long. Paste only the service account JSON.': 'Este ficheiro é demasiado grande. Cola só o JSON da conta de serviço.',
   'Paste the token of the database (turso db tokens create).': 'Cola o token da base de dados (turso db tokens create).',
+  'Use your own database?': 'Usar a tua própria base de dados?', 'No': 'Não',
+  'Publish a site first; then connect its database here, or choose it while you publish.': 'Publica primeiro um site e liga aqui a base de dados dele, ou escolhe-a enquanto publicas.',
   'created': 'criado', 'updated': 'alterado', 'deleted': 'apagado', 'added': 'adicionada', 'changed': 'alterada', 'removed': 'removida',
   'Administration': 'Administração', 'Accounts': 'Contas', 'Created': 'Criada',
   'Projects / running': 'Projetos / a funcionar', 'Can publish': 'Pode publicar', 

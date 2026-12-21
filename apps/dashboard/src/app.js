@@ -603,7 +603,15 @@ async function publishSite(form) {
   if (!validate(form)) return;
   const values = new FormData(form);
   const button = form.querySelector('[type="submit"]');
-  await runBusy(button, () => publishFound(String(values.get('name')).trim(), { postgres: values.get('postgres'), redis: values.get('redis') }))
+  let external = null;
+  if (values.get('provider')) {
+    const checked = databaseEntries(values.get('provider'), Object.fromEntries(values));
+    if (checked.error) { showDatabaseError(form, checked); return; }
+    external = checked.entries;
+  }
+  // Your own database replaces a managed one of the same kind.
+  const wants = { postgres: values.get('postgres') && !external?.DATABASE_URL, redis: values.get('redis') && !external?.REDIS_URL, external };
+  await runBusy(button, () => publishFound(String(values.get('name')).trim(), wants))
     .catch((err) => toast(err.message, 'error'));
 }
 
@@ -618,6 +626,7 @@ async function publishFound(name, wants) {
   if (repoId) await api.selectGitHubRepository(repoId, true, project.id).catch(() => {});
   const created = await api.getProject(project.id);
   const site = created.services.find((s) => s.kind === 'web');
+  if (wants.external) await api.setExternalDatabase(site.id, wants.external);
   // Databases first, so their addresses exist when the site starts.
   for (const s of created.services.filter((x) => x.kind !== 'web')) await api.requestDeploy(s.id);
   if (fromUpload) await api.requestUploadDeploy(site.id, await api.uploadSiteFiles(site.id, result.blob));
@@ -680,9 +689,25 @@ function databaseEntries(provider, { url: rawUrl, token, json }) {
   return { entries };
 }
 
+/** Marks the database field to fix and says why. */
+function showDatabaseError(form, checked) {
+  const field = form.querySelector(`#ext-db-${checked.field}`);
+  const error = form.querySelector(`#ext-db-${checked.field}-error`);
+  field.setAttribute('aria-invalid', 'true');
+  error.textContent = checked.error;
+  error.hidden = false;
+  field.focus();
+}
+
 /** Shows the fields, hint and variable name of the chosen database service. */
 function showDatabaseProvider(form) {
-  const p = DB_PROVIDERS.find((x) => x.id === form.querySelector('#ext-db-provider').value) ?? DB_PROVIDERS[0];
+  const chosen = form.querySelector('#ext-db-provider').value;
+  ['#ext-db-how', '#ext-db-key-line'].forEach((sel) => { form.querySelector(sel).hidden = !chosen; });
+  if (!chosen) { form.querySelectorAll('[data-ext-field]').forEach((f) => { f.hidden = true; }); return; }
+  const p = DB_PROVIDERS.find((x) => x.id === chosen) ?? DB_PROVIDERS[0];
+  // In the publish assistant, your own database takes the place of a managed one of the same kind.
+  if (p.key === 'DATABASE_URL' && form.querySelector('[name="postgres"]')) form.querySelector('[name="postgres"]').checked = false;
+  if (p.key === 'REDIS_URL' && form.querySelector('[name="redis"]')) form.querySelector('[name="redis"]').checked = false;
   form.querySelector('#ext-db-how').textContent = p.how;
   form.querySelector('#ext-db-key').textContent = p.key;
   form.querySelector('[data-ext-field="url"]').hidden = p.kind === 'json';
@@ -703,15 +728,7 @@ document.addEventListener('submit', async (e) => {
   const checked = databaseEntries(values.provider, values);
   form.querySelectorAll('.field__error').forEach((el) => { el.hidden = true; });
   form.querySelectorAll('[aria-invalid]').forEach((el) => el.removeAttribute('aria-invalid'));
-  if (checked.error) {
-    const field = form.querySelector(`#ext-db-${checked.field}`);
-    const error = form.querySelector(`#ext-db-${checked.field}-error`);
-    field.setAttribute('aria-invalid', 'true');
-    error.textContent = checked.error;
-    error.hidden = false;
-    field.focus();
-    return;
-  }
+  if (checked.error) { showDatabaseError(form, checked); return; }
   try {
     await runBusy(form.querySelector('[type="submit"]'), () => api.setExternalDatabase(values.service_id, checked.entries));
   } catch (err) { toast(err.message, 'error'); return; }

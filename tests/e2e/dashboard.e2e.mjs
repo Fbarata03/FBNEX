@@ -314,6 +314,11 @@ try {
   await waitFor(`document.querySelector('.wizard-kind')`, 'assistant step 2');
   check('the assistant recognises a Node.js app and suggests a name', (await text('.wizard-kind strong')) === 'A Node.js app' && (await ev(`document.querySelector('#wizard-name').value`)) === 'shop');
   check('a database is offered because the code uses one', await ev(`document.querySelector('[name="postgres"]').checked && !document.querySelector('[name="redis"]').checked`));
+  check('the assistant also offers your own database (Neon, MongoDB…), off by default', await ev(`(() => { const s = document.querySelector('.wizard-own-db #ext-db-provider'); return Boolean(s) && s.value === '' && s.options.length > 5 && document.querySelector('.wizard-own-db [data-ext-field="url"]').hidden; })()`));
+  await ev(`(() => { const s = document.querySelector('#ext-db-provider'); s.value = 'neon'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  check('choosing a provider in the assistant shows the address field and drops the managed PostgreSQL', await ev(`!document.querySelector('.wizard-own-db [data-ext-field="url"]').hidden && !document.querySelector('[name="postgres"]').checked`));
+  await ev(`document.querySelector('.wizard-own-db').scrollIntoView({ block: 'center' })`); await shot('live-wizard-own-db');
+  await ev(`(() => { const s = document.querySelector('#ext-db-provider'); s.value = ''; s.dispatchEvent(new Event('change', { bubbles: true })); document.querySelector('[name="postgres"]').checked = true; })()`);
   await click('[data-form="wizard-publish"] [type="submit"]');
   await waitFor(`location.hash.startsWith('#/publishing/') && document.querySelector('.progress-track')`, 'publishing page');
   check('publishing shows the progress, starting in the queue', (await text('.progress-track__step.is-current span')) === 'In the queue');

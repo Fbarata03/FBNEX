@@ -322,6 +322,29 @@ function externalDatabaseLabel(key, value) {
   return [url?.protocol === 'mysql:' ? 'MySQL' : 'PostgreSQL', host];
 }
 
+/**
+ * The fields for a database the customer brings: provider, where to copy the address, and the
+ * address (a token for Turso, the JSON file for Firebase). `optional` adds "No" first, for the
+ * publish assistant. app.js (showDatabaseProvider) shows the fields of the chosen provider.
+ */
+function externalDatabaseFields({ optional = false } = {}) {
+  const first = DB_PROVIDERS[0];
+  const off = optional ? ' hidden' : '';
+  return `<div class="field"><label for="ext-db-provider">${optional ? 'Use your own database?' : 'Provider'}</label>
+        <select id="ext-db-provider" name="provider" class="select" data-change="ext-db-provider">${optional ? '<option value="">No</option>' : ''}${DB_PROVIDERS.map((p) => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('')}</select></div>
+      <p class="ext-db__hint" id="ext-db-how"${off}>${escapeHtml(first.how)}</p>
+      <div class="field" data-ext-field="url"${off}><label for="ext-db-url">Connection address</label>
+        <input id="ext-db-url" name="url" type="password" autocomplete="off" spellcheck="false" placeholder="postgresql://user:password@host/database" aria-describedby="ext-db-key-line ext-db-url-error">
+        <small class="field__error" id="ext-db-url-error" hidden></small></div>
+      <div class="field" data-ext-field="token" hidden><label for="ext-db-token">Auth token</label>
+        <input id="ext-db-token" name="token" type="password" autocomplete="off" spellcheck="false" aria-describedby="ext-db-token-error">
+        <small class="field__error" id="ext-db-token-error" hidden></small></div>
+      <div class="field" data-ext-field="json" hidden><label for="ext-db-json">Service account (JSON)</label>
+        <textarea id="ext-db-json" name="json" rows="5" spellcheck="false" autocomplete="off" placeholder="{ &quot;type&quot;: &quot;service_account&quot;, &quot;project_id&quot;: &quot;…&quot; }" aria-describedby="ext-db-json-error"></textarea>
+        <small class="field__error" id="ext-db-json-error" hidden></small></div>
+      <p class="muted ext-db__key" id="ext-db-key-line"${off}>Saved privately and never shown in full. Your code reads it as <span class="mono" id="ext-db-key">${first.key}</span>; your site is published again to use it.</p>`;
+}
+
 /** Your own database (Neon, PlanetScale, MongoDB, Redis, Turso, Firebase…): connect, see, disconnect. */
 function externalDatabaseCard(sites, externals) {
   const byId = Object.fromEntries(sites.map((s) => [s.id, s]));
@@ -336,27 +359,14 @@ function externalDatabaseCard(sites, externals) {
       <div class="btn-row btn-row--end"><button class="btn btn--sm" type="button" data-action="deploy-service" data-id="${escapeHtml(x.service_id)}" data-name="${escapeHtml(site)}">Publish again</button><button class="btn btn--ghost btn--sm" type="button" data-action="disconnect-external-db" data-ids="${escapeHtml(ids)}" data-service="${escapeHtml(x.service_id)}" data-name="${escapeHtml(site)}">Disconnect</button></div>
     </li>`;
   }).join('')}</ul>` : '';
-  const first = DB_PROVIDERS[0];
   const form = sites.length ? `<form class="form-grid ext-db__form" data-form="external-db" novalidate>
-      <div class="ext-db__row">
-        <div class="field"><label for="ext-db-provider">Provider</label>
-          <select id="ext-db-provider" name="provider" class="select" data-change="ext-db-provider">${DB_PROVIDERS.map((p) => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('')}</select></div>
-        <div class="field"><label for="ext-db-site">Site</label>
-          <select id="ext-db-site" name="service_id" class="select">${sites.map((s) => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)}${s.project?.name && s.project.name !== s.name ? ` (${escapeHtml(s.project.name)})` : ''}</option>`).join('')}</select></div>
-      </div>
-      <p class="ext-db__hint" id="ext-db-how">${escapeHtml(first.how)}</p>
-      <div class="field" data-ext-field="url"><label for="ext-db-url">Connection address</label>
-        <input id="ext-db-url" name="url" type="password" autocomplete="off" spellcheck="false" placeholder="postgresql://user:password@host/database" aria-describedby="ext-db-key-line ext-db-url-error">
-        <small class="field__error" id="ext-db-url-error" hidden></small></div>
-      <div class="field" data-ext-field="token" hidden><label for="ext-db-token">Auth token</label>
-        <input id="ext-db-token" name="token" type="password" autocomplete="off" spellcheck="false" aria-describedby="ext-db-token-error">
-        <small class="field__error" id="ext-db-token-error" hidden></small></div>
-      <div class="field" data-ext-field="json" hidden><label for="ext-db-json">Service account (JSON)</label>
-        <textarea id="ext-db-json" name="json" rows="5" spellcheck="false" autocomplete="off" placeholder="{ &quot;type&quot;: &quot;service_account&quot;, &quot;project_id&quot;: &quot;…&quot; }" aria-describedby="ext-db-json-error"></textarea>
-        <small class="field__error" id="ext-db-json-error" hidden></small></div>
-      <p class="muted ext-db__key" id="ext-db-key-line">Saved privately and never shown in full. Your code reads it as <span class="mono" id="ext-db-key">${first.key}</span>; your site is published again to use it.</p>
+      <div class="field"><label for="ext-db-site">Site</label>
+        <select id="ext-db-site" name="service_id" class="select">${sites.map((s) => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)}${s.project?.name && s.project.name !== s.name ? ` (${escapeHtml(s.project.name)})` : ''}</option>`).join('')}</select></div>
+      ${externalDatabaseFields()}
       <div class="btn-row"><button class="btn btn--primary" type="submit">${icon('databases', 'sm')}Connect and publish</button></div>
-    </form>` : `<p class="muted">Publish a site first; then connect its database here.</p>${Button({ label: 'Publish a site', variant: 'primary', href: '#/new' })}`;
+    </form>` : `<p class="muted">Publish a site first; then connect its database here, or choose it while you publish.</p>
+      <ul class="ext-db__chips">${DB_PROVIDERS.map((p) => `<li>${escapeHtml(p.name)}</li>`).join('')}</ul>
+      <div class="btn-row">${Button({ label: 'Publish a site', variant: 'primary', href: '#/new' })}</div>`;
   return Card({ title: 'Your own database', description: 'Neon, Supabase, PlanetScale, MongoDB, Redis, Turso, Firebase and more. It does not count towards the databases of your plan.', body: `<div class="ext-db">${list}${form}</div>` });
 }
 
@@ -918,6 +928,7 @@ async function newSite(ctx) {
         <small class="field__error" id="wizard-name-error" hidden></small></div>
       ${db('postgres', 'Also create a PostgreSQL database', found.postgres)}
       ${db('redis', 'Also create a Redis database', found.redis)}
+      <div class="wizard-own-db">${externalDatabaseFields({ optional: true })}</div>
       <div class="btn-row">${Button({ label: 'Back', action: 'wizard-back' })}<button class="btn btn--primary" type="submit">${icon('rocket', 'sm')}Publish</button></div>
     </form>` });
 }
