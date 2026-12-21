@@ -330,6 +330,7 @@ const PT = {
   'Add a Procfile with a "web:" line, a config.ru or an app.rb file.': 'Junta um Procfile com uma linha "web:", um config.ru ou um ficheiro app.rb.',
   'Add a Dockerfile, or the usual file of your language: package.json (Node.js), requirements.txt (Python), go.mod (Go), composer.json (PHP), Gemfile (Ruby), pom.xml (Java), Cargo.toml (Rust), deno.json (Deno), a .csproj (.NET) or index.html.': 'Junta um Dockerfile, ou o ficheiro habitual da tua linguagem: package.json (Node.js), requirements.txt (Python), go.mod (Go), composer.json (PHP), Gemfile (Ruby), pom.xml (Java), Cargo.toml (Rust), deno.json (Deno), um .csproj (.NET) ou index.html.',
   'GitHub is limiting how often FBNEX can read repositories right now. Try again in a few minutes, or connect GitHub in Settings.': 'O GitHub está a limitar quantas vezes o FBNEX pode ler repositórios. Tenta outra vez daqui a alguns minutos, ou liga o GitHub nas Definições.',
+  'Site and Starter start with 7 free days.': 'O Site e o Starter começam com 7 dias grátis.', 'Active.': 'Ativo.',
   'created': 'criado', 'updated': 'alterado', 'deleted': 'apagado', 'added': 'adicionada', 'changed': 'alterada', 'removed': 'removida',
   'Administration': 'Administração', 'Accounts': 'Contas', 'Created': 'Criada',
   'Projects / running': 'Projetos / a funcionar', 'Can publish': 'Pode publicar', 
@@ -374,6 +375,7 @@ const PT = {
 /* ------------------------------------------------------------ Portuguese, patterns */
 
 const PT_PATTERNS = [
+  [/^Active\. Renews on (.+)\.$/, 'Ativo. Renova a $1.'],
   [/^The app is in the folder (.+)\/\. FBNEX builds it from there\.$/, 'A app está na pasta $1/. O FBNEX publica-a a partir daí.'],
   [/^Paste an address that starts with (\S+) or (\S+)\.$/, 'Cola um endereço que comece por $1 ou $2.'],
   [/^Paste an address that starts with (\S+)\.$/, 'Cola um endereço que comece por $1.'],
