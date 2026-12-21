@@ -632,3 +632,11 @@ test('external database: another customer can neither read nor set variables on 
   const changed = await asUser(db, USER_B, () => db.query(`update public.service_variables set value = 'postgres://attacker' where service_id = '${api.id}'`));
   assert.equal(changed.affectedRows, 0);
 });
+
+test('owner emails: only the engine can read the owner of a site, never a customer or a visitor', async () => {
+  const [api] = await rows(db, "select id from public.services where name = 'api'");
+  await assert.rejects(asUser(db, USER_B, () => db.query(`select * from public.owner_contact('${api.id}')`)), /permission denied/);
+  await assert.rejects(as(db, 'anon', null, () => db.query(`select * from public.owner_contact('${api.id}')`)), /permission denied/);
+  const [owner] = await as(db, 'service_role', null, () => rows(db, `select * from public.owner_contact('${api.id}')`));
+  assert.match(owner.email, /@/);
+});

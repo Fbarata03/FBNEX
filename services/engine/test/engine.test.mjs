@@ -300,3 +300,38 @@ test('publishing an uploaded site again (no repository) reuses its last upload',
   assert.equal(dep.status, 'live', dep.error);
   assert.equal(dep.source_path, 'svc-1/site.zip');
 });
+
+// The owner gets an email the first time a site goes live and whenever a publish fails.
+function setupWithMail(dockerOptions) {
+  const sb = fakeSupabase();
+  const claim = sb.rpc;
+  sb.rpc = async (fn, args) => (fn === 'owner_contact' ? [{ email: 'ana@test.dev', display_name: 'Ana' }] : claim(fn, args));
+  const d = fakeDocker(dockerOptions);
+  const sent = [];
+  const mailer = { enabled: true, send: async (m) => { sent.push(m); return true; } };
+  const engine = createEngine({ sb, ...d, github, proxy: createProxy(), config, mailer });
+  return { sb, engine, sent };
+}
+
+test('the first time a site goes live its owner gets one email; later versions send none', async () => {
+  const { sb, engine, sent } = setupWithMail();
+  queue(sb, 'dep-mail-1111');
+  await engine.tick();
+  assert.equal(sb.tables.deployments[0].status, 'live', sb.tables.deployments[0].error);
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].to, 'ana@test.dev');
+  assert.match(sent[0].subject, /web está no ar/);
+  queue(sb, 'dep-mail-2222');
+  await engine.tick();
+  assert.equal(sent.length, 1, 'no email for a second version');
+});
+
+test('a failed publish emails the owner with a link to the logs', async () => {
+  const { sb, engine, sent } = setupWithMail({ buildExit: 1 });
+  queue(sb, 'dep-mail-fail');
+  await engine.tick();
+  assert.equal(sb.tables.deployments[0].status, 'failed');
+  assert.equal(sent.length, 1);
+  assert.match(sent[0].subject, /falhou/);
+  assert.ok(sent[0].html.includes('#/logs/dep-mail-fail'));
+});

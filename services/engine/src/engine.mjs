@@ -9,6 +9,7 @@ import { promisify } from 'node:util';
 import { detectBuild, APP_PORT } from './detect.mjs';
 import { createLogWriter } from './logs.mjs';
 import { createRuntime, containerLimits, DATABASE_KINDS, envFile } from './runtime.mjs';
+import { siteLiveEmail, deployFailedEmail } from './email.mjs';
 
 const execFileP = promisify(execFile);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -34,8 +35,19 @@ export function slugCandidates(service) {
   return [name, ...Array.from({ length: 18 }, (_, i) => `${name}-${i + 2}`), legacyRoute(service)];
 }
 
-export function createEngine({ sb, docker, dockerStream, followLogs, github, proxy, config }) {
+export function createEngine({ sb, docker, dockerStream, followLogs, github, proxy, config, mailer = null }) {
   const runtimeLogs = new Map(); // service id -> { stop }
+
+  /** Emails the owner of a site (src/email.mjs); never fails a deployment. */
+  async function notifyOwner(service, makeEmail) {
+    if (!mailer?.enabled) return;
+    try {
+      const [owner] = await sb.rpc('owner_contact', { p_service: service.id });
+      if (owner?.email) await mailer.send({ to: owner.email, ...makeEmail(owner) });
+    } catch (error) {
+      console.error(`[email] ${error.message}`);
+    }
+  }
   const runtime = createRuntime({ sb, docker, config, proxy, routeFor: legacyRoute });
 
   /** Gives a web service its public name on its first deployment; the database keeps names unique. */
@@ -239,6 +251,8 @@ export function createEngine({ sb, docker, dockerStream, followLogs, github, pro
       if (port) routeService(service, port);
       const url = port ? publicUrl(route) : null;
 
+      // The first time a site goes live its owner gets an email; later versions do not.
+      const earlier = await sb.select('deployments', `service_id=eq.${service.id}&status=in.(live,superseded)&id=neq.${deployment.id}&select=id`);
       // Traffic now goes to the new container; retire the previous deployments of this service.
       const previous = await sb.select('deployments', `service_id=eq.${service.id}&status=eq.live&id=neq.${deployment.id}&select=id`);
       for (const old of previous) {
@@ -248,6 +262,7 @@ export function createEngine({ sb, docker, dockerStream, followLogs, github, pro
       await setDeployment(deployment.id, { status: 'live', url, finished_at: new Date().toISOString(), error: null });
       await setService(service.id, 'running');
       log.system(url ? `Live at ${url}` : 'Worker is running.');
+      if (url && !earlier.length) await notifyOwner(service, (owner) => siteLiveEmail({ name: owner.display_name, site: service.name, url }));
       await pruneImages(service, image);
     } catch (error) {
       log.system(`Deployment failed: ${error.message}`);
@@ -261,6 +276,9 @@ export function createEngine({ sb, docker, dockerStream, followLogs, github, pro
       const live = await sb.select('deployments', `service_id=eq.${service.id}&status=eq.live&select=id`);
       await setService(service.id, live.length ? 'running' : 'failed');
       if (live.length) log.system('The previous deployment keeps serving traffic.');
+      if (!DATABASE_KINDS.includes(service.kind)) {
+        await notifyOwner(service, (owner) => deployFailedEmail({ name: owner.display_name, site: service.name, reason: error.message.slice(0, 300), deploymentId: deployment.id, stillLive: live.length > 0 }));
+      }
     } finally {
       await log.flush();
       rmSync(workDir, { recursive: true, force: true });
