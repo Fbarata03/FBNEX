@@ -937,3 +937,21 @@ body.site-look::before, body.site-look::after { z-index: 0; opacity: 1; }
 
 /* Plans: the Site plan's yearly choice sits quietly under its main button */
 .plan-card__yearly { margin-top: 8px; font-weight: 500; }
+
+/* Databases: your own database (Neon, Supabase…), three short how-tos, the connected ones, the form */
+.ext-db { display: grid; gap: 18px; }
+.ext-db__how { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.ext-db__how li { display: grid; gap: 4px; padding: 14px 16px; border-radius: 14px; border: 1px solid rgb(255 255 255 / .08);
+  background: radial-gradient(90% 90% at 0% 0%, rgb(255 122 26 / .10), transparent 60%), rgb(255 255 255 / .02); font-size: 14px; }
+.ext-db__how strong { color: #ffb27a; }
+.ext-db__how span { color: var(--text-2, #b5bac4); line-height: 1.5; }
+.ext-db__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ext-db__list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 12px; border: 1px solid rgb(255 138 61 / .25); background: rgb(255 138 61 / .05); }
+.ext-db__form { max-width: 640px; }
+@media (max-width: 760px) { .ext-db__how { grid-template-columns: 1fr; } .ext-db__list li { flex-direction: column; align-items: flex-start; } }
+.ext-db__row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.ext-db__hint { margin: 0; padding: 10px 14px; border-radius: 12px; font-size: 14px; line-height: 1.5; color: var(--text-2, #c9ccd3);
+  border: 1px solid rgb(255 138 61 / .22); background: radial-gradient(90% 120% at 0% 0%, rgb(255 122 26 / .10), transparent 60%), rgb(255 255 255 / .02); }
+.ext-db__key { margin: 0; font-size: 13px; }
+.ext-db__form textarea { width: 100%; font: 13px/1.5 var(--font-mono, ui-monospace, monospace); }
+@media (max-width: 640px) { .ext-db__row { grid-template-columns: 1fr; } }

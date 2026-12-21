@@ -282,3 +282,21 @@ test('an external database URL reaches the container through a private file and 
   assert.ok(!d.calls.flat().some((a) => String(a).includes('S3cr3t-pw')), 'the value is never on a docker command line');
   assert.ok(!d.calls.find((c) => c[0] === 'build').some((a) => String(a).includes('DATABASE_URL')), 'builds do not receive it');
 });
+
+test('publishing an uploaded site again (no repository) reuses its last upload', async () => {
+  const dir = mkdtempSync(join(work, 'again-'));
+  mkdirSync(join(dir, 'my-site'));
+  writeFileSync(join(dir, 'my-site', 'index.html'), '<h1>again</h1>');
+  const zipFile = join(dir, 'site.zip');
+  const python = process.platform === 'win32' ? 'python' : 'python3';
+  execFileSync(python, ['-c', 'import sys, zipfile, os; z = zipfile.ZipFile(sys.argv[1], "w"); z.write(os.path.join(sys.argv[2], "my-site", "index.html"), "my-site/index.html"); z.close()', zipFile, dir]);
+  const { sb, engine } = setup();
+  sb.tables.services[0].repository = null;
+  sb.tables.deployments.push({ id: 'dep-old-aaaa', service_id: 'svc-1', status: 'superseded', source_path: 'svc-1/site.zip', created_at: '2026-12-01T00:00:00Z' });
+  sb.storageDownload = async (_bucket, path) => { assert.equal(path, 'svc-1/site.zip'); return readFileSync(zipFile); };
+  queue(sb, 'dep-new-bbbb'); // a manual deployment, as after connecting a database
+  await engine.tick();
+  const dep = sb.tables.deployments.find((x) => x.id === 'dep-new-bbbb');
+  assert.equal(dep.status, 'live', dep.error);
+  assert.equal(dep.source_path, 'svc-1/site.zip');
+});

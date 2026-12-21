@@ -138,6 +138,15 @@ export function createEngine({ sb, docker, dockerStream, followLogs, github, pro
   }
 
   async function fetchSource(deployment, service, workDir, log) {
+    // A site published from uploaded files (no repository) is published again from its last upload,
+    // for example after its variables or its database change.
+    if (!deployment.source_path && !service.repository) {
+      const [last] = await sb.select('deployments', `service_id=eq.${service.id}&source_path=not.is.null&select=source_path&order=created_at.desc&limit=1`);
+      if (last?.source_path) {
+        deployment.source_path = last.source_path;
+        await setDeployment(deployment.id, { source_path: last.source_path });
+      }
+    }
     if (deployment.source_path) return fetchUpload(deployment, workDir, log);
     const repo = await repositoryFor(service);
     const token = await github.installationToken(repo.installation_id);

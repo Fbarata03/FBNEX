@@ -288,11 +288,84 @@ async function deployments(ctx) {
         <td class="table__actions"><div class="btn-row btn-row--end"><a class="btn btn--ghost btn--sm" href="#/logs/${escapeHtml(d.id)}">Logs</a>${d.status === 'superseded' && d.commit_sha ? `<button class="btn btn--sm" type="button" data-action="rollback" data-id="${escapeHtml(d.id)}" data-commit="${escapeHtml(d.commit_sha.slice(0, 7))}">Roll back</button>` : ''}</div></td></tr>`).join('')}</tbody></table></div>`, bodyClass: '' });
 }
 
+/**
+ * Databases a customer can bring: the variable their code reads, the kind of address, and where to
+ * copy it. Checked in app.js (databaseEntries) before anything is saved.
+ */
+export const DB_PROVIDERS = [
+  { id: 'neon', name: 'Neon', key: 'DATABASE_URL', kind: 'postgres', how: 'In the Neon dashboard, press Connect and copy the connection string.' },
+  { id: 'supabase', name: 'Supabase', key: 'DATABASE_URL', kind: 'postgres', how: 'In Connect, copy the Session pooler address, not the direct one.' },
+  { id: 'postgres', name: 'Other PostgreSQL', key: 'DATABASE_URL', kind: 'postgres', how: 'An address that starts with postgres:// or postgresql://.' },
+  { id: 'planetscale', name: 'PlanetScale', key: 'DATABASE_URL', kind: 'mysql', how: 'In Connect, create a password and copy the mysql:// address.' },
+  { id: 'mysql', name: 'Other MySQL', key: 'DATABASE_URL', kind: 'mysql', how: 'An address that starts with mysql://.' },
+  { id: 'mongodb', name: 'MongoDB Atlas', key: 'MONGODB_URI', kind: 'mongodb', how: 'In Connect, choose Drivers and copy the mongodb+srv:// address. In Network Access, allow 0.0.0.0/0 or your fixed IP.' },
+  { id: 'redis', name: 'Redis (Upstash, Redis Cloud)', key: 'REDIS_URL', kind: 'redis', how: 'Copy the address that starts with rediss:// or redis://.' },
+  { id: 'turso', name: 'Turso', key: 'TURSO_DATABASE_URL', kind: 'libsql', how: 'Copy the libsql:// address of the database and create a token for it.' },
+  { id: 'firebase', name: 'Firebase', key: 'FIREBASE_SERVICE_ACCOUNT', kind: 'json', how: 'In Project settings, Service accounts, generate a private key and paste the whole JSON file.' },
+];
+
+/** What a saved database variable points at, for the list: provider and host, never a password. */
+function externalDatabaseLabel(key, value) {
+  if (key === 'FIREBASE_SERVICE_ACCOUNT') {
+    try { return ['Firebase', `project ${JSON.parse(value).project_id}`]; } catch { return ['Firebase', 'service account']; }
+  }
+  let url = null;
+  try { url = new URL(value); } catch { /* shown as not readable */ }
+  const host = url ? `${url.hostname}${url.pathname && url.pathname !== '/' ? url.pathname : ''}` : 'Address not readable';
+  const h = url?.hostname ?? '';
+  if (key === 'MONGODB_URI') return ['MongoDB', host];
+  if (key === 'REDIS_URL') return [/upstash\.io$/.test(h) ? 'Upstash Redis' : 'Redis', host];
+  if (key === 'TURSO_DATABASE_URL') return ['Turso', host];
+  if (/neon\.tech$/.test(h)) return ['Neon', host];
+  if (/supabase\.(com|co)$/.test(h)) return ['Supabase', host];
+  if (/psdb\.cloud$|planetscale/.test(h)) return ['PlanetScale', host];
+  return [url?.protocol === 'mysql:' ? 'MySQL' : 'PostgreSQL', host];
+}
+
+/** Your own database (Neon, PlanetScale, MongoDB, Redis, Turso, Firebase…): connect, see, disconnect. */
+function externalDatabaseCard(sites, externals) {
+  const byId = Object.fromEntries(sites.map((s) => [s.id, s]));
+  const shown = externals.filter((x) => byId[x.service_id] && x.key !== 'TURSO_AUTH_TOKEN');
+  const list = shown.length ? `<ul class="ext-db__list">${shown.map((x) => {
+    const [provider, where] = externalDatabaseLabel(x.key, x.value);
+    // Turso keeps its token in a second variable: disconnecting removes both.
+    const ids = [x.id, ...(x.key === 'TURSO_DATABASE_URL' ? externals.filter((t) => t.service_id === x.service_id && t.key === 'TURSO_AUTH_TOKEN').map((t) => t.id) : [])].join(',');
+    const site = byId[x.service_id].name;
+    return `<li>
+      <div><strong>${escapeHtml(site)}</strong> ${Badge(provider, 'neutral')} <span class="muted mono">${escapeHtml(x.key)}</span><br><span class="mono muted">${escapeHtml(where)}</span></div>
+      <div class="btn-row btn-row--end"><button class="btn btn--sm" type="button" data-action="deploy-service" data-id="${escapeHtml(x.service_id)}" data-name="${escapeHtml(site)}">Publish again</button><button class="btn btn--ghost btn--sm" type="button" data-action="disconnect-external-db" data-ids="${escapeHtml(ids)}" data-service="${escapeHtml(x.service_id)}" data-name="${escapeHtml(site)}">Disconnect</button></div>
+    </li>`;
+  }).join('')}</ul>` : '';
+  const first = DB_PROVIDERS[0];
+  const form = sites.length ? `<form class="form-grid ext-db__form" data-form="external-db" novalidate>
+      <div class="ext-db__row">
+        <div class="field"><label for="ext-db-provider">Provider</label>
+          <select id="ext-db-provider" name="provider" class="select" data-change="ext-db-provider">${DB_PROVIDERS.map((p) => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('')}</select></div>
+        <div class="field"><label for="ext-db-site">Site</label>
+          <select id="ext-db-site" name="service_id" class="select">${sites.map((s) => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)}${s.project?.name && s.project.name !== s.name ? ` (${escapeHtml(s.project.name)})` : ''}</option>`).join('')}</select></div>
+      </div>
+      <p class="ext-db__hint" id="ext-db-how">${escapeHtml(first.how)}</p>
+      <div class="field" data-ext-field="url"><label for="ext-db-url">Connection address</label>
+        <input id="ext-db-url" name="url" type="password" autocomplete="off" spellcheck="false" placeholder="postgresql://user:password@host/database" aria-describedby="ext-db-key-line ext-db-url-error">
+        <small class="field__error" id="ext-db-url-error" hidden></small></div>
+      <div class="field" data-ext-field="token" hidden><label for="ext-db-token">Auth token</label>
+        <input id="ext-db-token" name="token" type="password" autocomplete="off" spellcheck="false" aria-describedby="ext-db-token-error">
+        <small class="field__error" id="ext-db-token-error" hidden></small></div>
+      <div class="field" data-ext-field="json" hidden><label for="ext-db-json">Service account (JSON)</label>
+        <textarea id="ext-db-json" name="json" rows="5" spellcheck="false" autocomplete="off" placeholder="{ &quot;type&quot;: &quot;service_account&quot;, &quot;project_id&quot;: &quot;…&quot; }" aria-describedby="ext-db-json-error"></textarea>
+        <small class="field__error" id="ext-db-json-error" hidden></small></div>
+      <p class="muted ext-db__key" id="ext-db-key-line">Saved privately and never shown in full. Your code reads it as <span class="mono" id="ext-db-key">${first.key}</span>; your site is published again to use it.</p>
+      <div class="btn-row"><button class="btn btn--primary" type="submit">${icon('databases', 'sm')}Connect and publish</button></div>
+    </form>` : `<p class="muted">Publish a site first; then connect its database here.</p>${Button({ label: 'Publish a site', variant: 'primary', href: '#/new' })}`;
+  return Card({ title: 'Your own database', description: 'Neon, Supabase, PlanetScale, MongoDB, Redis, Turso, Firebase and more. It does not count towards the databases of your plan.', body: `<div class="ext-db">${list}${form}</div>` });
+}
+
 async function databases(ctx) {
-  const header = PageHeader({ title: 'Databases', description: 'Managed PostgreSQL and Redis, reachable from your services over the private network.' });
+  const header = PageHeader({ title: 'Databases', description: 'Managed PostgreSQL and Redis on the private network of your sites, or your own database from Neon, PlanetScale, MongoDB, Turso, Firebase or elsewhere.' });
   if (!ctx.live) return header + Card({ body: EmptyState({ iconName: 'databases', title: 'No databases yet', text: 'Databases are created inside a project. Create a project first, then add PostgreSQL or Redis to it.', actions: createProjectButton() }), bodyClass: '' });
-  const list = await api.listDatabases();
-  if (!list.length) return header + Card({ body: EmptyState({ iconName: 'databases', title: 'No databases yet', text: 'Open a project and add a PostgreSQL or Redis service to it.', actions: Button({ label: 'Go to Projects', variant: 'primary', iconName: 'projects', href: '#/projects' }) }), bodyClass: '' });
+  const [list, sites, externals] = await Promise.all([api.listDatabases(), api.listWebServices().catch(() => []), api.listExternalDatabases().catch(() => [])]);
+  const external = externalDatabaseCard(sites, externals);
+  if (!list.length) return header + external + Card({ title: 'Databases by FBNEX', body: EmptyState({ iconName: 'databases', title: 'No databases yet', text: 'Open a project and add a PostgreSQL or Redis service to it.', actions: Button({ label: 'Go to Projects', variant: 'primary', iconName: 'projects', href: '#/projects' }) }), bodyClass: '' });
   const metrics = await api.latestMetrics(list.filter((d) => d.status === 'running').map((d) => d.id)).catch(() => ({}));
   const backups = await api.latestBackups(list.map((d) => d.id)).catch(() => ({}));
   const backupCell = (d) => {
@@ -301,7 +374,7 @@ async function databases(ctx) {
     return `${timeTag(b.created_at)} <span class="muted">· ${formatBytes(b.size_bytes)}</span><br><button class="btn btn--ghost btn--sm" type="button" data-action="download-backup" data-path="${escapeHtml(b.path)}">Download</button>`;
   };
   const note = 'Backed up every day to private storage outside the server, kept 7 days. You can download a backup here; to restore one, ask on the Help page. Each database runs in its own container with a persistent volume, on the private network of its project. Services of that project receive its address as <span class="mono">DATABASE_URL</span> (PostgreSQL) or <span class="mono">REDIS_URL</span> (Redis); it is never reachable from the internet.';
-  return header + `<div class="note" role="note">${icon('info', 'sm')}<span>${note}</span></div>` + Card({ body: `<div class="table-wrap"><table class="table">
+  return header + external + `<div class="note" role="note">${icon('info', 'sm')}<span>${note}</span></div>` + Card({ title: 'Databases by FBNEX', body: `<div class="table-wrap"><table class="table">
       <thead><tr><th scope="col">Name</th><th scope="col">Engine</th><th scope="col">Project</th><th scope="col">Status</th><th scope="col">Last backup</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
       <tbody>${list.map((d) => `<tr>
         <td><strong>${escapeHtml(d.name)}</strong></td><td>${escapeHtml(kindLabel(d.kind))}</td>
@@ -431,7 +504,7 @@ const GUIDE = [
     <p>FBNEX uses the <span class="mono">Dockerfile</span> of the repository, or recognises Node.js (<span class="mono">package.json</span> with a <span class="mono">start</span> or <span class="mono">build</span> script), Python (<span class="mono">requirements.txt</span> with a <span class="mono">Procfile</span>, <span class="mono">main.py</span> or <span class="mono">app.py</span>), Go (<span class="mono">go.mod</span>) and static sites (<span class="mono">index.html</span>). Your app must listen on <span class="mono">0.0.0.0</span> and the port in the <span class="mono">PORT</span> variable.</p>
     <p>A new version receives traffic only after it answers; if it fails, the previous one keeps serving. <strong>Roll back</strong> on the Deployments page redeploys an earlier commit.</p>`],
   ['Variables and databases', `<p><strong>Variables</strong> on a service sets its environment variables; changes apply on the next deployment. Press <strong>Provision</strong> on a database: the services of the same project then receive <span class="mono">DATABASE_URL</span> or <span class="mono">REDIS_URL</span>. Databases are private to their project and backed up every day for 7 days; download a backup on the Databases page.</p>`],
-  ['Your own database (Neon, Supabase)', `<p>You can use a PostgreSQL database you already have elsewhere, such as Neon or Supabase; it does not count towards the databases of your plan. Copy its connection string, add it under <strong>Variables</strong> on your site with the name <span class="mono">DATABASE_URL</span>, and publish again. Your value replaces the address of a database created by FBNEX.</p>
+  ['Your own database (Neon, MongoDB, Turso…)', `<p>You can use a database you already have elsewhere: Neon, Supabase, PlanetScale, MongoDB Atlas, Redis (Upstash), Turso or Firebase. It does not count towards the databases of your plan. On the <a class="link" href="#/databases">Databases</a> page, choose the provider and the site, paste the address and press <strong>Connect and publish</strong>. Your code reads it as <span class="mono">DATABASE_URL</span> (PostgreSQL, MySQL), <span class="mono">MONGODB_URI</span>, <span class="mono">REDIS_URL</span>, <span class="mono">TURSO_DATABASE_URL</span> with <span class="mono">TURSO_AUTH_TOKEN</span>, or <span class="mono">FIREBASE_SERVICE_ACCOUNT</span>.</p>
     <p>Use an address with <span class="mono">sslmode=require</span>. On Supabase, copy the <strong>Session pooler</strong> address, not the direct one. Run your migrations when the app starts, not during the build: builds do not receive your variables. Removing the variable takes effect on the next publish. FBNEX never shows the password in the logs.</p>`],
   ['Domains', `<p>Every web service gets an HTTPS address. To use your own domain, add it on the Domains page, then create two DNS records at your registrar: the address shown there (CNAME or A) and the TXT record that proves the domain is yours. The certificate is issued on the first visit.</p>`],
   ['Logs and usage', `<p>The Logs page shows the build and the running output of each deployment. Each running service shows its CPU, memory and restarts; samples are kept for 24 hours.</p>`],
@@ -445,7 +518,7 @@ const GUIDE_PT = [
   ['Atualizações automáticas', `<p>Liga o GitHub nas Definições e escolhe o repositório: sempre que envias código novo, o FBNEX publica sozinho. Uma versão nova só substitui a anterior quando já está a funcionar; se falhar, a anterior continua no ar. Na página Publicações podes <strong>voltar a uma versão anterior</strong>.</p>`],
   ['Que sites funcionam', `<p>Sites simples em HTML, aplicações Node.js (React, Vue, Next, Express…), Python (Django, Flask, FastAPI…), Go, ou qualquer projeto com <span class="mono">Dockerfile</span>. A aplicação tem de usar a porta da variável <span class="mono">PORT</span>; a maioria já faz isso sozinha.</p>`],
   ['Bases de dados e variáveis', `<p>O assistente cria uma base de dados quando o teu código precisa. O teu site recebe o endereço dela sozinho (<span class="mono">DATABASE_URL</span> ou <span class="mono">REDIS_URL</span>). Fazemos uma cópia de segurança todos os dias, guardada 7 dias. Em <strong>Variáveis</strong> guardas definições secretas, como chaves de outros serviços.</p>`],
-  ['Usar a tua própria base de dados (Neon, Supabase)', `<p>Podes usar uma base de dados PostgreSQL que já tens noutro sítio, como a Neon ou o Supabase; não conta para as bases de dados do teu plano. Copia o endereço de ligação, junta-o em <strong>Variáveis</strong> no teu site com o nome <span class="mono">DATABASE_URL</span> e publica de novo. O teu valor substitui o endereço de uma base de dados criada pelo FBNEX.</p>
+  ['Usar a tua própria base de dados (Neon, MongoDB, Turso…)', `<p>Podes usar uma base de dados que já tens noutro sítio: Neon, Supabase, PlanetScale, MongoDB Atlas, Redis (Upstash), Turso ou Firebase. Não conta para as bases de dados do teu plano. Na página <a class="link" href="#/databases">Bases de dados</a>, escolhe o fornecedor e o site, cola o endereço e carrega em <strong>Ligar e publicar</strong>. O teu código lê-o como <span class="mono">DATABASE_URL</span> (PostgreSQL, MySQL), <span class="mono">MONGODB_URI</span>, <span class="mono">REDIS_URL</span>, <span class="mono">TURSO_DATABASE_URL</span> com <span class="mono">TURSO_AUTH_TOKEN</span>, ou <span class="mono">FIREBASE_SERVICE_ACCOUNT</span>.</p>
     <p>Usa um endereço com <span class="mono">sslmode=require</span>. No Supabase, copia o endereço <strong>Session pooler</strong>, não o direto. Corre as migrações quando a app arranca, não durante a publicação: a publicação não recebe as tuas variáveis. Remover a variável só conta na próxima publicação. O FBNEX nunca mostra a palavra-passe nos registos.</p>`],
   ['O teu próprio endereço', `<p>Cada site recebe um endereço seguro (HTTPS). Para usares o teu domínio, junta-o na página Domínios e cria os dois registos DNS indicados no sítio onde compraste o domínio. O cadeado de segurança é tratado sozinho.</p>`],
   ['Quando algo corre mal', `<p>Abre <strong>Ver o que aconteceu</strong> (Registos): lá vês cada passo. As mensagens dizem o que fazer a seguir. Se não conseguires resolver, fala connosco.</p>`],

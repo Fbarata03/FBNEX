@@ -5,7 +5,7 @@ import * as api from './api.js';
 import { startTranslation, setLanguage } from './i18n.js';
 import { inspectRepository, parseRepository } from './inspect.js';
 import { describeZip, filesFromDrop, zipFolderInput } from './upload.js';
-import { NAV_GROUPS, NAV_ITEMS, PLAN_NAMES, viewAsPlan, activityPanel, canPublish, domainForm, projectForm, resolveRoute, serviceForm, variablesForm } from './pages.js';
+import { NAV_GROUPS, NAV_ITEMS, PLAN_NAMES, viewAsPlan, activityPanel, canPublish, DB_PROVIDERS, domainForm, projectForm, resolveRoute, serviceForm, variablesForm } from './pages.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -227,6 +227,15 @@ const ACTIONS = {
     target.closest('li')?.remove();
     toast(`${target.dataset.name} removed. Deploy the service to apply it.`);
   },
+  'disconnect-external-db': (target) => openConfirm({
+    title: `Disconnect the database of ${target.dataset.name}?`,
+    text: 'The site is published again without it. The database and its data stay where they are (Neon, Supabase…).', confirmLabel: 'Disconnect',
+    onConfirm: async () => {
+      for (const id of target.dataset.ids.split(',').filter(Boolean)) await api.deleteVariable(id);
+      await api.requestDeploy(target.dataset.service).then(() => toast(`Database disconnected. ${target.dataset.name} is being published again.`), (err) => toast(`Database disconnected. ${err.message}`, 'error'));
+      await render();
+    },
+  }),
   'wizard-pick': async (target) => {
     await checkRepository(target.dataset.repo, Number(target.dataset.repoId));
   },
@@ -548,6 +557,8 @@ document.addEventListener('change', (e) => {
     checkUpload(async () => ({ blob: await zipFolderInput(files), name }));
   } else if (e.target.id === 'upload-version-input' && e.target.files[0]) {
     uploadNewVersion(e.target.dataset.id, e.target.files[0]);
+  } else if (e.target.dataset.change === 'ext-db-provider') {
+    showDatabaseProvider(e.target.closest('form'));
   } else if (e.target.dataset.change === 'view-as') {
     try { if (e.target.value) sessionStorage.setItem('fbnex-view-as', e.target.value); else sessionStorage.removeItem('fbnex-view-as'); } catch { /* private window: nothing to keep */ }
     render();
@@ -630,6 +641,88 @@ document.addEventListener('submit', async (e) => {
     await checkRepository(input);
   } else {
     await publishSite(publishForm);
+  }
+});
+
+/**
+ * The variables to save for a database the customer brings, checked first: { entries } or
+ * { field, error } naming the field to fix. PostgreSQL addresses ask for TLS when they do not.
+ */
+function databaseEntries(provider, { url: rawUrl, token, json }) {
+  const p = DB_PROVIDERS.find((x) => x.id === provider) ?? DB_PROVIDERS[0];
+  if (p.kind === 'json') {
+    let account;
+    try { account = JSON.parse(String(json ?? '').trim()); } catch { return { field: 'json', error: 'Paste the whole JSON file you downloaded from Firebase.' }; }
+    if (account?.type !== 'service_account' || !account.project_id || !account.private_key || !account.client_email) {
+      return { field: 'json', error: 'This is not a Firebase service account file. Generate a private key in Service accounts.' };
+    }
+    const compact = JSON.stringify(account); // one line, so the environment file keeps it whole
+    if (compact.length > 4000) return { field: 'json', error: 'This file is too long. Paste only the service account JSON.' };
+    return { entries: { [p.key]: compact } };
+  }
+  const value = String(rawUrl ?? '').trim();
+  const schemes = { postgres: /^postgres(ql)?:\/\//i, mysql: /^mysql:\/\//i, mongodb: /^mongodb(\+srv)?:\/\//i, redis: /^rediss?:\/\//i, libsql: /^libsql:\/\//i }[p.kind];
+  const starts = { postgres: 'postgres:// or postgresql://', mysql: 'mysql://', mongodb: 'mongodb:// or mongodb+srv://', redis: 'redis:// or rediss://', libsql: 'libsql://' }[p.kind];
+  if (!schemes.test(value) || /\s/.test(value)) return { field: 'url', error: `Paste an address that starts with ${starts}.` };
+  let url;
+  try { url = new URL(value); } catch { return { field: 'url', error: `This address is not complete. Copy it again from ${p.name}.` }; }
+  if (!url.hostname) return { field: 'url', error: `This address is not complete. Copy it again from ${p.name}.` };
+  if (['postgres', 'mysql', 'mongodb'].includes(p.kind) && (!url.username || !url.password)) {
+    return { field: 'url', error: 'The address needs the user, the password and the server. Copy it again.' };
+  }
+  if (p.kind === 'postgres' && !url.searchParams.has('sslmode')) url.searchParams.set('sslmode', 'require');
+  const entries = { [p.key]: p.kind === 'postgres' ? url.toString() : value };
+  if (p.kind === 'libsql') {
+    const t = String(token ?? '').trim();
+    if (t.length < 20 || /\s/.test(t)) return { field: 'token', error: 'Paste the token of the database (turso db tokens create).' };
+    entries.TURSO_AUTH_TOKEN = t;
+  }
+  return { entries };
+}
+
+/** Shows the fields, hint and variable name of the chosen database service. */
+function showDatabaseProvider(form) {
+  const p = DB_PROVIDERS.find((x) => x.id === form.querySelector('#ext-db-provider').value) ?? DB_PROVIDERS[0];
+  form.querySelector('#ext-db-how').textContent = p.how;
+  form.querySelector('#ext-db-key').textContent = p.key;
+  form.querySelector('[data-ext-field="url"]').hidden = p.kind === 'json';
+  form.querySelector('[data-ext-field="token"]').hidden = p.kind !== 'libsql';
+  form.querySelector('[data-ext-field="json"]').hidden = p.kind !== 'json';
+  const examples = { postgres: 'postgresql://user:password@host/database', mysql: 'mysql://user:password@host/database', mongodb: 'mongodb+srv://user:password@cluster.mongodb.net/app', redis: 'rediss://default:password@host:6379', libsql: 'libsql://database-name.turso.io' };
+  form.querySelector('#ext-db-url').placeholder = examples[p.kind] ?? '';
+  form.querySelectorAll('.field__error').forEach((e) => { e.hidden = true; });
+  form.querySelectorAll('[aria-invalid]').forEach((e) => e.removeAttribute('aria-invalid'));
+}
+
+// Your own database: connect it to a site and publish the site again to use it.
+document.addEventListener('submit', async (e) => {
+  const form = e.target.closest('[data-form="external-db"]');
+  if (!form) return;
+  e.preventDefault();
+  const values = Object.fromEntries(new FormData(form));
+  const checked = databaseEntries(values.provider, values);
+  form.querySelectorAll('.field__error').forEach((el) => { el.hidden = true; });
+  form.querySelectorAll('[aria-invalid]').forEach((el) => el.removeAttribute('aria-invalid'));
+  if (checked.error) {
+    const field = form.querySelector(`#ext-db-${checked.field}`);
+    const error = form.querySelector(`#ext-db-${checked.field}-error`);
+    field.setAttribute('aria-invalid', 'true');
+    error.textContent = checked.error;
+    error.hidden = false;
+    field.focus();
+    return;
+  }
+  try {
+    await runBusy(form.querySelector('[type="submit"]'), () => api.setExternalDatabase(values.service_id, checked.entries));
+  } catch (err) { toast(err.message, 'error'); return; }
+  form.reset();
+  try {
+    await api.requestDeploy(values.service_id);
+    toast('Database connected. Your site is being published again to use it.');
+    location.hash = `#/publishing/${values.service_id}`;
+  } catch (err) {
+    toast(`Database saved. ${err.message}`, 'error');
+    await render();
   }
 });
 

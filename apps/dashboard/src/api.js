@@ -345,6 +345,36 @@ export async function addVariable(serviceId, { key, value }) {
   fail(error);
 }
 
+/** Variables that hold an external database (Neon, PlanetScale, MongoDB, Redis, Turso, Firebase…). */
+export const EXTERNAL_DB_KEYS = ['DATABASE_URL', 'MONGODB_URI', 'REDIS_URL', 'TURSO_DATABASE_URL', 'TURSO_AUTH_TOKEN', 'FIREBASE_SERVICE_ACCOUNT'];
+
+/** External databases: the owner's own database variables on each of their sites. */
+export async function listExternalDatabases() {
+  const sb = await client();
+  const { data, error } = await sb.from('service_variables')
+    .select('id, key, value, service_id')
+    .in('key', EXTERNAL_DB_KEYS)
+    .eq('managed', false);
+  fail(error);
+  return data;
+}
+
+/** Connects (or replaces) a site's external database: sets each given variable, e.g. { MONGODB_URI: '…' }. */
+export async function setExternalDatabase(serviceId, entries) {
+  const sb = await client();
+  const keys = Object.keys(entries);
+  const { data: existing, error: readError } = await sb.from('service_variables')
+    .select('id, key').eq('service_id', serviceId).in('key', keys).eq('managed', false);
+  fail(readError);
+  for (const [key, value] of Object.entries(entries)) {
+    const found = existing?.find((v) => v.key === key);
+    const { error } = found
+      ? await sb.from('service_variables').update({ value }).eq('id', found.id)
+      : await sb.from('service_variables').insert({ service_id: serviceId, key, value });
+    fail(error);
+  }
+}
+
 export async function deleteVariable(id) {
   const sb = await client();
   const { error } = await sb.from('service_variables').delete().eq('id', id);

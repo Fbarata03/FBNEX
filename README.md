@@ -10,7 +10,7 @@ Portuguese hosting for websites and apps: drop a folder or connect GitHub, and t
 ## What it does
 
 - Publish from a folder, a ZIP or a GitHub repository; a dropped static folder goes live at once, and every push deploys a new version without downtime.
-- Node.js, Python, Go, static sites or any Dockerfile; managed PostgreSQL and Redis with daily backups.
+- Node.js, Python, Go, static sites or any Dockerfile; managed PostgreSQL and Redis with daily backups, or your own database (Neon, Supabase, PlanetScale, MongoDB, Redis, Turso, Firebase) connected from the Databases page.
 - Own domains with automatic HTTPS, a fixed outbound IP add-on, logs, usage and a read-only activity history of the last 90 days.
 - Plans in euros (Site 4 € or 36 € a year, Starter 9 €, Pro 19 €, Business 39 €) paid through Stripe; Site and Starter start with 7 free days.
 - No manual approval: every account publishes with a plan; an administrator can block one that breaks the rules.
