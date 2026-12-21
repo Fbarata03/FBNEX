@@ -167,6 +167,7 @@ try {
   await click('[data-action="service-variables"][data-kind="web"]');
   await waitFor(`document.querySelector('#form-dialog').open && document.querySelector('.var-list')`, 'variables listed');
   check('the variable is listed', (await text('.var-list li .mono')) === 'API_KEY');
+  check('a variable value is never shown in full', !(await ev(`document.querySelector('.var-list').textContent.includes('secret-123')`)) && (await text('.var-list__value')) === 'secr••••••');
   await ev(`document.querySelector('#form-dialog').close()`);
   // 6d. Domains: add a domain to the web service; it waits for DNS.
   await ev(`location.hash = '#/domains'`);
@@ -190,7 +191,7 @@ try {
   // 7b. The getting-started guide is there.
   await ev(`location.hash = '#/docs'`);
   await waitFor(`document.querySelectorAll('#content .guide').length`, 'guide');
-  check('the documentation has the getting-started guide', (await ev(`document.querySelectorAll('#content .guide').length`)) === 8);
+  check('the documentation has the getting-started guide', (await ev(`document.querySelectorAll('#content .guide').length`)) === 9);
   // 7c. In Portuguese, the words are plain and the assistant comes first.
   await ev(`localStorage.setItem('fbnex-lang', 'pt')`);
   await send('Page.reload');

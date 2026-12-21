@@ -193,3 +193,15 @@ test('parts over a smaller plan lose their containers and route, but keep their 
   assert.deepEqual(calls.filter((c) => c[0] === 'rm').map((c) => c[2]), ['c1', 'c2']);
   assert.ok(!calls.some((c) => c[0] === 'volume'), 'the data volume stays');
 });
+
+test('an external database: the own DATABASE_URL of the customer (Neon, Supabase...) wins over a managed one', async () => {
+  const services = [{ id: 'svc-db', kind: 'postgres' }];
+  const variables = [
+    { service_id: 'svc-db', key: 'DATABASE_URL', value: 'postgres://managed', managed: true },
+    { service_id: 'svc-web', key: 'DATABASE_URL', value: 'postgres://user:pw@ep-x.eu-central-1.aws.neon.tech/app?sslmode=require', managed: false },
+  ];
+  const { sb, docker } = fakes({ services, variables });
+  const runtime = createRuntime({ sb, docker, config, proxy: createProxy(), routeFor });
+  const vars = await runtime.variablesFor({ id: 'svc-web', project_id: 'p' });
+  assert.equal(vars.DATABASE_URL, 'postgres://user:pw@ep-x.eu-central-1.aws.neon.tech/app?sslmode=require');
+});

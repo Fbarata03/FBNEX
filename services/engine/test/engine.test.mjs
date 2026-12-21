@@ -268,3 +268,17 @@ test('the Site plan publishes simple sites only; an app asks for Starter', async
   assert.match(dep.error, /Site plan publishes simple sites.*Starter/);
   assert.ok(!d.calls.some((c) => c[0] === 'build'), 'nothing is built');
 });
+
+test('an external database URL reaches the container through a private file and never the logs', async () => {
+  const { sb, d, engine } = setup();
+  const secret = 'postgres://user:S3cr3t-pw@ep-x.eu-central-1.aws.neon.tech/app?sslmode=require';
+  sb.tables.service_variables.push({ service_id: 'svc-1', key: 'DATABASE_URL', value: secret, managed: false });
+  queue(sb, 'dep-ext-aaaa');
+  await engine.tick();
+  assert.equal(sb.tables.deployments[0].status, 'live', sb.tables.deployments[0].error);
+  const logs = JSON.stringify(sb.tables.deployment_logs);
+  assert.ok(logs.includes('DATABASE_URL'), 'the variable name is logged');
+  assert.ok(!logs.includes('S3cr3t-pw'), 'its value is not');
+  assert.ok(!d.calls.flat().some((a) => String(a).includes('S3cr3t-pw')), 'the value is never on a docker command line');
+  assert.ok(!d.calls.find((c) => c[0] === 'build').some((a) => String(a).includes('DATABASE_URL')), 'builds do not receive it');
+});

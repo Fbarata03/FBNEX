@@ -625,3 +625,10 @@ test('the Site plan: one site with its own domain, no database', async () => {
   const [p] = await rows(db, `select plan, service_limit, database_limit, custom_domains, storage_limit_mb, can_deploy from public.profiles where id = '${D}'`);
   assert.deepEqual({ ...p }, { plan: 'site', service_limit: 1, database_limit: 0, custom_domains: true, storage_limit_mb: 100, can_deploy: true });
 });
+
+test('external database: another customer can neither read nor set variables on my site', async () => {
+  const [api] = await rows(db, "select id from public.services where name = 'api'");
+  await assert.rejects(asUser(db, USER_B, () => db.query(`insert into public.service_variables (service_id, key, value) values ('${api.id}', 'DATABASE_URL', 'postgres://attacker')`)), /row-level security/);
+  const changed = await asUser(db, USER_B, () => db.query(`update public.service_variables set value = 'postgres://attacker' where service_id = '${api.id}'`));
+  assert.equal(changed.affectedRows, 0);
+});
