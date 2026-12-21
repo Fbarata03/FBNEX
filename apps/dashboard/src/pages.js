@@ -260,7 +260,7 @@ async function projectDetail(ctx) {
 export function friendlyError(message = '') {
   if (/did not answer on port|stopped before it answered/.test(message)) return 'Your site started but did not answer. It must listen on 0.0.0.0 and on the port in the PORT variable.';
   if (/build failed/i.test(message)) return 'Preparing the code failed. Open what happened to see which step went wrong; often a missing file or dependency.';
-  if (/Could not tell how to build/.test(message)) return 'It needs one of these files at the top of the repository: index.html, package.json, requirements.txt, go.mod or Dockerfile.';
+  if (/Could not tell how to build/.test(message)) return 'Add a Dockerfile, or the usual file of your language: package.json (Node.js), requirements.txt (Python), go.mod (Go), composer.json (PHP), Gemfile (Ruby), pom.xml (Java), Cargo.toml (Rust), deno.json (Deno), a .csproj (.NET) or index.html.';
   if (/Downloading .*: (403|404)|GitHub \/repos/.test(message)) return 'FBNEX could not open this repository. Check the link; if it is private, connect GitHub in Settings first.';
   return message;
 }

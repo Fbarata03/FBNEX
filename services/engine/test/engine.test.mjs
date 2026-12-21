@@ -335,3 +335,21 @@ test('a failed publish emails the owner with a link to the logs', async () => {
   assert.match(sent[0].subject, /falhou/);
   assert.ok(sent[0].html.includes('#/logs/dep-mail-fail'));
 });
+
+test('an app inside a folder of the repository (site/) is built from that folder', async () => {
+  const dir = mkdtempSync(join(work, 'nested-'));
+  mkdirSync(join(dir, 'my-repo', 'site'), { recursive: true });
+  writeFileSync(join(dir, 'my-repo', 'README.md'), '# repo');
+  writeFileSync(join(dir, 'my-repo', 'site', 'index.html'), '<h1>nested</h1>');
+  const zipFile = join(dir, 'site.zip');
+  const python = process.platform === 'win32' ? 'python' : 'python3';
+  execFileSync(python, ['-c', 'import sys, zipfile, os; z = zipfile.ZipFile(sys.argv[1], "w"); [z.write(os.path.join(sys.argv[2], p), p) for p in ["my-repo/README.md", "my-repo/site/index.html"]]; z.close()', zipFile, dir]);
+  const { sb, d, engine } = setup();
+  sb.storageDownload = async () => readFileSync(zipFile);
+  queue(sb, 'dep-nest-aaaa', { source_path: 'svc-1/site.zip' });
+  await engine.tick();
+  const [dep] = sb.tables.deployments;
+  assert.equal(dep.status, 'live', dep.error);
+  assert.ok(d.calls.find((c) => c[0] === 'build').at(-1).endsWith('site'), 'built from site/');
+  assert.ok(sb.tables.deployment_logs.some((l) => /Building from the folder site\//.test(l.line)));
+});

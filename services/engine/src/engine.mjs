@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { detectBuild, APP_PORT } from './detect.mjs';
+import { detectBuild, pickAppFolder, APP_PORT } from './detect.mjs';
 import { createLogWriter } from './logs.mjs';
 import { createRuntime, containerLimits, DATABASE_KINDS, envFile } from './runtime.mjs';
 import { siteLiveEmail, deployFailedEmail } from './email.mjs';
@@ -212,9 +212,16 @@ export function createEngine({ sb, docker, dockerStream, followLogs, github, pro
       // A full disk would fail half-way through the build; refuse early with a clear reason.
       const disk = (config.diskStat ?? (() => statfsSync(tmpdir())))();
       if (disk.bavail / disk.blocks < (config.minFreeDisk ?? 0.1)) throw new Error('The server is low on disk space, so new builds are paused. The running services keep working.');
-      const { sha, context } = await fetchSource(deployment, service, workDir, log);
+      const source = await fetchSource(deployment, service, workDir, log);
+      const { sha } = source;
+      // The app may sit in one folder of the repository (site/, frontend/…): build from there.
+      let context = source.context;
+      const rootNames = readdirSync(context);
+      const dirs = rootNames.filter((n) => !n.startsWith('.') && statSync(join(context, n)).isDirectory()).map((n) => ({ name: n, names: readdirSync(join(context, n)) }));
+      const folder = pickAppFolder(rootNames, dirs);
+      if (folder) { context = join(context, folder); log.system(`Building from the folder ${folder}/, where the app is.`); }
 
-      const plan = detectBuild(readFrom(context));
+      const plan = detectBuild(readFrom(context), readdirSync(context));
       log.system(plan.dockerfile ? `Detected a ${plan.runtime} application; using a generated Dockerfile.` : 'Using the Dockerfile in the repository.');
       const owner = await ownerPlan(service);
       // The Site plan (4 EUR) publishes simple sites only: HTML, CSS, images. Apps need Starter.

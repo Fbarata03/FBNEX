@@ -1,7 +1,7 @@
 // Publishing without GitHub, like Netlify Drop: the site's files arrive as a ZIP, a chosen folder
 // or a folder dropped on the page. Folders are zipped in the browser (JSZip, pinned, loaded only
 // when needed); the ZIP is described with the same rules as a repository (inspect.js).
-import { describe, siteName } from './inspect.js';
+import { describe, hasAppFile, pickAppFolder, TEXT_FILES, siteName } from './inspect.js';
 
 const JSZIP = 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm';
 export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
@@ -56,10 +56,19 @@ export async function describeZip(blob, name) {
   // A ZIP of a folder holds that folder: look inside it, like the engine does.
   const tops = new Set(paths.map((p) => p.split('/')[0]));
   const root = tops.size === 1 && paths.every((p) => p.includes('/')) ? `${[...tops][0]}/` : '';
-  const files = paths.filter((p) => p.startsWith(root) && !p.slice(root.length).includes('/')).map((p) => p.slice(root.length));
+  const inside = (prefix) => paths.filter((p) => p.startsWith(prefix) && !p.slice(prefix.length).includes('/')).map((p) => p.slice(prefix.length));
+  let appRoot = root;
+  let files = inside(root);
+  // The app may sit in one folder of what was dropped (site/, frontend/…), like the engine finds it.
+  if (!hasAppFile(files)) {
+    const dirNames = [...new Set(paths.filter((p) => p.startsWith(root) && p.slice(root.length).includes('/')).map((p) => p.slice(root.length).split('/')[0]))];
+    const folder = pickAppFolder(files, dirNames.map((name) => ({ name, names: inside(`${root}${name}/`) })));
+    if (folder) { appRoot = `${root}${folder}/`; files = inside(appRoot); }
+  }
   const texts = {};
-  for (const n of ['package.json', 'requirements.txt', 'pyproject.toml', 'go.mod'].filter((f) => files.includes(f))) texts[n] = await zip.file(root + n).async('string');
+  for (const n of TEXT_FILES.filter((f) => files.includes(f))) texts[n] = await zip.file(appRoot + n).async('string');
   const found = describe(files, (n) => texts[n] ?? null);
+  if (appRoot !== root && found.ok) found.notes.unshift(`The app is in the folder ${appRoot.slice(root.length, -1)}/. FBNEX builds it from there.`);
   const base = (root.replace(/\/$/, '') || name.replace(/\.zip$/i, '') || 'site');
   return { ...found, source: 'upload', blob, fileName: name, fullName: `${paths.length} ${paths.length === 1 ? 'file' : 'files'}`, suggestedName: siteName(`x/${base}`) };
 }

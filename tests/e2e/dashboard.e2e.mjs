@@ -19,6 +19,11 @@ const FAKE = fs.readFileSync(fakePath, 'utf8');
 const CONFIG = "export const SUPABASE_URL = 'https://lcvhxiluuyaqangvpddj.supabase.co';\nexport const SUPABASE_ANON_KEY = 'test-anon-key';\n";
 // A public repository as GitHub would describe it, for the publish assistant.
 const GITHUB = {
+  // A PHP site kept in a folder of its repository (site/), for the folder and language detection.
+  'api.github.com/repos/acme/lojaphp/contents/site': [{ name: 'composer.json', type: 'file' }, { name: 'index.php', type: 'file' }],
+  'api.github.com/repos/acme/lojaphp/contents': [{ name: 'README.md', type: 'file' }, { name: 'docs', type: 'dir' }, { name: 'site', type: 'dir' }],
+  'api.github.com/repos/acme/lojaphp': { full_name: 'acme/lojaphp', default_branch: 'main', private: false },
+  'raw.githubusercontent.com/acme/lojaphp/main/site/composer.json': { require: { php: '^8.2' } },
   'api.github.com/repos/acme/shop/contents': [{ name: 'package.json', type: 'file' }, { name: 'server.js', type: 'file' }],
   'api.github.com/repos/acme/shop': { full_name: 'acme/shop', default_branch: 'main', private: false },
   'raw.githubusercontent.com/acme/shop/main/package.json': { scripts: { start: 'node server.js' }, dependencies: { pg: '^8.0.0' } },
@@ -309,6 +314,12 @@ try {
   await click('[data-form="wizard-repo"] [type="submit"]');
   await waitFor(`!document.querySelector('#wizard-repo-error').hidden`, 'link error');
   check('a wrong link is explained', (await text('#wizard-repo-error')) === 'That does not look like a GitHub repository link.');
+  await fill('#wizard-repo', 'https://github.com/acme/lojaphp');
+  await click('[data-form="wizard-repo"] [type="submit"]');
+  await waitFor(`document.querySelector('.wizard-kind')`, 'assistant step 2 for PHP');
+  check('a PHP site inside a folder of its repository is recognised', (await text('.wizard-kind strong')) === 'A PHP app' && (await text('.wizard-notes')).includes('The app is in the folder site/'));
+  await click('[data-action="wizard-back"]');
+  await waitFor(`document.querySelector('#wizard-repo')`, 'back to step 1');
   await fill('#wizard-repo', 'https://github.com/acme/shop');
   await click('[data-form="wizard-repo"] [type="submit"]');
   await waitFor(`document.querySelector('.wizard-kind')`, 'assistant step 2');

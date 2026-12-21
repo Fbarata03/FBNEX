@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { detectBuild } from '../src/detect.mjs';
+import { detectBuild, pickAppFolder } from '../src/detect.mjs';
 import { cleanLine } from '../src/logs.mjs';
 import { routeName } from '../src/proxy.mjs';
 
@@ -68,4 +68,51 @@ test('log lines lose colour codes and progress noise', () => {
 test('the proxy routes by the first label of the host', () => {
   assert.equal(routeName('website-61df4bb3.localhost:8088'), 'website-61df4bb3');
   assert.equal(routeName('API-1.fbnex.app'), 'api-1');
+});
+
+test('PHP: Composer first even with a package.json; Laravel is served from public/', () => {
+  const laravel = detectBuild(repo({ 'composer.json': '{}', artisan: '', 'package.json': JSON.stringify({ scripts: { build: 'vite build' } }) }));
+  assert.equal(laravel.runtime, 'php');
+  assert.match(laravel.dockerfile, /FROM composer:2 AS vendor/);
+  assert.match(laravel.dockerfile, /FROM php:8\.3-apache/);
+  assert.match(laravel.dockerfile, /Listen \$\{PORT\}/);
+  assert.match(laravel.dockerfile, /var\/www\/html\/public/);
+  const plain = detectBuild(repo({ 'index.php': '<?php echo 1;' }));
+  assert.equal(plain.runtime, 'php');
+  assert.doesNotMatch(plain.dockerfile, /composer/);
+});
+
+test('Ruby: Rails, Rack, Sinatra or a Procfile; Rails wins over its package.json', () => {
+  const rails = detectBuild(repo({ Gemfile: '', 'bin/rails': '', 'config.ru': '', 'package.json': '{}' }));
+  assert.equal(rails.runtime, 'ruby');
+  assert.match(rails.dockerfile, /rails server -b 0\.0\.0\.0 -p \$PORT/);
+  assert.match(detectBuild(repo({ Gemfile: '', 'app.rb': '' })).dockerfile, /ruby app\.rb -o 0\.0\.0\.0 -p \$PORT/);
+  assert.match(detectBuild(repo({ Gemfile: '', Procfile: 'web: bundle exec puma -p $PORT' })).dockerfile, /exec bundle exec puma/);
+  assert.throws(() => detectBuild(repo({ Gemfile: '' })), /Procfile/);
+});
+
+test('Java, Rust, Deno and .NET on their official images', () => {
+  const maven = detectBuild(repo({ 'pom.xml': '<project/>' }));
+  assert.equal(maven.runtime, 'java');
+  assert.match(maven.dockerfile, /mvn -q -DskipTests package/);
+  assert.match(maven.dockerfile, /-Dserver\.port=\$PORT/);
+  assert.match(detectBuild(repo({ 'build.gradle.kts': '' })).dockerfile, /gradle --no-daemon build/);
+  const rust = detectBuild(repo({ 'Cargo.toml': '[package]\nname = "shop-api"\nversion = "0.1.0"\n' }));
+  assert.equal(rust.runtime, 'rust');
+  assert.match(rust.dockerfile, /target\/release\/shop-api/);
+  assert.throws(() => detectBuild(repo({ 'Cargo.toml': '[workspace]\n' })), /\[package\] name/);
+  assert.match(detectBuild(repo({ 'deno.json': JSON.stringify({ tasks: { start: 'deno run -A main.ts' } }) })).dockerfile, /"deno", "task", "start"/);
+  assert.match(detectBuild(repo({ 'deno.json': '{}', 'main.ts': '' })).dockerfile, /"deno", "run", "-A", "main\.ts"/);
+  const dotnet = detectBuild(repo({}), ['Shop.Api.csproj', 'Program.cs']);
+  assert.equal(dotnet.runtime, 'dotnet');
+  assert.match(dotnet.dockerfile, /dotnet publish "Shop\.Api\.csproj"/);
+  assert.match(dotnet.dockerfile, /exec dotnet Shop\.Api\.dll/);
+});
+
+test('an app inside one folder of the repository is found; the root wins when it has the files', () => {
+  assert.equal(pickAppFolder(['README.md', 'index.html'], []), '');
+  assert.equal(pickAppFolder(['README.md'], [{ name: 'docs', names: ['guide.md'] }, { name: 'site', names: ['index.html'] }]), 'site');
+  assert.equal(pickAppFolder(['README.md'], [{ name: 'backend', names: ['go.mod'] }, { name: 'frontend', names: ['package.json'] }]), 'frontend');
+  assert.equal(pickAppFolder(['README.md'], [{ name: '.github', names: ['package.json'] }, { name: 'node_modules', names: ['package.json'] }]), null);
+  assert.equal(pickAppFolder(['README.md'], [{ name: 'Api', names: ['Api.csproj'] }]), 'Api');
 });
