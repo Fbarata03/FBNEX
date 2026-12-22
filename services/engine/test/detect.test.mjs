@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { detectBuild, pickAppFolder } from '../src/detect.mjs';
 import { cleanLine } from '../src/logs.mjs';
-import { routeName } from '../src/proxy.mjs';
+import { routeName, platformSuffix } from '../src/proxy.mjs';
 
 const repo = (files) => (path) => (path in files ? files[path] : null);
 
@@ -68,6 +68,12 @@ test('log lines lose colour codes and progress noise', () => {
 test('the proxy routes by the first label of the host', () => {
   assert.equal(routeName('website-61df4bb3.localhost:8088'), 'website-61df4bb3');
   assert.equal(routeName('API-1.fbnex.app'), 'api-1');
+});
+
+test('the platform suffix comes from the address template', () => {
+  assert.equal(platformSuffix('https://{route}.fbnex.com'), '.fbnex.com');
+  assert.equal(platformSuffix('http://{route}.localhost:8088'), '.localhost');
+  assert.equal(platformSuffix(''), '');
 });
 
 test('PHP: Composer first even with a package.json; Laravel is served from public/', () => {

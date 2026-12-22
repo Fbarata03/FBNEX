@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { createSupabase } from './supabase.mjs';
 import { docker, dockerStream, followLogs, dockerAvailable } from './docker.mjs';
 import { installationToken, resolveCommit, downloadTarball } from './github.mjs';
-import { createProxy } from './proxy.mjs';
+import { createProxy, platformSuffix } from './proxy.mjs';
 import { createEngine } from './engine.mjs';
 import { createMailer } from './email.mjs';
 import { createAssistant } from './assistant.mjs';
@@ -54,7 +54,7 @@ async function health() {
   const dockerUp = await dockerAvailable();
   return { ok: dockerUp && loopAgeSeconds < 120 && diskFreePercent >= 10, dockerUp, loopAgeSeconds, diskFreePercent, uptimeSeconds: Math.round(process.uptime()) };
 }
-const proxy = createProxy({ health });
+const proxy = createProxy({ health, suffix: platformSuffix(config.urlTemplate) });
 // Emails to customers (site live, publish failed) through Resend, once RESEND_API_KEY is set.
 const mailer = createMailer({ apiKey: env.RESEND_API_KEY, from: env.EMAIL_FROM || undefined });
 if (!mailer.enabled) console.log('Emails to customers are off: RESEND_API_KEY is not set.');

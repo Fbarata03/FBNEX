@@ -10,13 +10,32 @@ export function routeName(host = '') {
   return host.split(':')[0].split('.')[0].toLowerCase();
 }
 
+/** The host suffix of the platform's own addresses: 'https://{route}.fbnex.com' -> '.fbnex.com'. */
+export function platformSuffix(urlTemplate = '') {
+  const m = String(urlTemplate).match(/\{route\}((?:\.[A-Za-z0-9-]+)+)/);
+  return m ? m[1].toLowerCase() : '';
+}
+
 // Reserved address of the engine's own health report, used by the uptime check.
 export const STATUS_ROUTE = 'fbnex-status';
 
-export function createProxy({ health = null } = {}) {
+export function createProxy({ health = null, suffix = '' } = {}) {
   const routes = new Map(); // route -> { port, serviceId }
   let domains = new Map(); // custom hostname -> route
-  const lookup = (host = '') => routes.get(domains.get(host.split(':')[0].toLowerCase()) ?? routeName(host));
+  // <route>.fbnex.com finds its site by name. Any other host must be an active custom domain: a
+  // domain still waiting for its DNS check, or a stranger's name pointed at the server
+  // (bafly.example.com), never reaches a site nor gets a certificate.
+  const byName = (host) => {
+    if (!suffix) return routeName(host);
+    const label = host.endsWith(suffix) ? host.slice(0, -suffix.length) : '';
+    return label && !label.includes('.') ? label : null;
+  };
+  const lookup = (host = '') => {
+    const h = host.split(':')[0].toLowerCase();
+    const route = domains.get(h) ?? byName(h);
+    return route ? routes.get(route) : undefined;
+  };
+  const isStatus = (host = '') => byName(host.split(':')[0].toLowerCase()) === STATUS_ROUTE;
 
   const page = (res, status, title, text) => {
     res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8' });
@@ -28,10 +47,10 @@ export function createProxy({ health = null } = {}) {
     // so nobody can make the server request certificates for arbitrary names.
     if (req.url.startsWith('/__fbnex/tls-allowed') && LOOPBACK.has(req.socket.remoteAddress)) {
       const domain = new URL(req.url, 'http://x').searchParams.get('domain') ?? '';
-      res.writeHead(lookup(domain) || (health && routeName(domain) === STATUS_ROUTE) ? 200 : 404).end();
+      res.writeHead(lookup(domain) || (health && isStatus(domain)) ? 200 : 404).end();
       return;
     }
-    if (health && routeName(req.headers.host) === STATUS_ROUTE) {
+    if (health && isStatus(req.headers.host)) {
       Promise.resolve(health()).then((report) => {
         res.writeHead(report.ok ? 200 : 503, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
         res.end(JSON.stringify(report));

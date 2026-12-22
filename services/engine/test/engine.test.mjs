@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { createEngine, containerFor } from '../src/engine.mjs';
-import { createProxy } from '../src/proxy.mjs';
+import { createProxy, platformSuffix } from '../src/proxy.mjs';
 
 const TAR = process.platform === 'win32' ? join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe') : 'tar';
 const work = mkdtempSync(join(tmpdir(), 'fbnex-engine-test-'));
@@ -194,6 +194,25 @@ test('the proxy allows on-demand certificates only for live routes', async () =>
   const ask = (domain) => fetch(`http://127.0.0.1:${port}/__fbnex/tls-allowed?domain=${domain}`).then((r) => r.status);
   assert.equal(await ask('web-61df4bb3.1-2-3-4.sslip.io'), 200);
   assert.equal(await ask('evil.1-2-3-4.sslip.io'), 404);
+  await proxy.close();
+});
+
+test('on fbnex.com, only <site>.fbnex.com and active custom domains reach a site or get a certificate', async () => {
+  const proxy = createProxy({ suffix: platformSuffix('https://{route}.fbnex.com') });
+  proxy.set('bafly', appPort);
+  proxy.set('bafly-site', appPort);
+  proxy.setDomains([['api.bafly.online', 'bafly']]);
+  await proxy.listen(0, '127.0.0.1');
+  const port = proxy.server.address().port;
+  const ask = (domain) => fetch(`http://127.0.0.1:${port}/__fbnex/tls-allowed?domain=${domain}`).then((r) => r.status);
+  assert.equal(await ask('bafly.fbnex.com'), 200);
+  assert.equal(await ask('api.bafly.online'), 200, 'an active custom domain');
+  // A domain still waiting for its DNS check must not land on the site that shares its first word.
+  assert.equal(await ask('bafly.online'), 404);
+  assert.equal(await ask('bafly.attacker.example'), 404, 'a stranger pointing a name at the server');
+  assert.equal(await ask('x.bafly.fbnex.com'), 404);
+  proxy.setDomains([['api.bafly.online', 'bafly'], ['bafly.online', 'bafly-site']]);
+  assert.equal(await ask('bafly.online'), 200, 'routed once the domain is active');
   await proxy.close();
 });
 
