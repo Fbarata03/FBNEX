@@ -110,7 +110,11 @@ if (env.ASSISTANT_URL) {
     try { while (await assistant.answerNext()); } finally { answering = false; }
   }));
 } else console.log('ASSISTANT_URL is not set; help requests wait for an administrator.');
-if (config.publicIp) timers.push(every(60_000, 'domains', () => engine.runtime.syncDomains()));
+if (config.publicIp) {
+  // Once at start too, so custom domains answer right after a restart, not a minute later.
+  engine.runtime.syncDomains().catch((error) => console.error(`[domains] ${error.message}`));
+  timers.push(every(60_000, 'domains', () => engine.runtime.syncDomains()));
+}
 else console.log('ENGINE_PUBLIC_IP is not set; custom domains are not verified.');
 
 let stopping = false;
