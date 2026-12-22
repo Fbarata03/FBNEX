@@ -14,9 +14,14 @@ const VIEWS = {
 };
 let view = 'sign-in';
 
-/** Where to go after signing in: the page the user asked for, if it is a dashboard route. */
+/**
+ * Where to go after signing in: the page the user asked for, if it is a dashboard route, or the
+ * page where an app (Claude, ChatGPT) asks to connect to the account. Nothing else, so a link
+ * cannot send someone to another site after they sign in.
+ */
 function nextUrl() {
   const next = new URLSearchParams(location.search).get('next') || '';
+  if (/^oauth\.html\?authorization_id=[A-Za-z0-9_-]{8,128}$/.test(next)) return next;
   return `index.html${/^#\/[a-z0-9/-]*$/i.test(next) ? next : ''}`;
 }
 

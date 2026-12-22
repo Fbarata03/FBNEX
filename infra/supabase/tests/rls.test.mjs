@@ -22,6 +22,12 @@ const SUPABASE_STUB = `
   create function auth.uid() returns uuid language sql stable as $$
     select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
   $$;
+  -- The claims of the caller's token; an app connected through the OAuth server adds client_id.
+  create function auth.jwt() returns jsonb language sql stable as $$
+    select jsonb_strip_nulls(jsonb_build_object(
+      'sub', nullif(current_setting('request.jwt.claim.sub', true), ''),
+      'client_id', nullif(current_setting('request.jwt.claim.client_id', true), '')))
+  $$;
   -- Supabase Storage, reduced to what the backups migration uses.
   create schema storage;
   create table storage.buckets (id text primary key, name text not null, public boolean default false, file_size_limit bigint);
@@ -35,7 +41,7 @@ const SUPABASE_STUB = `
   grant insert on storage.objects to authenticated;
   grant all on storage.objects, storage.buckets to service_role;
   grant usage on schema public, auth to anon, authenticated, service_role;
-  grant execute on function auth.uid() to anon, authenticated, service_role;
+  grant execute on function auth.uid(), auth.jwt() to anon, authenticated, service_role;
   -- Supabase grants table rights to the API roles by default and relies on RLS.
   alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
   alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
@@ -60,11 +66,13 @@ async function setup() {
 }
 
 /** Runs `fn` as an API role, optionally signed in as `userId`, then returns to the superuser. */
-async function as(db, role, userId, fn) {
-  await db.exec(`reset role; set request.jwt.claim.sub = '${userId ?? ''}'; set role ${role};`);
-  try { return await fn(); } finally { await db.exec('reset role;'); }
+async function as(db, role, userId, fn, clientId = '') {
+  await db.exec(`reset role; set request.jwt.claim.sub = '${userId ?? ''}'; set request.jwt.claim.client_id = '${clientId}'; set role ${role};`);
+  try { return await fn(); } finally { await db.exec(`reset role; set request.jwt.claim.client_id = '';`); }
 }
 const asUser = (db, userId, fn) => as(db, 'authenticated', userId, fn);
+// The same user through an app connected with OAuth (Claude, ChatGPT through the FBNEX MCP).
+const asApp = (db, userId, fn) => as(db, 'authenticated', userId, fn, '9a8b7c6d-5e4f-4a2b-8c0d-9e8f7a6b5c4d');
 const rows = async (db, sql) => (await db.query(sql)).rows;
 
 const db = await setup();
@@ -671,4 +679,34 @@ test('app folder: the owner sets it on a site; paths that leave the repository a
   const changed = await asUser(db, USER_B, () => db.query(`update public.services set root_dir = 'x' where id = '${api.id}'`));
   assert.equal(changed.affectedRows, 0);
   await asUser(db, owner, () => db.query(`update public.services set root_dir = null where id = '${api.id}'`));
+});
+
+test('connected apps (OAuth, the FBNEX MCP): act as the customer, but never delete nor use admin powers', async () => {
+  const [api] = await rows(db, "select s.id, p.owner_id from public.services s join public.projects p on p.id = s.project_id where s.name = 'api'");
+  const owner = api.owner_id;
+  // Reads, creates and changes work as for the customer.
+  const own = await asApp(db, owner, () => rows(db, `select id from public.services where id = '${api.id}'`));
+  assert.equal(own.length, 1);
+  await asApp(db, owner, () => db.query(`insert into public.service_variables (service_id, key, value) values ('${api.id}', 'FROM_APP', 'x')`));
+  await asApp(db, owner, () => db.query(`update public.service_variables set value = 'y' where service_id = '${api.id}' and key = 'FROM_APP'`));
+  // Deleting is left to the dashboard: nothing goes, even through the API directly.
+  for (const table of ['service_variables', 'services', 'domains', 'projects']) {
+    const where = { service_variables: `service_id = '${api.id}'`, services: `id = '${api.id}'`, domains: `service_id = '${api.id}'`, projects: `owner_id = '${owner}'` }[table];
+    const gone = await asApp(db, owner, () => db.query(`delete from public.${table} where ${where}`));
+    assert.equal(gone.affectedRows, 0, table);
+  }
+  const [{ count }] = await rows(db, `select count(*)::int as count from public.service_variables where service_id = '${api.id}' and key = 'FROM_APP'`);
+  assert.equal(count, 1);
+  // The customer's own sign-in still deletes.
+  const removed = await asUser(db, owner, () => db.query(`delete from public.service_variables where service_id = '${api.id}' and key = 'FROM_APP'`));
+  assert.equal(removed.affectedRows, 1);
+  // An administrator's token from an app has no administrator powers.
+  const A = '88888888-8888-4888-8888-8888888888a1';
+  await rows(db, `insert into auth.users (id, email) values ('${A}', 'admin-app@test.dev')`);
+  await rows(db, `update public.profiles set is_admin = true where id = '${A}'`);
+  const [{ is_admin: direct }] = await asUser(db, A, () => rows(db, 'select public.is_admin()'));
+  const [{ is_admin: viaApp }] = await asApp(db, A, () => rows(db, 'select public.is_admin()'));
+  assert.equal(direct, true);
+  assert.equal(viaApp, false);
+  await assert.rejects(asApp(db, A, () => db.query('select * from public.admin_accounts()')), /Administrators only/);
 });

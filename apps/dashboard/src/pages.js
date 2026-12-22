@@ -503,7 +503,21 @@ async function settings(ctx) {
   const account = Card({ title: 'Account', headerRight: Badge('Signed in', 'success'), body: `<p class="muted" style="margin:0 0 8px">Signed in as ${escapeHtml(p.email)}.</p><p class="muted" style="margin:0 0 8px">${access}</p>${storageLine}
       <div class="btn-row">${Button({ label: 'Send password reset email', iconName: 'lock', action: 'reset-password' })}${Button({ label: 'Sign out', action: 'sign-out', variant: 'ghost' })}</div>` });
   const language = Card({ title: 'Language', description: 'Choose the language of the dashboard.', body: `<div class="btn-row">${[['pt', 'Português'], ['en', 'English']].map(([code, label]) => `<button class="btn btn--sm${lang === code ? ' btn--primary' : ''}" type="button" data-action="set-lang" data-lang="${code}" aria-pressed="${lang === code}" data-no-translate>${label}</button>`).join('')}</div>` });
-  return PageHeader({ title: 'Settings', description: 'Profile, account, GitHub and plan.' }) + `<div class="stack">${profile}${language}${githubCard}${account}${billing}</div>`;
+  const apps = await api.connectedApps().catch(() => []);
+  const assistants = Card({
+    title: 'AI assistants (MCP)',
+    description: 'Manage your sites by talking to Claude or ChatGPT: publish, read errors, save variables, connect domains. They never delete anything nor pay.',
+    body: `<div class="field"><label for="mcp-url">Address of the FBNEX connector</label>
+        <div class="mcp-url"><input id="mcp-url" class="mono" type="text" readonly value="${escapeHtml(api.MCP_URL)}"><button class="btn btn--sm" type="button" data-action="copy-text" data-text="${escapeHtml(api.MCP_URL)}">Copy</button></div></div>
+      <ul class="mcp-steps">
+        <li><strong>Claude</strong> (claude.ai or the app): Settings, Connectors, Add custom connector, paste the address.</li>
+        <li><strong>Claude Code</strong>: run <code class="mono">claude mcp add --transport http fbnex ${escapeHtml(api.MCP_URL)}</code></li>
+        <li><strong>ChatGPT</strong>: Settings, Apps and Connectors, Advanced settings, Developer mode, then Create and paste the address. On Plus and Pro, ChatGPT can only look; to publish and change things it needs Business, Enterprise or Edu.</li>
+      </ul>
+      <p class="muted" style="margin:0 0 8px">The first time, you sign in to FBNEX and press Allow.</p>
+      ${apps.length ? `<p class="consent__label">Connected apps</p><ul class="var-list">${apps.map((a) => `<li><strong>${escapeHtml(a.client_name ?? a.client_id)}</strong><span class="muted">${timeTag(a.created_at)}</span><button class="btn btn--ghost btn--sm" type="button" data-action="disconnect-app" data-id="${escapeHtml(a.client_id)}" data-name="${escapeHtml(a.client_name ?? 'this app')}">Disconnect</button></li>`).join('')}</ul>` : '<p class="muted" style="margin:0">No app connected yet.</p>'}`,
+  });
+  return PageHeader({ title: 'Settings', description: 'Profile, account, GitHub and plan.' }) + `<div class="stack">${profile}${language}${assistants}${githubCard}${account}${billing}</div>`;
 }
 
 /** The getting-started guide: what FBNEX runs, how, and its current limits. */

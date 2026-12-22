@@ -27,7 +27,7 @@ const BRANDS = new Set(['MongoDB Atlas', 'Redis (Upstash, Redis Cloud)']);
 
 test('every sentence shown in the dashboard has a Portuguese translation', () => {
   const missing = [];
-  for (const file of ['pages.js', 'app.js', 'components.js', 'auth.js']) {
+  for (const file of ['pages.js', 'app.js', 'components.js', 'auth.js', 'oauth.js']) {
     for (const m of read(file).matchAll(/(['`])((?:(?!\1)[^\\\n]|\\.){12,}?)\1/g)) {
       const s = m[2].replace(/\\'/g, "'");
       if (m[1] === '`' && s.includes('${')) continue; // built from parts: translated by a pattern at run time

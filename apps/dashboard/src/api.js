@@ -6,6 +6,8 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../config.js';
 const SUPABASE_JS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm';
 
 export const isConfigured = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
+/** The address of the FBNEX MCP server, pasted into Claude, ChatGPT or another AI assistant. */
+export const MCP_URL = SUPABASE_URL ? `${SUPABASE_URL}/functions/v1/mcp` : '';
 
 let clientPromise = null;
 async function client() {
@@ -40,6 +42,40 @@ export async function getSession() {
   const { data, error } = await sb.auth.getSession();
   fail(error);
   return data.session;
+}
+
+/* ------------------------------------------------------------ apps connected with OAuth (the FBNEX MCP) */
+
+/** What an app asking to connect wants: { client: { name }, redirect_uri, scope } or { redirect_url } if already allowed. */
+export async function oauthRequest(authorizationId) {
+  const sb = await client();
+  const { data, error } = await sb.auth.oauth.getAuthorizationDetails(authorizationId);
+  fail(error);
+  return data;
+}
+
+/** Answers an app's request; returns the address to send the browser back to. */
+export async function oauthAnswer(authorizationId, approve) {
+  const sb = await client();
+  const answer = approve ? sb.auth.oauth.approveAuthorization : sb.auth.oauth.denyAuthorization;
+  const { data, error } = await answer(authorizationId, { skipBrowserRedirect: true });
+  fail(error);
+  return data?.redirect_url ?? null;
+}
+
+/** Apps the customer allowed (Claude, ChatGPT…): [{ client_id, client_name, created_at }]. */
+export async function connectedApps() {
+  const sb = await client();
+  const { data, error } = await sb.auth.oauth.listGrants();
+  fail(error);
+  return data ?? [];
+}
+
+/** Disconnects an app: its tokens stop working. */
+export async function disconnectApp(clientId) {
+  const sb = await client();
+  const { error } = await sb.auth.oauth.revokeGrant({ clientId });
+  fail(error);
 }
 
 /** Which social sign-in providers are switched on in Supabase Auth, such as { github: true, google: false }. */

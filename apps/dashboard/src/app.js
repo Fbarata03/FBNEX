@@ -152,6 +152,19 @@ const currentProject = () => {
 };
 
 const ACTIONS = {
+  'copy-text': async (target) => {
+    await navigator.clipboard.writeText(target.dataset.text);
+    toast('Copied.');
+  },
+  'disconnect-app': (target) => openConfirm({
+    title: `Disconnect ${target.dataset.name}?`,
+    text: 'It stops managing your sites at once. You can connect it again later.', confirmLabel: 'Disconnect',
+    onConfirm: async () => {
+      await api.disconnectApp(target.dataset.id);
+      toast(`${target.dataset.name} disconnected.`);
+      await render();
+    },
+  }),
   'connect-github': async () => {
     const url = await api.startGitHubApp();
     location.assign(url);

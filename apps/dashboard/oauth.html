@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="google" content="notranslate">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Connect an app · FBNEX</title>
+<meta name="description" content="Allow an app such as Claude or ChatGPT to manage your FBNEX sites.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#eef0f3">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; connect-src 'self' https://lcvhxiluuyaqangvpddj.supabase.co https://cdn.jsdelivr.net; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<!-- Supabase opens this page as .../dashboard//oauth.html (its site URL ends in /): absolute
+     paths keep the styles and scripts loading either way. -->
+<link rel="icon" type="image/png" sizes="48x48" href="/apps/dashboard/favicon-48.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap" rel="stylesheet">
+<script src="/apps/dashboard/src/frame-guard.js"></script>
+<link rel="stylesheet" href="/apps/dashboard/styles.css">
+<script type="module" src="/apps/dashboard/src/oauth.js"></script>
+</head>
+<body class="site-look">
+<main class="auth auth--consent">
+  <header class="auth__top">
+    <a class="auth__brand" href="/">
+      <img class="brand__mark brand__mark--img" src="/apps/dashboard/favicon-48.png" width="28" height="28" alt="">FBNEX
+    </a>
+  </header>
+  <div class="auth__main">
+    <section class="auth__card consent" aria-labelledby="consent-title">
+      <div class="auth__head">
+        <h1 id="consent-title">Connect an app</h1>
+        <p class="auth__lead" id="consent-lead">Checking the request…</p>
+      </div>
+      <p class="auth__notice" id="consent-notice" role="alert" hidden></p>
+      <div id="consent-body" hidden>
+        <p class="consent__app"><strong id="consent-app"></strong> <span class="muted">wants to manage your FBNEX sites for you.</span></p>
+        <p class="auth__notice auth__notice--warning" id="consent-unknown" hidden>FBNEX does not know this app. Allow it only if you added it yourself.</p>
+        <p class="consent__label">It will be able to:</p>
+        <ul class="consent__list">
+          <li>See your sites, their state and their logs</li>
+          <li>Publish a GitHub repository and publish your sites again</li>
+          <li>Save variables of your sites</li>
+          <li>Connect your own domains</li>
+        </ul>
+        <p class="consent__label">It will never:</p>
+        <ul class="consent__list consent__list--no">
+          <li>Delete a site, a variable or a domain</li>
+          <li>Pay, change your plan or see your card</li>
+        </ul>
+        <p class="muted consent__back">After you answer, you go back to <strong class="mono" id="consent-return"></strong>. You can disconnect the app at any time in Settings.</p>
+        <div class="btn-row">
+          <button class="btn btn--lg" type="button" id="consent-deny">Deny</button>
+          <button class="btn btn--primary btn--lg" type="button" id="consent-allow">Allow</button>
+        </div>
+      </div>
+      <p class="auth__lang" data-no-translate><button type="button" data-lang="pt">Português</button> · <button type="button" data-lang="en">English</button></p>
+    </section>
+  </div>
+</main>
+</body>
+</html>

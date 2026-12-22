@@ -38,7 +38,7 @@ jobs:
       - name: Type-check GitHub Edge Functions
         run: deno check --node-modules-dir=auto infra/supabase/functions/github-app-start/index.ts infra/supabase/functions/github-app-callback/index.ts infra/supabase/functions/github-app-repositories/index.ts infra/supabase/functions/github-app-select/index.ts infra/supabase/functions/github-webhook/index.ts infra/supabase/functions/billing-checkout/index.ts infra/supabase/functions/billing-portal/index.ts infra/supabase/functions/stripe-webhook/index.ts infra/supabase/functions/billing-summary/index.ts
       - name: GitHub App key tests (Deno)
-        run: deno test --node-modules-dir=auto --allow-env --allow-read infra/supabase/functions/_shared/github.test.ts infra/supabase/functions/_shared/billing.test.ts
+        run: deno test --node-modules-dir=auto --allow-env --allow-read infra/supabase/functions/_shared/github.test.ts infra/supabase/functions/_shared/billing.test.ts infra/supabase/functions/_shared/mcp.test.ts
       - name: Browser tests (dashboard and early access form, headless Chrome, fake Supabase)
         run: npm run test:e2e
         env:

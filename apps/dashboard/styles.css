@@ -985,3 +985,16 @@ body.site-look::before, body.site-look::after { z-index: 0; opacity: 1; }
 .kpi-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14px; }
 @media (max-width: 900px) { .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 520px) { .kpi-grid { grid-template-columns: 1fr; } }
+
+/* Apps connecting through OAuth (the FBNEX MCP): the consent page and the Settings card */
+.auth--consent { grid-template-columns: minmax(0, 1fr); }
+.consent { width: min(460px, 100%); }
+.consent__app { margin: 0; font-size: 16px; }
+.consent__label { margin: 4px 0 0; font-weight: 600; }
+.consent__list { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.consent__list--no li::marker { content: '✕  '; color: var(--bad-ink); }
+.consent__back { margin: 0; font-size: 14px; }
+.mcp-url { display: flex; gap: 8px; align-items: center; }
+.mcp-url input { flex: 1; min-width: 0; }
+.mcp-steps { margin: 12px 0; padding-left: 20px; display: grid; gap: 6px; }
+.mcp-steps code { word-break: break-all; }
