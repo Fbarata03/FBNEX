@@ -10,6 +10,7 @@
 - Databases: managed PostgreSQL 16 and Redis 7 with daily backups kept 7 days, or the customer's own (Neon, Supabase, PlanetScale, MongoDB Atlas, Redis (Upstash, Redis Cloud), Turso, Firebase).
 - Deploys: zero downtime (a new version gets traffic only once it answers), one-click rollback, logs, CPU and memory metrics, an email when a site goes live or a deployment fails.
 - Security: isolated containers with memory, CPU and process limits; secrets never shown in logs; optional fixed outbound IP (5 € a month).
+- AI assistants: an MCP server at https://mcp.fbnex.com lets Claude, ChatGPT or any MCP client manage the customer's sites by conversation (list, publish from GitHub, publish again, read logs, set variables, connect domains); customers sign in with OAuth and allow it; it never deletes or pays.
 - Hosting: one server in Madrid (EU); account data in Frankfurt (EU). No global CDN.
 - Not available yet: pull request previews, serverless or edge functions, scheduled jobs (cron), team accounts.
 - Pricing (a month, VAT included): Site 4 € (or 36 € a year), Starter 9 €, Pro 19 €, Business 39 €. Site and Starter start with 7 free days (card required). There is no free-forever plan.

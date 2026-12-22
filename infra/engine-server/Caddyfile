@@ -14,6 +14,25 @@ https:// {
 	reverse_proxy 127.0.0.1:8088
 }
 
+# The FBNEX MCP server under a short address: https://mcp.fbnex.com is the Supabase Edge Function
+# "mcp". The header tells the function its public address, so the sign-in it advertises matches.
+(fbnex_mcp) {
+	reverse_proxy https://lcvhxiluuyaqangvpddj.supabase.co {
+		header_up Host {upstream_hostport}
+		header_up X-FBNEX-Public-Host mcp.fbnex.com
+	}
+}
+mcp.fbnex.com {
+	handle / {
+		rewrite * /functions/v1/mcp
+		import fbnex_mcp
+	}
+	handle {
+		rewrite * /functions/v1/mcp{uri}
+		import fbnex_mcp
+	}
+}
+
 http:// {
 	redir https://{host}{uri} permanent
 }

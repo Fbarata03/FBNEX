@@ -196,6 +196,13 @@ try {
   await click('#form-dialog-submit');
   await waitFor(`document.querySelector('#content tbody tr .badge')`, 'domain row');
   check('the domain is added in lowercase and waits for DNS', (await text('#content tbody tr .mono')) === 'shop.example.com' && (await text('#content tbody tr .badge')) === 'Waiting for DNS');
+  check('a subdomain shows its CNAME and the TXT that proves ownership', await ev(`(() => { const r = document.querySelector('#content tbody tr .dns-records').textContent; return r.includes('CNAME') && r.includes('shop') && r.includes('_fbnex.shop.example.com') && r.includes('fbnex-verify='); })()`));
+  await click('#content [data-action="add-domain"]');
+  await waitFor(`document.querySelector('#form-dialog').open && document.querySelector('#domain-host')`, 'domain dialog again');
+  await fill('#domain-host', 'loja.pt');
+  await click('#form-dialog-submit');
+  await waitFor(`[...document.querySelectorAll('#content tbody tr')].some((tr) => tr.textContent.includes('loja.pt'))`, 'root domain row');
+  check('the domain itself (loja.pt) gets an A record to the server, not a CNAME', await ev(`(() => { const tr = [...document.querySelectorAll('#content tbody tr')].find((t) => t.textContent.includes('loja.pt') && !t.textContent.includes('shop.example')); const r = tr.querySelector('.dns-records').textContent; return r.includes('A') && r.includes('51.170.51.10') && !r.includes('CNAME'); })()`));
   // 7a. Your own database (Neon): connect it from the Databases page, see it, disconnect it.
   const deploymentsBefore = await ev(`JSON.parse(sessionStorage.getItem('fake-supabase-db')).deployments.length`);
   await ev(`location.hash = '#/databases'`);

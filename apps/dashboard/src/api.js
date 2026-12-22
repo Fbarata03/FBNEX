@@ -7,7 +7,9 @@ const SUPABASE_JS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/
 
 export const isConfigured = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 /** The address of the FBNEX MCP server, pasted into Claude, ChatGPT or another AI assistant. */
-export const MCP_URL = SUPABASE_URL ? `${SUPABASE_URL}/functions/v1/mcp` : '';
+export const MCP_URL = 'https://mcp.fbnex.com';
+/** The address own domains point to (an A record for the domain itself). */
+export const SERVER_IP = '51.170.51.10';
 
 let clientPromise = null;
 async function client() {

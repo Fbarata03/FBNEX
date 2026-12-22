@@ -162,6 +162,8 @@ const PT = {
   'Publish your site in three steps': 'Publica o teu site em três passos',
   'Where is your site?': 'Onde está o teu site?', 'Check the site': 'Verificar o site', 'Publish': 'Publicar',
   'Paste the link of your GitHub repository': 'Cola o link do teu repositório no GitHub',
+  'Where you bought the domain (its DNS settings), create the two records shown under each domain: one that points it to FBNEX and a TXT that proves it is yours. Keep your email records (MX, SPF) as they are. FBNEX checks every minute and turns HTTPS on by itself.': 'No sítio onde compraste o domínio (definições de DNS), cria os dois registos que aparecem por baixo de cada domínio: um que o aponta para o FBNEX e um TXT que prova que é teu. Mantém os registos de email (MX, SPF) como estão. O FBNEX verifica a cada minuto e liga o HTTPS sozinho.',
+  'the address of the site, once it is published': 'o endereço do site, depois de publicado',
   // AI assistants (the FBNEX MCP) and the page where an app asks to connect
   'AI assistants (MCP)': 'Assistentes de IA (MCP)',
   'Manage your sites by talking to Claude or ChatGPT: publish, read errors, save variables, connect domains. They never delete anything nor pay.': 'Gere os teus sites a conversar com o Claude ou o ChatGPT: publicar, ler erros, guardar variáveis, ligar domínios. Nunca apagam nada nem pagam.',

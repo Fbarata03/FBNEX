@@ -64,6 +64,12 @@ function usageLine(m) {
   return `<br><span class="mono muted usage">CPU ${Number(m.cpu_percent).toFixed(1)}% · RAM ${formatBytes(m.memory_bytes)}${limit}${restarts}</span>`;
 }
 const statusBadge = (map, status) => { const [label, tone] = map[status] ?? [status, 'neutral']; return Badge(label, tone); };
+// shop.com or loja.co.ao, not www.shop.com: the domain itself (same rule as the MCP's dnsRecords).
+const SECOND_LEVEL = new Set(['co', 'com', 'org', 'net', 'gov', 'edu', 'ac', 'gv', 'it', 'nom']);
+export function isApexDomain(hostname) {
+  const labels = String(hostname).toLowerCase().split('.');
+  return labels.length === 2 || (labels.length === 3 && SECOND_LEVEL.has(labels[1]) && labels[2].length === 2);
+}
 
 /** "3 min ago", "2 h ago", "4 Dec": short relative time for lists. */
 export function timeAgo(iso) {
@@ -399,19 +405,24 @@ async function domains(ctx) {
   if (!ctx.live) return header + Card({ body: EmptyState({ iconName: 'domains', title: 'No domains yet', text: 'Sign in, deploy a web service, then add a domain such as shop.example.com and point its DNS at the service.' }), bodyClass: '' });
   const [list, services] = await Promise.all([api.listDomains(), api.listWebServices()]);
   ctx.refreshWhile = list.some((d) => d.status === 'pending');
-  const targets = services.filter((s) => s.url).map((s) => {
-    const host = new URL(s.url).host;
-    const ip = host.match(/(\d+-\d+-\d+-\d+)\.sslip\.io$/)?.[1].replaceAll('-', '.');
-    return `<li><strong>${escapeHtml(s.name)}</strong> <span class="muted">(${escapeHtml(s.project?.name ?? '')})</span>: CNAME to <span class="mono">${escapeHtml(host)}</span>${ip ? `, or an A record to <span class="mono">${escapeHtml(ip)}</span>` : ''}</li>`;
-  }).join('');
-  const how = `<div class="note" role="note">${icon('info', 'sm')}<span>At your domain registrar, add a DNS record for the name you want. ${targets ? `<ul class="dns-targets">${targets}</ul>` : 'Deploy a web service first: its address is the target of the record.'} Add the TXT record shown next to the domain as well: it proves the domain is yours. FBNEX checks both records every minute and issues the certificate on the first visit.</span></div>`;
+  const how = `<div class="note" role="note">${icon('info', 'sm')}<span>Where you bought the domain (its DNS settings), create the two records shown under each domain: one that points it to FBNEX and a TXT that proves it is yours. Keep your email records (MX, SPF) as they are. FBNEX checks every minute and turns HTTPS on by itself.</span></div>`;
+  // The records one domain needs: shop.com (the domain itself) takes an A record to the server,
+  // since most registrars refuse a CNAME there; www.shop.com or api.shop.com take a CNAME.
+  const records = (d) => {
+    const url = services.find((s) => s.id === d.service?.id)?.url;
+    const target = url ? new URL(url).host : null;
+    const point = isApexDomain(d.hostname)
+      ? `<li><span class="badge badge--neutral">A</span> <span class="mono">@</span> → <span class="mono">${escapeHtml(api.SERVER_IP)}</span></li>`
+      : `<li><span class="badge badge--neutral">CNAME</span> <span class="mono">${escapeHtml(d.hostname.split('.')[0])}</span> → <span class="mono">${escapeHtml(target ?? 'the address of the site, once it is published')}</span></li>`;
+    return `<ul class="dns-records">${point}<li><span class="badge badge--neutral">TXT</span> <span class="mono">_fbnex.${escapeHtml(d.hostname)}</span> → <span class="mono">fbnex-verify=${escapeHtml(d.verification_token ?? '')}</span></li></ul>`;
+  };
   const DOMAIN_STATUS = { pending: ['Waiting for DNS', 'warning'], active: ['Active', 'success'], error: ['DNS changed', 'danger'] };
   const body = list.length ? `<div class="table-wrap"><table class="table">
       <thead><tr><th scope="col">Domain</th><th scope="col">Service</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
       <tbody>${list.map((d) => `<tr>
         <td>${d.status === 'active' ? `<a class="link mono" href="https://${escapeHtml(d.hostname)}" target="_blank" rel="noopener">${escapeHtml(d.hostname)}</a>` : `<span class="mono">${escapeHtml(d.hostname)}</span>`}</td>
         <td>${escapeHtml(d.service?.name ?? '')}<br><span class="muted">${escapeHtml(d.service?.project?.name ?? '')}</span></td>
-        <td>${statusBadge(DOMAIN_STATUS, d.status)}${d.last_error ? `<br><span class="muted">${escapeHtml(d.last_error)}</span>` : ''}${d.status === 'active' ? '' : `<br><span class="muted">Prove it is yours: TXT record</span> <span class="mono">_fbnex.${escapeHtml(d.hostname)}</span> <span class="muted">=</span> <span class="mono">fbnex-verify=${escapeHtml(d.verification_token ?? '')}</span>`}</td>
+        <td>${statusBadge(DOMAIN_STATUS, d.status)}${d.last_error ? `<br><span class="muted">${escapeHtml(d.last_error)}</span>` : ''}${d.status === 'active' ? '' : records(d)}</td>
         <td class="table__actions"><button class="btn btn--ghost btn--sm" type="button" data-action="delete-domain" data-id="${escapeHtml(d.id)}" data-name="${escapeHtml(d.hostname)}">Remove</button></td></tr>`).join('')}</tbody></table></div>`
     : EmptyState({ iconName: 'domains', title: 'No domains yet', text: services.length ? 'Add a domain you own, such as shop.example.com, and connect it to a web service.' : 'Create a web service in a project first; domains are connected to web services.', actions: services.length ? Button({ label: 'Add domain', variant: 'primary', iconName: 'plus', action: 'add-domain' }) : '' });
   return header + how + Card({ body, bodyClass: '' });
