@@ -25,6 +25,8 @@ test('Next.js with output: export is served as a static site from out/, even wit
   assert.match(dockerfile, /RUN npm run build/);
   assert.match(dockerfile, /exec serve/);
   assert.doesNotMatch(dockerfile, /CMD \["npm", "start"\]/);
+  // A single-page app answers /login with index.html; a site with its own 404.html keeps it.
+  assert.match(dockerfile, /if \[ -f \\"\$d\/404\.html\\" \]; then exec serve \\"\$d\\".*else exec serve -s/);
   // A normal Next.js server keeps next start.
   const server = detectBuild(repo({ 'package.json': pkg, 'next.config.js': 'module.exports = {}' }));
   assert.match(server.dockerfile, /CMD \["npm", "start"\]/);

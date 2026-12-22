@@ -92,7 +92,8 @@ function nodeDockerfile(pkg, read) {
   // Next.js with output: 'export' writes a static site to out/, and "next start" refuses to run it.
   const nextExport = ['next.config.js', 'next.config.mjs', 'next.config.ts'].some((f) => /output\s*:\s*['"]export['"]/.test(read(f) ?? ''));
   if (scripts.build && (!scripts.start || nextExport)) {
-    // A front-end build with no server of its own: serve the first output folder that exists.
+    // A front-end build with no server of its own: serve the first output folder that exists. A
+    // single-page app (no 404.html) answers every unknown path with index.html, so /login opens.
     return `FROM node:22-alpine
 WORKDIR /app
 ENV PORT=${APP_PORT}
@@ -100,7 +101,7 @@ COPY . .
 RUN ${install}
 ${build}RUN ${STATIC_SERVER}
 EXPOSE ${APP_PORT}
-CMD ["sh", "-c", "for d in dist build out public .; do if [ -d \\"$d\\" ]; then exec serve \\"$d\\" -l tcp://0.0.0.0:$PORT; fi; done"]
+CMD ["sh", "-c", "for d in dist build out public .; do if [ -d \\"$d\\" ]; then if [ -f \\"$d/404.html\\" ]; then exec serve \\"$d\\" -l tcp://0.0.0.0:$PORT; else exec serve -s \\"$d\\" -l tcp://0.0.0.0:$PORT; fi; fi; done"]
 `;
   }
 
