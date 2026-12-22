@@ -13,7 +13,7 @@ test('a Dockerfile in the repository wins', () => {
 test('Node with a start script and a lockfile', () => {
   const { runtime, dockerfile } = detectBuild(repo({ 'package.json': JSON.stringify({ scripts: { build: 'tsc', start: 'node dist' } }), 'package-lock.json': '{}' }));
   assert.equal(runtime, 'node');
-  assert.match(dockerfile, /RUN npm ci/);
+  assert.match(dockerfile, /RUN \(npm ci \|\| npm install\)/); // a lock file left behind still installs
   assert.match(dockerfile, /RUN npm run build/);
   assert.match(dockerfile, /CMD \["npm", "start"\]/);
   assert.match(dockerfile, /ENV PORT=8080/);

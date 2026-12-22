@@ -80,9 +80,11 @@ function nodeDockerfile(pkg, read) {
   const scripts = pkg.scripts ?? {};
   const pnpm = read('pnpm-lock.yaml') !== null;
   const yarn = !pnpm && read('yarn.lock') !== null;
-  const install = pnpm ? 'corepack enable && pnpm install --frozen-lockfile'
-    : yarn ? 'corepack enable && yarn install --frozen-lockfile'
-    : read('package-lock.json') !== null ? 'npm ci'
+  // The lock file is used when it matches package.json; one left behind (a dependency added without
+  // updating it) falls back to a normal install instead of failing, like Vercel and Netlify.
+  const install = pnpm ? 'corepack enable && (pnpm install --frozen-lockfile || pnpm install --no-frozen-lockfile)'
+    : yarn ? 'corepack enable && (yarn install --frozen-lockfile || yarn install)'
+    : read('package-lock.json') !== null ? '(npm ci || npm install)'
     : 'npm install';
   const runner = pnpm ? 'pnpm' : yarn ? 'yarn' : 'npm';
   const build = scripts.build ? `RUN ${runner} run build\n` : '';
