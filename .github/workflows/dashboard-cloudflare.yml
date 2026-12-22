@@ -24,7 +24,7 @@ jobs:
       - name: Skip without Cloudflare credentials
         if: env.CLOUDFLARE_API_TOKEN == '' || env.CLOUDFLARE_ACCOUNT_ID == ''
         run: echo "Cloudflare secrets are not set; skipping the dashboard deployment."
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
       - name: Deploy apps/dashboard
         if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
