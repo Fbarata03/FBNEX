@@ -15,13 +15,20 @@ const base = 'http://127.0.0.1:8767/apps/site/';
 const server = await startServer(path.join(here, '..', '..'), 8767);
 
 const CONFIG = "export const SUPABASE_URL = 'https://test.supabase.co';\nexport const SUPABASE_ANON_KEY = 'test-anon-key';\n";
-const proc = spawn(chrome, [...(process.env.CI ? ['--no-sandbox'] : []), '--headless=new', '--remote-debugging-port=9335', '--no-first-run', '--disable-gpu', `--user-data-dir=${outDir}/chrome-form`, 'about:blank'], { stdio: 'ignore' });
+// On CI (small shared machines) Chrome gets no sandbox and no /dev/shm, and its own messages are
+// kept, so a start that fails says why instead of only "did not start".
+const proc = spawn(chrome, [...(process.env.CI ? ['--no-sandbox', '--disable-dev-shm-usage'] : []), '--headless=new', '--remote-debugging-port=9335', '--no-first-run', '--disable-gpu', `--user-data-dir=${outDir}/chrome-form`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+let chromeErr = '';
+let chromeExit = null;
+proc.stderr.on('data', (chunk) => { chromeErr = (chromeErr + chunk).slice(-4000); });
+proc.on('exit', (code, signal) => { chromeExit = signal ?? code; });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let ws, id = 0; const pending = new Map(); const problems = []; const steps = []; const posts = [];
 let nextStatus = 201;
 async function connect() {
-  for (let i = 0; i < 40; i++) { try { const l = await (await fetch('http://127.0.0.1:9335/json')).json(); const p = l.find((t) => t.type === 'page'); if (p) return p.webSocketDebuggerUrl; } catch {} await sleep(250); }
-  throw new Error('Chrome did not start');
+  // Up to 60 s: a busy CI machine has taken more than 10 s to start Chrome.
+  for (let i = 0; i < 240 && chromeExit === null; i++) { try { const l = await (await fetch('http://127.0.0.1:9335/json')).json(); const p = l.find((t) => t.type === 'page'); if (p) return p.webSocketDebuggerUrl; } catch {} await sleep(250); }
+  throw new Error(`Chrome did not start${chromeExit !== null ? ` (it exited: ${chromeExit})` : ' within 60 s'}.\n${chromeErr.trim().split('\n').slice(-15).join('\n')}`);
 }
 const send = (method, params = {}) => new Promise((resolve) => { const n = ++id; pending.set(n, resolve); ws.send(JSON.stringify({ id: n, method, params })); });
 const ev = async (expr) => { const r = await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text); return r.result?.value; };

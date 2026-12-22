@@ -33,7 +33,7 @@ npm install
 npm test
 ```
 
-GitHub Actions runs the same checks on every push (security tests, engine tests, public pages, translations, syntax and type checks, browser tests), on the current Node 24 actions.
+GitHub Actions runs the same checks on every push (security tests, engine tests, public pages, translations, syntax and type checks, browser tests, which wait up to 60 s for Chrome on a busy CI machine and show its own messages if it does not start), on the current Node 24 actions.
 
 ## More
 
