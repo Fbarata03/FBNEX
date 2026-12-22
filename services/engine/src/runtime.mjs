@@ -3,7 +3,14 @@
 // The parsing helpers are pure and tested on their own.
 import { randomBytes } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
-import { resolve4, resolveTxt } from 'node:dns/promises';
+import { Resolver } from 'node:dns/promises';
+
+// Domains are checked against public resolvers, not the server's own: a cloud resolver can keep an
+// old answer for hours after the owner changed the DNS, which flipped a working domain to "error".
+const publicDns = new Resolver({ timeout: 5000, tries: 2 });
+publicDns.setServers(['1.1.1.1', '8.8.8.8']);
+const resolve4 = (host) => publicDns.resolve4(host);
+const resolveTxt = (name) => publicDns.resolveTxt(name);
 
 export const DATABASE_KINDS = ['postgres', 'redis'];
 export const networkFor = (projectId) => `fbnex-net-${projectId.slice(0, 8)}`;
