@@ -1,4 +1,5 @@
-// Language of the dashboard: Portuguese (pt-PT) by default, English on request.
+// Language of the dashboard: the visitor's choice, else their browser's (Portuguese for pt-*, English
+// for everyone else), so FBNEX speaks to people anywhere.
 // The code is written in English; this layer translates what reaches the screen. A MutationObserver
 // translates every text node and the placeholder, aria-label and title attributes as they appear,
 // so pages, dialogs, toasts and menus need no changes. Words are chosen for people who do not
@@ -14,7 +15,8 @@ function initialLanguage() {
     const saved = localStorage.getItem(KEY);
     if (SUPPORTED.includes(saved)) return saved;
   } catch { /* storage blocked: fall through */ }
-  return 'pt';
+  const browser = (navigator.languages?.length ? navigator.languages : [navigator.language ?? '']).map((l) => String(l).toLowerCase());
+  return browser.some((l) => l.startsWith('pt')) ? 'pt' : 'en';
 }
 
 export const lang = initialLanguage();

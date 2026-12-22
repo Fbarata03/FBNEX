@@ -34,14 +34,14 @@ const T = {
     nav: [['features', 'Funcionalidades'], ['pricing', 'Preços'], ['docs', 'Documentação'], ['about', 'Sobre']],
     signin: 'Entrar', signup: 'Criar conta', switchTo: 'English', updated: 'Atualizado em', home: 'Início',
     product: 'Produto', compare: 'Comparar', company: 'FBNEX', terms: 'Termos', privacy: 'Privacidade', help: 'Ajuda (com conta)',
-    issues: 'Contacto sem conta (GitHub)', note: 'Alojamento e publicação de sites e apps, em português e com preços em euros.',
+    issues: 'Contacto sem conta (GitHub)', note: 'Alojamento e publicação de sites e apps, para todo o mundo, com preços fixos em euros.',
     signupCta: 'Criar conta', pricingCta: 'Ver os preços', mainNav: 'Principal',
   },
   en: {
     nav: [['features', 'Features'], ['pricing', 'Pricing'], ['docs', 'Docs'], ['about', 'About']],
     signin: 'Sign in', signup: 'Create account', switchTo: 'Português', updated: 'Updated', home: 'Home',
     product: 'Product', compare: 'Compare', company: 'FBNEX', terms: 'Terms (PT)', privacy: 'Privacy (PT)', help: 'Help (signed in)',
-    issues: 'Contact without an account (GitHub)', note: 'Hosting and deployment for websites and apps, priced in euros.',
+    issues: 'Contact without an account (GitHub)', note: 'Hosting and deployment for websites and apps, worldwide, with fixed prices in euros.',
     signupCta: 'Create an account', pricingCta: 'See pricing', mainNav: 'Main',
   },
 };
@@ -68,18 +68,18 @@ const COMPETITORS = {
     pt: {
       title: 'FBNEX vs Vercel: alternativa à Vercel com preços em euros',
       description: 'Comparação honesta entre a FBNEX e a Vercel: o que cada uma faz melhor, preços, bases de dados, servidores na Europa e quando escolher cada uma.',
-      lead: 'A Vercel é uma das plataformas mais conhecidas para sites de front-end, sobretudo Next.js. A FBNEX é uma plataforma portuguesa que publica sites e também apps com servidor e bases de dados, com preços fixos em euros. Esta página compara as duas sem exageros.',
+      lead: 'A Vercel é uma das plataformas mais conhecidas para sites de front-end, sobretudo Next.js. A FBNEX é uma plataforma de alojamento para todo o mundo, que publica sites e também apps com servidor e bases de dados, com preços fixos em euros. Esta página compara as duas sem exageros.',
       them: ['Rede global (CDN) e funções serverless e de edge, rápidas em todo o mundo.', 'Pré-visualização automática de cada alteração (preview deployments).', 'Integração profunda com Next.js e um plano grátis para projetos pessoais.', 'Equipas grandes, ecossistema maduro e muitos anos de historial.'],
-      us: [`Apps sempre ligadas (${LANGUAGES}) e Docker, não só funções.`, 'Bases de dados PostgreSQL e Redis geridas no mesmo projeto, com cópias diárias.', 'Preços fixos em euros com IVA incluído, desde 4 € por mês, sem cobranças por uso.', 'Painel e ajuda em português de Portugal, e servidores na União Europeia.'],
-      when: ['<strong>Escolhe a Vercel</strong> se o teu projeto é sobretudo Next.js ou front-end, precisas de rapidez em todo o mundo, de pré-visualizações por pull request ou de funções de edge.', '<strong>Escolhe a FBNEX</strong> se queres pôr no ar um site ou uma app com servidor e base de dados no mesmo sítio, pagar um preço fixo em euros e ter tudo em português.'],
+      us: [`Apps sempre ligadas (${LANGUAGES}) e Docker, não só funções.`, 'Bases de dados PostgreSQL e Redis geridas no mesmo projeto, com cópias diárias.', 'Preços fixos em euros com IVA incluído, desde 4 € por mês, sem cobranças por uso.', 'Painel e ajuda em inglês e português, e servidores na União Europeia.'],
+      when: ['<strong>Escolhe a Vercel</strong> se o teu projeto é sobretudo Next.js ou front-end, precisas de rapidez em todo o mundo, de pré-visualizações por pull request ou de funções de edge.', '<strong>Escolhe a FBNEX</strong> se queres pôr no ar um site ou uma app com servidor e base de dados no mesmo sítio, e pagar um preço fixo em euros, sem surpresas.'],
       faq: [['Qual é uma alternativa à Vercel com preços em euros?', `A FBNEX tem planos de 4 €, 9 €, 19 € e 39 € por mês, com IVA incluído, e publica sites estáticos e apps com servidor (${LANGUAGES}).`], ['A FBNEX corre Next.js?', 'Sim: um projeto Next.js é publicado como uma app Node.js, com o comando start. Não há funções de edge nem rede global como na Vercel.'], ['A FBNEX tem pré-visualizações por pull request?', 'Ainda não. Cada envio para o ramo principal do GitHub publica uma versão nova, e a anterior continua no ar até a nova responder.']],
     },
     en: {
       title: 'FBNEX vs Vercel: a Vercel alternative priced in euros',
       description: 'An honest comparison of FBNEX and Vercel: what each does best, pricing, databases, EU servers and when to choose which.',
-      lead: 'Vercel is one of the best-known platforms for front-end sites, especially Next.js. FBNEX is a Portuguese platform that deploys sites and also always-on apps with databases, at fixed prices in euros. This page compares them without overselling.',
+      lead: 'Vercel is one of the best-known platforms for front-end sites, especially Next.js. FBNEX is a hosting platform for everyone, worldwide, that deploys sites and also always-on apps with databases, at fixed prices in euros. This page compares them without overselling.',
       them: ['A global network (CDN) plus serverless and edge functions, fast everywhere.', 'Automatic preview deployments for every change.', 'Deep Next.js integration and a free plan for personal projects.', 'Large teams, a mature ecosystem and a long track record.'],
-      us: [`Always-on apps (${LANGUAGES}) and Docker, not only functions.`, 'Managed PostgreSQL and Redis in the same project, backed up daily.', 'Fixed prices in euros with VAT included, from 4 € a month, no usage billing.', 'Dashboard and support in Portuguese and English, servers in the European Union.'],
+      us: [`Always-on apps (${LANGUAGES}) and Docker, not only functions.`, 'Managed PostgreSQL and Redis in the same project, backed up daily.', 'Fixed prices in euros with VAT included, from 4 € a month, no usage billing.', 'Dashboard and support in English and Portuguese, servers in the European Union.'],
       when: ['<strong>Choose Vercel</strong> if your project is mainly Next.js or front-end, needs worldwide speed, per-pull-request previews or edge functions.', '<strong>Choose FBNEX</strong> if you want a site or an app with a server and a database in one place and a fixed price in euros.'],
       faq: [['What is a Vercel alternative priced in euros?', `FBNEX has plans at 4 €, 9 €, 19 € and 39 € a month, VAT included, and deploys static sites and always-on apps (${LANGUAGES}).`], ['Does FBNEX run Next.js?', 'Yes: a Next.js project runs as a Node.js app with its start command. There are no edge functions and no global network as on Vercel.'], ['Does FBNEX have pull request previews?', 'Not yet. Each push to the main branch on GitHub deploys a new version, and the previous one keeps serving until the new one answers.']],
     },
@@ -91,8 +91,8 @@ const COMPETITORS = {
       description: 'Comparação honesta entre a FBNEX e a Netlify: arrastar uma pasta, apps com servidor, bases de dados, preços em euros e quando escolher cada uma.',
       lead: 'A Netlify ficou famosa por publicar sites arrastando uma pasta e por ligar o GitHub. A FBNEX faz o mesmo e também corre apps com servidor e bases de dados, com preços fixos em euros. Esta página compara as duas sem exageros.',
       them: ['Rede global (CDN) para sites estáticos e Jamstack, rápida em todo o mundo.', 'Funções serverless, formulários e pré-visualizações de cada alteração.', 'Um plano grátis e muitas integrações.', 'Um ecossistema maduro e muitos anos de historial.'],
-      us: ['Arrastar a pasta ou o ZIP também funciona: um site simples vai para o ar sem perguntas.', `Apps sempre ligadas (${LANGUAGES}) e Docker, não só sites estáticos e funções.`, 'Bases de dados PostgreSQL e Redis geridas, ou as tuas (Neon, Supabase, MongoDB…).', 'Preços fixos em euros com IVA incluído, desde 4 € por mês, e tudo em português.'],
-      when: ['<strong>Escolhe a Netlify</strong> se o teu site é estático ou Jamstack e precisas de rapidez em todo o mundo, de formulários incluídos ou de pré-visualizações por pull request.', '<strong>Escolhe a FBNEX</strong> se queres a mesma facilidade de arrastar uma pasta, mas também correr uma app com servidor e base de dados, pagar em euros e ter tudo em português.'],
+      us: ['Arrastar a pasta ou o ZIP também funciona: um site simples vai para o ar sem perguntas.', `Apps sempre ligadas (${LANGUAGES}) e Docker, não só sites estáticos e funções.`, 'Bases de dados PostgreSQL e Redis geridas, ou as tuas (Neon, Supabase, MongoDB…).', 'Preços fixos em euros com IVA incluído, desde 4 € por mês, e painel em inglês e português.'],
+      when: ['<strong>Escolhe a Netlify</strong> se o teu site é estático ou Jamstack e precisas de rapidez em todo o mundo, de formulários incluídos ou de pré-visualizações por pull request.', '<strong>Escolhe a FBNEX</strong> se queres a mesma facilidade de arrastar uma pasta, mas também correr uma app com servidor e base de dados, e pagar um preço fixo em euros.'],
       faq: [['Qual é uma alternativa mais barata à Netlify?', 'O plano Site da FBNEX custa 4 € por mês (ou 36 € por ano) para um site simples, com domínio próprio e HTTPS. Os planos com apps e bases de dados começam nos 9 € por mês.'], ['Posso arrastar uma pasta como na Netlify?', 'Sim. No painel, larga a pasta ou o ZIP: um site simples fica logo no ar num endereço nome.fbnex.com.'], ['A FBNEX tem formulários ou funções como a Netlify?', 'Não tem formulários nem funções serverless. Em vez disso, corre a tua própria app (por exemplo uma API em Node.js) sempre ligada.']],
     },
     en: {
@@ -112,16 +112,16 @@ const COMPETITORS = {
       description: 'Comparação honesta entre a FBNEX e a Railway: apps, bases de dados, preço fixo ou por uso, servidores na Europa e quando escolher cada uma.',
       lead: 'A Railway e a FBNEX fazem coisas parecidas: publicam apps a partir do GitHub e criam bases de dados no mesmo projeto. A grande diferença está no preço: a Railway cobra pelo uso, a FBNEX tem um preço fixo em euros. Esta página compara as duas sem exageros.',
       them: ['Mais regiões no mundo e mais tipos de base de dados prontos (por exemplo MySQL e MongoDB geridos).', 'Ambientes por pull request, modelos prontos e tarefas agendadas (cron).', 'Pagas o que usas, o que pode sair muito barato em projetos pequenos.', 'Uma comunidade grande e muitos anos de historial.'],
-      us: ['Preço fixo e previsível em euros, com IVA incluído: sabes sempre quanto vais pagar.', 'Arrastar uma pasta ou um ZIP, sem GitHub, e um plano de 4 € para um site simples.', 'Bases de dados PostgreSQL e Redis geridas, ou as tuas (Neon, Supabase, MongoDB, Turso…).', 'Painel e ajuda em português, e servidores na União Europeia.'],
-      when: ['<strong>Escolhe a Railway</strong> se precisas de várias regiões, de cron, de ambientes por pull request, ou se o teu uso varia muito e preferes pagar pelo que usas.', '<strong>Escolhe a FBNEX</strong> se preferes um preço fixo em euros, sem surpresas na fatura, tudo em português e servidores na Europa.'],
-      faq: [['Como se compara a FBNEX com a Railway?', 'As duas publicam apps e bases de dados a partir do GitHub. A Railway cobra pelo uso e tem mais regiões e funcionalidades; a FBNEX tem preço fixo em euros (9 € a 39 € por mês para apps), servidores na União Europeia e tudo em português.'], ['A FBNEX tem tarefas agendadas (cron)?', 'Ainda não. Um worker sempre ligado pode fazer trabalho em segundo plano.'], ['Posso trazer a minha base de dados?', 'Sim: liga-a na página Bases de dados do painel com o endereço dela, ou exporta-a com pg_dump.']],
+      us: ['Preço fixo e previsível em euros, com IVA incluído: sabes sempre quanto vais pagar.', 'Arrastar uma pasta ou um ZIP, sem GitHub, e um plano de 4 € para um site simples.', 'Bases de dados PostgreSQL e Redis geridas, ou as tuas (Neon, Supabase, MongoDB, Turso…).', 'Painel e ajuda em inglês e português, e servidores na União Europeia.'],
+      when: ['<strong>Escolhe a Railway</strong> se precisas de várias regiões, de cron, de ambientes por pull request, ou se o teu uso varia muito e preferes pagar pelo que usas.', '<strong>Escolhe a FBNEX</strong> se preferes um preço fixo em euros, sem surpresas na fatura, e servidores na Europa.'],
+      faq: [['Como se compara a FBNEX com a Railway?', 'As duas publicam apps e bases de dados a partir do GitHub. A Railway cobra pelo uso e tem mais regiões e funcionalidades; a FBNEX tem preço fixo em euros (9 € a 39 € por mês para apps), servidores na União Europeia e painel em inglês e português.'], ['A FBNEX tem tarefas agendadas (cron)?', 'Ainda não. Um worker sempre ligado pode fazer trabalho em segundo plano.'], ['Posso trazer a minha base de dados?', 'Sim: liga-a na página Bases de dados do painel com o endereço dela, ou exporta-a com pg_dump.']],
     },
     en: {
       title: 'FBNEX vs Railway: a Railway alternative with a fixed price in euros',
       description: 'An honest comparison of FBNEX and Railway: apps, databases, fixed or usage pricing, EU servers and when to choose which.',
       lead: 'Railway and FBNEX do similar things: they deploy apps from GitHub and create databases in the same project. The big difference is pricing: Railway bills by usage, FBNEX has a fixed price in euros. This page compares them without overselling.',
       them: ['More regions worldwide and more ready-made databases (for example managed MySQL and MongoDB).', 'Pull request environments, templates and scheduled jobs (cron).', 'You pay for what you use, which can be very cheap for small projects.', 'A large community and a long track record.'],
-      us: ['A fixed, predictable price in euros with VAT included: you always know the bill.', 'Drop a folder or a ZIP, no GitHub needed, and a 4 € plan for a simple site.', 'Managed PostgreSQL and Redis, or your own (Neon, Supabase, MongoDB, Turso…).', 'Dashboard and support in Portuguese and English, servers in the European Union.'],
+      us: ['A fixed, predictable price in euros with VAT included: you always know the bill.', 'Drop a folder or a ZIP, no GitHub needed, and a 4 € plan for a simple site.', 'Managed PostgreSQL and Redis, or your own (Neon, Supabase, MongoDB, Turso…).', 'Dashboard and support in English and Portuguese, servers in the European Union.'],
       when: ['<strong>Choose Railway</strong> if you need several regions, cron, pull request environments, or your usage varies a lot and you prefer paying for what you use.', '<strong>Choose FBNEX</strong> if you prefer a fixed price in euros with no surprises on the bill, and servers in Europe.'],
       faq: [['How does FBNEX compare with Railway?', 'Both deploy apps and databases from GitHub. Railway bills by usage and has more regions and features; FBNEX has a fixed price in euros (9 € to 39 € a month for apps) and servers in the European Union.'], ['Does FBNEX have scheduled jobs (cron)?', 'Not yet. An always-on worker can do background work.'], ['Can I bring my own database?', 'Yes: connect it on the Databases page of the dashboard with its address, or export it with pg_dump.']],
     },
@@ -146,7 +146,7 @@ const PAGES = {
         ['Linguagens', `<p>A FBNEX reconhece sozinha ${LANGUAGES} e sites estáticos (HTML). Qualquer outra linguagem funciona com um Dockerfile. A app escuta na porta da variável PORT.</p>`],
         ['Bases de dados', `<ul><li><strong>Geridas pela FBNEX:</strong> PostgreSQL 16 e Redis 7, numa rede privada do projeto, com uma cópia de segurança por dia guardada 7 dias.</li><li><strong>As tuas:</strong> ${EXTERNAL_DBS}. Ligam-se na página Bases de dados e não contam para o plano.</li></ul>`],
         ['Domínios e segurança', '<ul><li>HTTPS automático em todos os sites, também no teu domínio.</li><li>Cada app corre isolada, com limites de memória, CPU e processos.</li><li>Variáveis secretas guardadas fora do código e nunca mostradas nos registos.</li><li>IP de saída fixo opcional (5 € por mês) para firewalls de bancos ou bases de dados.</li></ul>'],
-        ['Acompanhar', '<ul><li>Registos de cada publicação e da app a correr.</li><li>CPU, memória e reinícios de cada site.</li><li>Emails quando um site fica no ar pela primeira vez ou quando uma publicação falha.</li><li>Ajuda em português no painel, com uma primeira resposta automática em minutos.</li></ul>'],
+        ['Acompanhar', '<ul><li>Registos de cada publicação e da app a correr.</li><li>CPU, memória e reinícios de cada site.</li><li>Emails quando um site fica no ar pela primeira vez ou quando uma publicação falha.</li><li>Ajuda no painel, em inglês e português, com uma primeira resposta automática em minutos.</li></ul>'],
         ['O que ainda não tem', '<p>Para seres informado com honestidade: a FBNEX ainda não tem rede global (CDN), pré-visualizações por pull request, funções serverless ou de edge, tarefas agendadas (cron) nem contas de equipa. Os sites correm num servidor em Madrid.</p>'],
       ],
     },
@@ -173,7 +173,7 @@ const PAGES = {
       lead: 'Preços fixos em euros, com IVA incluído. Sem cobranças por uso nem custos escondidos. Mudas de plano ou cancelas quando quiseres.',
       sections: [
         ['Planos', () => planTable('pt')],
-        ['Todos os planos incluem', '<ul><li>HTTPS automático e o teu próprio domínio.</li><li>Publicação a partir de uma pasta, ZIP ou GitHub.</li><li>Ajuda em português no painel.</li><li>Extra opcional: IP de saída fixo por 5 € por mês (Starter, Pro e Business).</li></ul>'],
+        ['Todos os planos incluem', '<ul><li>HTTPS automático e o teu próprio domínio.</li><li>Publicação a partir de uma pasta, ZIP ou GitHub.</li><li>Ajuda no painel, em inglês e português.</li><li>Extra opcional: IP de saída fixo por 5 € por mês (Starter, Pro e Business).</li></ul>'],
         ['Teste grátis e pagamentos', '<p>O Site e o Starter começam com <strong>7 dias grátis</strong>, uma vez por conta: pedimos o cartão e só cobramos ao 8.º dia, e se cancelares antes não pagas nada. O Pro e o Business são pagos desde o primeiro dia. Os pagamentos são feitos pelo Stripe: a FBNEX nunca vê o teu cartão. O plano Site também pode ser pago ao ano (36 €).</p>'],
         ['Perguntas frequentes', () => faqHtml(PRICING_FAQ.pt)],
       ],
@@ -186,7 +186,7 @@ const PAGES = {
       lead: 'Fixed prices in euros, VAT included. No usage billing and no hidden costs. Change plan or cancel at any time.',
       sections: [
         ['Plans', () => planTable('en')],
-        ['Every plan includes', '<ul><li>Automatic HTTPS and your own domain.</li><li>Deploys from a folder, a ZIP or GitHub.</li><li>Help in the dashboard, in Portuguese and English.</li><li>Optional add-on: a fixed outbound IP for 5 € a month (Starter, Pro and Business).</li></ul>'],
+        ['Every plan includes', '<ul><li>Automatic HTTPS and your own domain.</li><li>Deploys from a folder, a ZIP or GitHub.</li><li>Help in the dashboard, in English and Portuguese.</li><li>Optional add-on: a fixed outbound IP for 5 € a month (Starter, Pro and Business).</li></ul>'],
         ['Free trial and payments', '<p>Site and Starter start with <strong>7 free days</strong>, once per account: we ask for a card and charge only on day 8, and if you cancel before, you pay nothing. Pro and Business are paid from day one. Payments go through Stripe: FBNEX never sees your card. The Site plan can also be paid yearly (36 €).</p>'],
         ['Questions', () => faqHtml(PRICING_FAQ.en)],
       ],
@@ -227,11 +227,14 @@ const PAGES = {
   },
   about: {
     pt: {
-      title: 'Sobre a FBNEX: alojamento de sites e apps feito em Portugal',
-      description: 'O que é a FBNEX, para quem é, onde ficam os dados e como contactar. Uma plataforma portuguesa de alojamento e publicação de sites e aplicações.',
+      title: 'Sobre a FBNEX: alojamento de sites e apps para todo o mundo',
+      description: 'O que é a FBNEX, quem a fundou, para quem é, onde ficam os dados e como contactar. Uma plataforma de alojamento e publicação de sites e aplicações para todo o mundo.',
       h1: 'Sobre a FBNEX',
-      lead: 'A FBNEX é uma plataforma portuguesa de alojamento e publicação (cloud hosting e deployment) de sites e aplicações. Existe para que qualquer pessoa ponha um site ou uma app no ar em minutos, sem configurar servidores, em português e com preços fixos em euros.',
+      lead: 'A FBNEX é uma plataforma de alojamento e publicação (cloud hosting e deployment) de sites e aplicações, para pessoas e empresas de qualquer país. Existe para que qualquer pessoa ponha um site ou uma app no ar em minutos, sem configurar servidores, com preços fixos em euros.',
       sections: [
+        ['Quem fundou', '<p>A FBNEX foi fundada por <strong>Feliciano Barata</strong>, que a desenhou e a constrói.</p>'],
+        ['Estado', '<p>A FBNEX está <strong>ativa desde dezembro de 2026</strong>: publica sites e apps de clientes reais, com planos pagos (Site, Starter, Pro e Business) e pagamentos pelo Stripe.</p>'],
+        ['Para todo o mundo', '<ul><li>Clientes de qualquer país: os pagamentos com cartão são aceites pelo Stripe.</li><li>Painel em inglês e português, escolhido conforme a língua do teu navegador.</li><li>Servidores na União Europeia, o que ajuda quem precisa de cumprir o RGPD.</li></ul>'],
         ['Para quem é', '<ul><li><strong>Pequenos negócios</strong> que querem um site simples com domínio próprio (plano Site, 4 € por mês).</li><li><strong>Programadores e freelancers</strong> que publicam apps e APIs com base de dados (Starter e Pro).</li><li><strong>Agências e empresas</strong> com vários projetos (Business).</li></ul>'],
         ['Onde ficam os dados', '<p>Os sites correm num servidor em Madrid (Espanha) e os dados das contas ficam em Frankfurt (Alemanha), ambos na União Europeia. As bases de dados têm uma cópia de segurança por dia, guardada 7 dias. Os pagamentos são feitos pelo Stripe.</p>'],
         ['Como trabalhamos', '<ul><li>Só prometemos o que a plataforma faz hoje; o que ainda não existe está escrito em Funcionalidades.</li><li>Preços fixos, sem custos escondidos, e avisamos 30 dias antes de qualquer mudança de preço.</li><li>Segurança revista com regularidade: contas isoladas, servidores atualizados e acesso protegido.</li></ul>'],
@@ -240,11 +243,14 @@ const PAGES = {
       ],
     },
     en: {
-      title: 'About FBNEX: website and app hosting made in Portugal',
-      description: 'What FBNEX is, who it is for, where data lives and how to get in touch. A Portuguese cloud hosting and deployment platform for websites and applications.',
+      title: 'About FBNEX: website and app hosting for everyone, worldwide',
+      description: 'What FBNEX is, who founded it, who it is for, where data lives and how to get in touch. A cloud hosting and deployment platform for websites and applications, worldwide.',
       h1: 'About FBNEX',
-      lead: 'FBNEX is a Portuguese cloud hosting and deployment platform for websites and applications. It exists so that anyone can get a site or an app online in minutes, without configuring servers, with fixed prices in euros.',
+      lead: 'FBNEX is a cloud hosting and deployment platform for websites and applications, for people and businesses in any country. It exists so that anyone can get a site or an app online in minutes, without configuring servers, with fixed prices in euros.',
       sections: [
+        ['Founder', '<p>FBNEX was founded by <strong>Feliciano Barata</strong>, who designs and builds it.</p>'],
+        ['Status', '<p>FBNEX has been <strong>live since December 2026</strong>: it runs real customers\' sites and apps, with paid plans (Site, Starter, Pro and Business) and payments through Stripe.</p>'],
+        ['Worldwide', '<ul><li>Customers from any country: card payments are accepted through Stripe.</li><li>Dashboard in English and Portuguese, chosen from your browser\'s language.</li><li>Servers in the European Union, which helps anyone who needs GDPR compliance.</li></ul>'],
         ['Who it is for', '<ul><li><strong>Small businesses</strong> that want a simple site on their own domain (Site plan, 4 € a month).</li><li><strong>Developers and freelancers</strong> deploying apps and APIs with a database (Starter and Pro).</li><li><strong>Agencies and companies</strong> with several projects (Business).</li></ul>'],
         ['Where data lives', '<p>Sites run on a server in Madrid (Spain) and account data is stored in Frankfurt (Germany), both in the European Union. Databases are backed up daily and backups are kept for 7 days. Payments go through Stripe.</p>'],
         ['How we work', '<ul><li>We only promise what the platform does today; what is missing is listed under Features.</li><li>Fixed prices, no hidden costs, and 30 days\' notice before any price change.</li><li>Regular security reviews: isolated accounts, patched servers and protected access.</li></ul>'],
@@ -290,7 +296,7 @@ for (const [id, c] of Object.entries(COMPETITORS)) {
 }
 
 // ---------------------------------------------------------------- template
-const ORG = { '@type': 'Organization', '@id': `${ORIGIN}/#org`, name: 'FBNEX', url: `${ORIGIN}/`, logo: `${ORIGIN}/icon-512.png`, email: 'suportfbnex@gmail.com', sameAs: ['https://github.com/Fbarata03/FBNEX'] };
+const ORG = { '@type': 'Organization', '@id': `${ORIGIN}/#org`, name: 'FBNEX', url: `${ORIGIN}/`, logo: `${ORIGIN}/icon-512.png`, email: 'suportfbnex@gmail.com', founder: { '@type': 'Person', name: 'Feliciano Barata' }, foundingDate: '2026', areaServed: 'Worldwide', sameAs: ['https://github.com/Fbarata03/FBNEX'] };
 const appSchema = (lang) => ({
   '@type': 'SoftwareApplication', '@id': `${ORIGIN}/#app`, name: 'FBNEX', applicationCategory: 'DeveloperApplication', applicationSubCategory: 'Cloud hosting and deployment', operatingSystem: 'Web',
   url: `${ORIGIN}/`, publisher: { '@id': `${ORIGIN}/#org` }, inLanguage: ['pt-PT', 'en'],
@@ -392,7 +398,10 @@ writeFileSync(join(SITE, 'sitemap.xml'), sitemap);
 
 const llms = `# FBNEX
 
-> FBNEX is a cloud hosting and deployment platform for websites and applications, made in Portugal. Drop a folder or a ZIP, or connect GitHub; FBNEX builds the app, puts it online with HTTPS at name.fbnex.com or a custom domain, and keeps it running. Fixed prices in euros with VAT included, from 4 € a month. Dashboard in Portuguese and English.
+> FBNEX is a cloud hosting and deployment platform for websites and applications, for customers worldwide. Drop a folder or a ZIP, or connect GitHub; FBNEX builds the app, puts it online with HTTPS at name.fbnex.com or a custom domain, and keeps it running. Fixed prices in euros with VAT included, from 4 € a month. Dashboard in English and Portuguese.
+
+- Founder: Feliciano Barata.
+- Status: live since December 2026, with paid plans and payments through Stripe (cards from any country).
 
 - Category: cloud hosting and deployment platform (PaaS), in the same space as Vercel, Netlify and Railway.
 - Runs: static sites and always-on apps in ${LANGUAGES}, or anything with a Dockerfile; code in one subfolder of a repository is found on its own.
@@ -411,7 +420,7 @@ const llms = `# FBNEX
 - [FBNEX vs Vercel](${ORIGIN}/en/alternatives/vercel/)
 - [FBNEX vs Netlify](${ORIGIN}/en/alternatives/netlify/)
 - [FBNEX vs Railway](${ORIGIN}/en/alternatives/railway/)
-- Portuguese: ${ORIGIN}/ and the same paths without /en/
+- The same pages in Portuguese: ${ORIGIN}/ and the same paths without /en/
 
 ## Contact
 - Customers: the Help page in the dashboard (${ORIGIN}/apps/dashboard/)

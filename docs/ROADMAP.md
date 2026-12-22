@@ -24,7 +24,7 @@ Phases are done in order. A phase is finished only when its checks pass and the 
 ## Phase 02b: Website production-ready
 
 - [x] Connect the access form to Supabase (table `access_requests`, insert-only RLS, 2 tests)
-- [x] Privacy policy and terms pages (pt-PT, pre-launch)
+- [x] Privacy policy and terms pages (pt-PT)
 - [x] Entrar link from the website to the dashboard
 - [x] GitHub Pages workflow (`.github/workflows/pages.yml`) and CI (`ci.yml`)
 - [x] Enable GitHub Pages: live at https://fbarata03.github.io/FBNEX/ (14 Dec 2026)

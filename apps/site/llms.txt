@@ -1,6 +1,9 @@
 # FBNEX
 
-> FBNEX is a cloud hosting and deployment platform for websites and applications, made in Portugal. Drop a folder or a ZIP, or connect GitHub; FBNEX builds the app, puts it online with HTTPS at name.fbnex.com or a custom domain, and keeps it running. Fixed prices in euros with VAT included, from 4 € a month. Dashboard in Portuguese and English.
+> FBNEX is a cloud hosting and deployment platform for websites and applications, for customers worldwide. Drop a folder or a ZIP, or connect GitHub; FBNEX builds the app, puts it online with HTTPS at name.fbnex.com or a custom domain, and keeps it running. Fixed prices in euros with VAT included, from 4 € a month. Dashboard in English and Portuguese.
+
+- Founder: Feliciano Barata.
+- Status: live since December 2026, with paid plans and payments through Stripe (cards from any country).
 
 - Category: cloud hosting and deployment platform (PaaS), in the same space as Vercel, Netlify and Railway.
 - Runs: static sites and always-on apps in Node.js, Python, Go, PHP (Laravel), Ruby (Rails, Sinatra), Java (Maven, Gradle), Rust, Deno, .NET, or anything with a Dockerfile; code in one subfolder of a repository is found on its own.
@@ -19,7 +22,7 @@
 - [FBNEX vs Vercel](https://fbnex.com/en/alternatives/vercel/)
 - [FBNEX vs Netlify](https://fbnex.com/en/alternatives/netlify/)
 - [FBNEX vs Railway](https://fbnex.com/en/alternatives/railway/)
-- Portuguese: https://fbnex.com/ and the same paths without /en/
+- The same pages in Portuguese: https://fbnex.com/ and the same paths without /en/
 
 ## Contact
 - Customers: the Help page in the dashboard (https://fbnex.com/apps/dashboard/)
