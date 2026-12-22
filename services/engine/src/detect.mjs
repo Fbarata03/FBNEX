@@ -89,7 +89,9 @@ function nodeDockerfile(pkg, read) {
   const runner = pnpm ? 'pnpm' : yarn ? 'yarn' : 'npm';
   const build = scripts.build ? `RUN ${runner} run build\n` : '';
 
-  if (!scripts.start && scripts.build) {
+  // Next.js with output: 'export' writes a static site to out/, and "next start" refuses to run it.
+  const nextExport = ['next.config.js', 'next.config.mjs', 'next.config.ts'].some((f) => /output\s*:\s*['"]export['"]/.test(read(f) ?? ''));
+  if (scripts.build && (!scripts.start || nextExport)) {
     // A front-end build with no server of its own: serve the first output folder that exists.
     return `FROM node:22-alpine
 WORKDIR /app

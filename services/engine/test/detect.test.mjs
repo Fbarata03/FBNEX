@@ -19,6 +19,17 @@ test('Node with a start script and a lockfile', () => {
   assert.match(dockerfile, /ENV PORT=8080/);
 });
 
+test('Next.js with output: export is served as a static site from out/, even with a start script', () => {
+  const pkg = JSON.stringify({ scripts: { build: 'next build', start: 'next start' } });
+  const { dockerfile } = detectBuild(repo({ 'package.json': pkg, 'package-lock.json': '{}', 'next.config.ts': 'const nextConfig = {\n  output: "export",\n};' }));
+  assert.match(dockerfile, /RUN npm run build/);
+  assert.match(dockerfile, /exec serve/);
+  assert.doesNotMatch(dockerfile, /CMD \["npm", "start"\]/);
+  // A normal Next.js server keeps next start.
+  const server = detectBuild(repo({ 'package.json': pkg, 'next.config.js': 'module.exports = {}' }));
+  assert.match(server.dockerfile, /CMD \["npm", "start"\]/);
+});
+
 test('Node without start uses its entry file; pnpm is detected', () => {
   const { dockerfile } = detectBuild(repo({ 'package.json': '{}', 'server.js': '', 'pnpm-lock.yaml': '' }));
   assert.match(dockerfile, /pnpm install --frozen-lockfile/);
