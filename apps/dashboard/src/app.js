@@ -525,15 +525,17 @@ document.addEventListener('click', (e) => {
 /* ------------------------------------------------------------ publish assistant */
 
 /** Step 1 to 2: reads the repository on GitHub and shows what FBNEX found. */
-async function checkRepository(input, repoId = null) {
+async function checkRepository(input, repoId = null, folder = null) {
+  const back = ctx.wizard;
   ctx.wizard = { step: 'checking', input };
   if (location.hash !== '#/new') location.hash = '#/new'; // the overview's link field continues in the assistant
   await render();
   try {
-    const result = await inspectRepository(input);
+    const result = await inspectRepository(input, fetch, folder);
     ctx.wizard = { step: 2, input, result, repoId };
   } catch (err) {
-    ctx.wizard = { step: 1, input, error: err.message };
+    // A wrong folder keeps the repository found, so only the folder is typed again.
+    ctx.wizard = folder != null && back?.result ? { ...back, folderError: err.message, folderValue: folder } : { step: 1, input, error: err.message };
   }
   await render();
 }
@@ -633,7 +635,7 @@ async function publishFound(name, wants) {
   const { result, repoId } = ctx.wizard;
   const project = await api.createProjectWithFreeName(name, result.source === 'upload' ? `Published from uploaded files (${result.fileName})` : `Published from ${result.fullName}`);
   const fromUpload = result.source === 'upload';
-  await api.createService(project.id, { name, kind: 'web', repository: fromUpload ? null : result.fullName });
+  await api.createService(project.id, { name, kind: 'web', repository: fromUpload ? null : result.fullName, rootDir: fromUpload ? null : result.folder });
   if (wants.postgres) await api.createService(project.id, { name: 'db', kind: 'postgres' });
   if (wants.redis) await api.createService(project.id, { name: 'cache', kind: 'redis' });
   if (repoId) await api.selectGitHubRepository(repoId, true, project.id).catch(() => {});
@@ -651,9 +653,13 @@ async function publishFound(name, wants) {
 document.addEventListener('submit', async (e) => {
   const repoForm = e.target.closest('[data-form="wizard-repo"]');
   const publishForm = e.target.closest('[data-form="wizard-publish"]');
-  if (!repoForm && !publishForm) return;
+  const folderForm = e.target.closest('[data-form="wizard-folder"]');
+  if (!repoForm && !publishForm && !folderForm) return;
   e.preventDefault();
-  if (repoForm) {
+  if (folderForm) {
+    const { input, repoId } = ctx.wizard;
+    await checkRepository(input, repoId, String(new FormData(folderForm).get('folder') ?? ''));
+  } else if (repoForm) {
     const input = new FormData(repoForm).get('repo');
     if (!parseRepository(input)) {
       ctx.wizard = { step: 1, input, error: 'That does not look like a GitHub repository link.' };

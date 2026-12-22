@@ -336,6 +336,47 @@ test('a failed publish emails the owner with a link to the logs', async () => {
   assert.ok(sent[0].html.includes('#/logs/dep-mail-fail'));
 });
 
+/** A ZIP of a repository with a frontend/ and a backend/ folder, as many Render projects have. */
+function twoFolderZip() {
+  const dir = mkdtempSync(join(work, 'two-'));
+  mkdirSync(join(dir, 'my-repo', 'frontend'), { recursive: true });
+  mkdirSync(join(dir, 'my-repo', 'backend'), { recursive: true });
+  writeFileSync(join(dir, 'my-repo', 'frontend', 'index.html'), '<h1>front</h1>');
+  writeFileSync(join(dir, 'my-repo', 'backend', 'index.html'), '<h1>back</h1>');
+  const zipFile = join(dir, 'repo.zip');
+  const python = process.platform === 'win32' ? 'python' : 'python3';
+  execFileSync(python, ['-c', 'import sys, zipfile, os; z = zipfile.ZipFile(sys.argv[1], "w"); [z.write(os.path.join(sys.argv[2], p), p) for p in ["my-repo/frontend/index.html", "my-repo/backend/index.html"]]; z.close()', zipFile, dir]);
+  return zipFile;
+}
+
+test('the app folder set on the site (backend/) wins over the folder FBNEX would pick', async () => {
+  const zipFile = twoFolderZip();
+  const { sb, d, engine } = setup();
+  sb.tables.services[0].root_dir = 'backend';
+  sb.storageDownload = async () => readFileSync(zipFile);
+  queue(sb, 'dep-root-aaaa', { source_path: 'svc-1/repo.zip' });
+  await engine.tick();
+  const [dep] = sb.tables.deployments;
+  assert.equal(dep.status, 'live', dep.error);
+  assert.ok(d.calls.find((c) => c[0] === 'build').at(-1).endsWith('backend'), 'built from backend/');
+  assert.ok(sb.tables.deployment_logs.some((l) => /Building from the folder backend\/, as set on the site/.test(l.line)));
+});
+
+test('an app folder that is not in the repository fails with a clear reason, and never leaves it', async () => {
+  const zipFile = twoFolderZip();
+  for (const root of ['api', '../../etc']) {
+    const { sb, d, engine } = setup();
+    sb.tables.services[0].root_dir = root;
+    sb.storageDownload = async () => readFileSync(zipFile);
+    queue(sb, `dep-miss-${root.length}aaa`, { source_path: 'svc-1/repo.zip' });
+    await engine.tick();
+    const [dep] = sb.tables.deployments;
+    assert.equal(dep.status, 'failed');
+    assert.match(dep.error, /is not in the repository/);
+    assert.equal(d.calls.find((c) => c[0] === 'build'), undefined, 'nothing was built');
+  }
+});
+
 test('an app inside a folder of the repository (site/) is built from that folder', async () => {
   const dir = mkdtempSync(join(work, 'nested-'));
   mkdirSync(join(dir, 'my-repo', 'site'), { recursive: true });

@@ -242,7 +242,7 @@ export async function listProjects() {
 export async function getProject(id) {
   const sb = await client();
   const { data, error } = await sb.from('projects')
-    .select('id, name, description, created_at, services(id, name, kind, repository, status, created_at)')
+    .select('id, name, description, created_at, services(id, name, kind, repository, root_dir, status, created_at)')
     .eq('id', id)
     .maybeSingle();
   fail(error);
@@ -269,9 +269,11 @@ export async function deleteProject(id) {
   fail(error);
 }
 
-export async function createService(projectId, { name, kind, repository }) {
+export async function createService(projectId, { name, kind, repository, rootDir }) {
   const sb = await client();
-  const { error } = await sb.from('services').insert({ project_id: projectId, name, kind, repository: repository || null });
+  const row = { project_id: projectId, name, kind, repository: repository || null };
+  if (rootDir) row.root_dir = rootDir; // the folder of the repository the app is built from
+  const { error } = await sb.from('services').insert(row);
   fail(error);
 }
 

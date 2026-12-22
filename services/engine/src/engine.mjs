@@ -1,9 +1,9 @@
 // The FBNEX Cloud Engine: claims queued deployments, builds each one into a container image,
 // starts it, checks its health, switches traffic to it and only then stops the previous one.
 // A deployment that fails leaves the previous one serving (zero-downtime, automatic rollback).
-import { mkdtempSync, rmSync, readFileSync, readdirSync, statSync, statfsSync, writeFileSync, mkdirSync } from 'node:fs';
+import { mkdtempSync, rmSync, readFileSync, readdirSync, statSync, statfsSync, writeFileSync, mkdirSync, existsSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, sep } from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { detectBuild, pickAppFolder, APP_PORT } from './detect.mjs';
@@ -189,7 +189,7 @@ export function createEngine({ sb, docker, dockerStream, followLogs, github, pro
 
   async function deploy(deployment) {
     const log = createLogWriter(sb, deployment.id);
-    const [found] = await sb.select('services', `id=eq.${deployment.service_id}&select=id,name,kind,repository,project_id,status,slug`);
+    const [found] = await sb.select('services', `id=eq.${deployment.service_id}&select=id,name,kind,repository,root_dir,project_id,status,slug`);
     if (!found) return;
     const service = await ensureSlug(found);
     const route = routeFor(service);
@@ -216,10 +216,22 @@ export function createEngine({ sb, docker, dockerStream, followLogs, github, pro
       const { sha } = source;
       // The app may sit in one folder of the repository (site/, frontend/…): build from there.
       let context = source.context;
-      const rootNames = readdirSync(context);
-      const dirs = rootNames.filter((n) => !n.startsWith('.') && statSync(join(context, n)).isDirectory()).map((n) => ({ name: n, names: readdirSync(join(context, n)) }));
-      const folder = pickAppFolder(rootNames, dirs);
-      if (folder) { context = join(context, folder); log.system(`Building from the folder ${folder}/, where the app is.`); }
+      if (service.root_dir) {
+        // The folder the owner chose; it must stay inside the repository, even through links.
+        const base = realpathSync(context);
+        const chosen = join(context, service.root_dir);
+        const real = existsSync(chosen) ? realpathSync(chosen) : null;
+        if (!real || !statSync(real).isDirectory() || !(real === base || real.startsWith(base + sep))) {
+          throw new Error(`The folder ${service.root_dir}/ is not in the repository. Check the app folder of the site.`);
+        }
+        context = real;
+        log.system(`Building from the folder ${service.root_dir}/, as set on the site.`);
+      } else {
+        const rootNames = readdirSync(context);
+        const dirs = rootNames.filter((n) => !n.startsWith('.') && statSync(join(context, n)).isDirectory()).map((n) => ({ name: n, names: readdirSync(join(context, n)) }));
+        const folder = pickAppFolder(rootNames, dirs);
+        if (folder) { context = join(context, folder); log.system(`Building from the folder ${folder}/, where the app is.`); }
+      }
 
       const plan = detectBuild(readFrom(context), readdirSync(context));
       log.system(plan.dockerfile ? `Detected a ${plan.runtime} application; using a generated Dockerfile.` : 'Using the Dockerfile in the repository.');

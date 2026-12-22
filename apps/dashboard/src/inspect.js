@@ -5,11 +5,26 @@
 const API = 'https://api.github.com';
 const RAW = 'https://raw.githubusercontent.com';
 
-/** "https://github.com/acme/shop", "github.com/acme/shop.git" or "acme/shop" -> "acme/shop". */
+const REPO_LINK = /^(?:https?:\/\/)?(?:www\.)?(?:github\.com\/)?([A-Za-z0-9_.-]{1,100})\/([A-Za-z0-9_.-]{1,100}?)(?:\.git)?(?:\/tree\/[^/]+(?:\/(.+))?)?$/;
+
+/** "https://github.com/acme/shop", "github.com/acme/shop.git", "acme/shop" or a folder link -> "acme/shop". */
 export function parseRepository(input) {
-  const value = String(input ?? '').trim().replace(/\.git$/, '').replace(/\/+$/, '');
-  const m = value.match(/^(?:https?:\/\/)?(?:www\.)?(?:github\.com\/)?([A-Za-z0-9_.-]{1,100})\/([A-Za-z0-9_.-]{1,100})$/);
+  const m = String(input ?? '').trim().replace(/\/+$/, '').match(REPO_LINK);
   return m ? `${m[1]}/${m[2]}` : null;
+}
+
+/** A folder name FBNEX accepts (same rule as the database): "backend", "apps/api"; never "..". */
+export function cleanFolder(value) {
+  const folder = String(value ?? '').trim().replace(/^\.?\/+|\/+$/g, '');
+  if (!folder) return '';
+  if (folder.length > 200 || !/^[A-Za-z0-9_.-]+(\/[A-Za-z0-9_.-]+)*$/.test(folder) || /(^|\/)\.{1,2}(\/|$)/.test(folder)) return null;
+  return folder;
+}
+
+/** The folder in a link such as github.com/acme/shop/tree/main/backend ("backend"), or ''. */
+export function repositoryFolder(input) {
+  const m = String(input ?? '').trim().replace(/\/+$/, '').match(REPO_LINK);
+  return m?.[3] ? cleanFolder(decodeURIComponent(m[3])) ?? '' : '';
 }
 
 /** A name usable in an address: lowercase letters, digits and dashes, starting with a letter. */
@@ -93,9 +108,12 @@ export function describe(files, read) {
 const LIMITED = 'GitHub is limiting how often FBNEX can read repositories right now. Try again in a few minutes, or connect GitHub in Settings.';
 
 /** Reads the repository on GitHub and describes it. Throws a plain-language error if it cannot. */
-export async function inspectRepository(input, fetchImpl = fetch) {
+export async function inspectRepository(input, fetchImpl = fetch, chosenFolder = null) {
   const fullName = parseRepository(input);
   if (!fullName) throw new Error('That does not look like a GitHub repository link.');
+  // The folder typed in the assistant, else one in the link (…/tree/main/backend), else FBNEX looks.
+  const asked = chosenFolder != null ? cleanFolder(chosenFolder) : repositoryFolder(input);
+  if (asked === null) throw new Error('Write the folder like backend or apps/api: letters, numbers, dots and dashes, no "..".');
   const headers = { headers: { Accept: 'application/vnd.github+json' } };
   const repoResponse = await fetchImpl(`${API}/repos/${fullName}`, headers);
   if (repoResponse.status === 403 || repoResponse.status === 429) throw new Error(LIMITED);
@@ -113,7 +131,13 @@ export async function inspectRepository(input, fetchImpl = fetch) {
   // The app may sit in one folder (site/, frontend/…): look inside a few likely ones, like the engine.
   let folder = '';
   let files = rootFiles;
-  if (!hasAppFile(rootFiles)) {
+  const folders = top.filter((f) => f.type === 'dir' && !f.name.startsWith('.') && f.name !== 'node_modules').map((f) => f.name);
+  if (asked) {
+    const inside = (await listing(asked)).filter((f) => f.type === 'file').map((f) => f.name);
+    if (!inside.length) throw new Error(`The folder ${asked}/ is not in this repository, or it is empty. Check its name on GitHub.`);
+    folder = asked;
+    files = inside;
+  } else if (!hasAppFile(rootFiles)) {
     const dirNames = top.filter((f) => f.type === 'dir' && !f.name.startsWith('.')).map((f) => f.name);
     const ordered = [...APP_FOLDERS.filter((n) => dirNames.includes(n)), ...dirNames.filter((n) => !APP_FOLDERS.includes(n))].slice(0, 5);
     const dirs = [];
@@ -129,5 +153,7 @@ export async function inspectRepository(input, fetchImpl = fetch) {
   }
   const description = describe(files, (name) => texts[name] ?? null);
   if (folder && description.ok) description.notes.unshift(`The app is in the folder ${folder}/. FBNEX builds it from there.`);
-  return { fullName: repo.full_name, branch, private: Boolean(repo.private), suggestedName: siteName(repo.full_name), ...description };
+  // A site named after its folder when it is not the whole repository: shop-backend.
+  const suggestedName = folder ? siteName(`${repo.full_name}-${folder.split('/').pop()}`) : siteName(repo.full_name);
+  return { fullName: repo.full_name, branch, private: Boolean(repo.private), folder, folders, suggestedName, ...description };
 }

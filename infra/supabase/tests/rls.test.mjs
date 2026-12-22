@@ -658,3 +658,17 @@ test('administrators: never asked for a plan, and 4 GB of the server stay free f
   await asUser(db, A, () => db.query(`select public.request_deploy('${sa.id}')`)); // no plan needed, and the reserve is theirs
   await rows(db, `update public.app_settings set value = '24000' where key = 'engine_capacity_mb'`);
 });
+
+test('app folder: the owner sets it on a site; paths that leave the repository are refused', async () => {
+  const [api] = await rows(db, "select id from public.services where name = 'api'");
+  const owner = (await rows(db, `select p.owner_id from public.services s join public.projects p on p.id = s.project_id where s.id = '${api.id}'`))[0].owner_id;
+  await asUser(db, owner, () => db.query(`update public.services set root_dir = 'apps/backend' where id = '${api.id}'`));
+  const [s] = await rows(db, `select root_dir from public.services where id = '${api.id}'`);
+  assert.equal(s.root_dir, 'apps/backend');
+  for (const bad of ['../etc', 'a/../../b', '/etc', 'back end', 'a//b', '.']) {
+    await assert.rejects(asUser(db, owner, () => db.query(`update public.services set root_dir = '${bad}' where id = '${api.id}'`)), /check constraint/, bad);
+  }
+  const changed = await asUser(db, USER_B, () => db.query(`update public.services set root_dir = 'x' where id = '${api.id}'`));
+  assert.equal(changed.affectedRows, 0);
+  await asUser(db, owner, () => db.query(`update public.services set root_dir = null where id = '${api.id}'`));
+});

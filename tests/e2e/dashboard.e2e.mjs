@@ -21,6 +21,7 @@ const CONFIG = "export const SUPABASE_URL = 'https://lcvhxiluuyaqangvpddj.supaba
 const GITHUB = {
   // A PHP site kept in a folder of its repository (site/), for the folder and language detection.
   'api.github.com/repos/acme/lojaphp/contents/site': [{ name: 'composer.json', type: 'file' }, { name: 'index.php', type: 'file' }],
+  'api.github.com/repos/acme/lojaphp/contents/docs': [],
   'api.github.com/repos/acme/lojaphp/contents': [{ name: 'README.md', type: 'file' }, { name: 'docs', type: 'dir' }, { name: 'site', type: 'dir' }],
   'api.github.com/repos/acme/lojaphp': { full_name: 'acme/lojaphp', default_branch: 'main', private: false },
   'raw.githubusercontent.com/acme/lojaphp/main/site/composer.json': { require: { php: '^8.2' } },
@@ -323,6 +324,18 @@ try {
   await click('[data-form="wizard-repo"] [type="submit"]');
   await waitFor(`document.querySelector('.wizard-kind')`, 'assistant step 2 for PHP');
   check('a PHP site inside a folder of its repository is recognised', (await text('.wizard-kind strong')) === 'A PHP app' && (await text('.wizard-notes')).includes('The app is in the folder site/'));
+  check('the folder FBNEX found is shown and can be changed', (await ev(`document.querySelector('#wizard-folder-name').value`)) === 'site');
+  await fill('#wizard-folder-name', 'docs');
+  await click('[data-form="wizard-folder"] [type="submit"]');
+  await waitFor(`!document.querySelector('#wizard-folder-error').hidden`, 'folder error');
+  check('a folder without an app is explained, and the repository stays found', (await text('#wizard-folder-error')).includes('docs/ is not in this repository') && Boolean(await ev(`document.querySelector('.wizard-kind')`)));
+  await click('[data-action="wizard-back"]');
+  await waitFor(`document.querySelector('#wizard-repo')`, 'back to step 1');
+  // The link of one folder on GitHub (as Render's Root Directory) publishes that folder.
+  await fill('#wizard-repo', 'https://github.com/acme/lojaphp/tree/main/site');
+  await click('[data-form="wizard-repo"] [type="submit"]');
+  await waitFor(`document.querySelector('.wizard-kind')`, 'assistant step 2 for a folder link');
+  check('a link to a folder on GitHub is accepted and publishes that folder', (await text('.wizard-kind strong')) === 'A PHP app' && (await ev(`document.querySelector('#wizard-folder-name').value`)) === 'site' && (await ev(`document.querySelector('#wizard-name').value`)) === 'lojaphp-site');
   await click('[data-action="wizard-back"]');
   await waitFor(`document.querySelector('#wizard-repo')`, 'back to step 1');
   await fill('#wizard-repo', 'https://github.com/acme/shop');
