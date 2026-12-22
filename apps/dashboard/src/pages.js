@@ -277,21 +277,51 @@ function deploymentStatus(d) {
   return statusBadge(DEPLOY_STATUS, d.status) + link + error;
 }
 
+function deploymentCommit(d) {
+  return `<strong>${escapeHtml(d.commit_message || 'Manual deployment')}</strong>${d.commit_sha ? `<br><span class="mono muted">${escapeHtml(d.commit_sha.slice(0, 7))}</span>` : ''}`;
+}
+
+function deploymentActions(d) {
+  return `<div class="btn-row btn-row--end"><a class="btn btn--ghost btn--sm" href="#/logs/${escapeHtml(d.id)}">Logs</a>${d.status === 'superseded' && d.commit_sha ? `<button class="btn btn--sm" type="button" data-action="rollback" data-id="${escapeHtml(d.id)}" data-commit="${escapeHtml(d.commit_sha.slice(0, 7))}">Roll back</button>` : ''}</div>`;
+}
+
+/**
+ * Deployments grouped by service, newest service first: a site deployed ten times is one row with
+ * its newest deployment, and the earlier ones fold under it (where Roll back lives).
+ */
+export function groupDeployments(list) {
+  const groups = new Map();
+  for (const d of list) {
+    const key = d.service?.id ?? `none:${d.id}`;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(d);
+  }
+  return [...groups.values()];
+}
+
 async function deployments(ctx) {
-  const header = PageHeader({ title: 'Deployments', description: 'Every build and release of your services, newest first.' });
+  const header = PageHeader({ title: 'Deployments', description: 'Each site once, with its newest deployment. Earlier versions are folded under it.' });
   const empty = EmptyState({ iconName: 'deployments', title: 'No deployments yet', text: 'A deployment starts when you push to a connected repository, or when you press Deploy on a web service or worker in a project.', actions: Button({ label: 'Go to Projects', iconName: 'projects', href: '#/projects' }) });
   if (!ctx.live) return header + Card({ body: empty, bodyClass: '' });
-  const list = await api.listDeployments();
+  const list = await api.listDeployments(200);
   if (!list.length) return header + Card({ body: empty, bodyClass: '' });
   ctx.refreshWhile = list.some((d) => IN_PROGRESS.includes(d.status));
+  const rows = groupDeployments(list).map(([latest, ...earlier]) => `<tr>
+        <td>${deploymentCommit(latest)}</td>
+        <td>${escapeHtml(latest.service?.name ?? '')}<br><span class="muted">${escapeHtml(latest.service?.project?.name ?? '')}</span></td>
+        <td>${deploymentStatus(latest)}</td>
+        <td>${timeTag(latest.created_at)}</td>
+        <td class="table__actions">${deploymentActions(latest)}</td></tr>${earlier.length ? `
+      <tr class="deploy-history-row"><td colspan="5"><details class="deploy-history">
+        <summary>${earlier.length === 1 ? '1 earlier version' : `${earlier.length} earlier versions`}</summary>
+        <ul class="deploy-history__list">${earlier.map((d) => `<li class="deploy-history__item">
+          <div class="deploy-history__commit">${deploymentCommit(d)}</div>
+          <div>${deploymentStatus(d)}</div>
+          <div class="muted">${timeTag(d.created_at)}</div>
+          ${deploymentActions(d)}</li>`).join('')}</ul></details></td></tr>` : ''}`).join('');
   return header + Card({ body: `<div class="table-wrap"><table class="table">
-      <thead><tr><th scope="col">Commit</th><th scope="col">Service</th><th scope="col">Status</th><th scope="col">Started</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
-      <tbody>${list.map((d) => `<tr>
-        <td><strong>${escapeHtml(d.commit_message || 'Manual deployment')}</strong>${d.commit_sha ? `<br><span class="mono muted">${escapeHtml(d.commit_sha.slice(0, 7))}</span>` : ''}</td>
-        <td>${escapeHtml(d.service?.name ?? '')}<br><span class="muted">${escapeHtml(d.service?.project?.name ?? '')}</span></td>
-        <td>${deploymentStatus(d)}</td>
-        <td>${timeTag(d.created_at)}</td>
-        <td class="table__actions"><div class="btn-row btn-row--end"><a class="btn btn--ghost btn--sm" href="#/logs/${escapeHtml(d.id)}">Logs</a>${d.status === 'superseded' && d.commit_sha ? `<button class="btn btn--sm" type="button" data-action="rollback" data-id="${escapeHtml(d.id)}" data-commit="${escapeHtml(d.commit_sha.slice(0, 7))}">Roll back</button>` : ''}</div></td></tr>`).join('')}</tbody></table></div>`, bodyClass: '' });
+      <thead><tr><th scope="col">Latest version</th><th scope="col">Service</th><th scope="col">Status</th><th scope="col">Started</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody>${rows}</tbody></table></div>`, bodyClass: '' });
 }
 
 /**

@@ -163,6 +163,14 @@ try {
   await click('[data-action="deploy-service"]');
   await waitFor(`location.hash === '#/deployments' && document.querySelector('#content tbody tr .badge')`, 'deployments after deploy');
   check('deploy queues a deployment', (await text('#content tbody tr .badge')) === 'Queued' && (await text('#content tbody tr strong')) === 'Manual deployment');
+  // 6b'. A site published twice is one row; the earlier version folds under it with Roll back.
+  await ev(`(() => { const db = JSON.parse(sessionStorage.getItem('fake-supabase-db')); const d = db.deployments[db.deployments.length - 1]; db.deployments.push({ ...d, id: crypto.randomUUID(), status: 'superseded', commit_sha: 'abc1234def', commit_message: 'First version', created_at: new Date(Date.now() - 3600e3).toISOString() }); sessionStorage.setItem('fake-supabase-db', JSON.stringify(db)); })()`);
+  await ev(`location.hash = '#/overview'`);
+  await sleep(300);
+  await ev(`location.hash = '#/deployments'`);
+  await waitFor(`document.querySelector('#content .deploy-history summary')`, 'grouped deployments');
+  check('a site published twice is listed once, with its earlier version folded under it', (await ev(`document.querySelectorAll('#content tbody tr:not(.deploy-history-row)').length`)) === 1 && (await text('#content .deploy-history summary')) === '1 earlier version' && Boolean(await ev(`document.querySelector('#content .deploy-history [data-action="rollback"][data-commit="abc1234"]')`)));
+  await ev(`(() => { const db = JSON.parse(sessionStorage.getItem('fake-supabase-db')); db.deployments = db.deployments.filter((d) => d.commit_sha !== 'abc1234def'); sessionStorage.setItem('fake-supabase-db', JSON.stringify(db)); })()`);
   await click('#content tbody tr a[href^="#/logs/"]');
   await waitFor(`document.querySelector('#content .log-frame')`, 'deployment logs');
   check('logs of a queued deployment wait for the engine', (await text('#content .log-frame')) === 'Waiting for the FBNEX Cloud Engine to pick up this deployment.');

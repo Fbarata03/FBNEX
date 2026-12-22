@@ -1002,3 +1002,12 @@ body.site-look::before, body.site-look::after { z-index: 0; opacity: 1; }
 /* Domains: the DNS records each domain needs */
 .dns-records { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; font-size: 13px; }
 .dns-records li { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; word-break: break-all; }
+
+/* Deployments: one row per site; earlier versions fold under it */
+.deploy-history-row > td { padding-top: 0; border-top: 0; }
+.deploy-history summary { cursor: pointer; font-size: 13px; font-weight: 600; color: #ffb27a; width: max-content; }
+.deploy-history[open] summary { margin-bottom: 8px; }
+.deploy-history__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.deploy-history__item { display: grid; grid-template-columns: minmax(0, 2fr) auto auto auto; gap: 8px 16px; align-items: center; padding: 8px 12px; border-radius: 10px; background: rgb(255 255 255 / .03); }
+.deploy-history__commit { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 640px) { .deploy-history__item { grid-template-columns: 1fr; } }

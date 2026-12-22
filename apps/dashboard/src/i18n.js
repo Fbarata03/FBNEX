@@ -99,6 +99,8 @@ const PT = {
 
   // deployments and logs
   'Every build and release of your services, newest first.': 'Cada vez que um site foi publicado, do mais recente para o mais antigo.',
+  'Each site once, with its newest deployment. Earlier versions are folded under it.': 'Cada site aparece uma vez, com a publicação mais recente. As versões anteriores ficam por baixo.',
+  'Latest version': 'Versão mais recente', '1 earlier version': '1 versão anterior',
   'No deployments yet': 'Ainda sem publicações',
   'A deployment starts when you push to a connected repository, or when you press Deploy on a web service or worker in a project.': 'Uma publicação começa quando envias código para o GitHub ou quando carregas em Publicar.',
   'Go to Projects': 'Ir para os projetos', 'Commit': 'Versão', 'Started': 'Quando', 'Roll back': 'Voltar a esta versão',
@@ -457,6 +459,7 @@ const PT_PATTERNS = [
   [/^Database saved\. (.+)$/, 'Base de dados guardada. $1'],
   [/^Welcome back, (.+)$/, 'Olá, $1'], [/^Welcome to FBNEX$/, 'Bem-vindo ao FBNEX'],
   [/^just now$/, 'agora mesmo'], [/^(\d+) min ago$/, 'há $1 min'], [/^(\d+) h ago$/, 'há $1 h'], [/^(\d+) d ago$/, 'há $1 d'],
+  [/^(\d+) earlier versions$/, '$1 versões anteriores'],
   [/^(\d+) services?$/, (m, n) => `${n} ${n === '1' ? 'parte' : 'partes'}`],
   [/^(.+)'s workspace$/, 'Espaço de $1'],
   [/^Project (.+) created\.$/, 'Projeto $1 criado.'], [/^Project (.+) deleted\.$/, 'Projeto $1 apagado.'],
