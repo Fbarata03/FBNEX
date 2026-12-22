@@ -19,6 +19,14 @@ const PYTHON = process.platform === 'win32' ? 'python' : 'python3';
 const MAX_UNZIPPED_BYTES = 500 * 1024 * 1024;
 const TAR = process.platform === 'win32' ? join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe') : 'tar';
 
+// Variables a front end reads while it is built; public by design, as they end up in the browser.
+export const PUBLIC_BUILD_VAR = /^(VITE_|NEXT_PUBLIC_|REACT_APP_|PUBLIC_|NUXT_PUBLIC_|GATSBY_|EXPO_PUBLIC_|VUE_APP_)[A-Z0-9_]+$/;
+/** Declares the build variables in a generated Dockerfile, so its RUN steps (npm run build) see them. */
+export function withBuildArgs(dockerfile, keys) {
+  if (!keys.length) return dockerfile;
+  return dockerfile.replace(/^WORKDIR .*$/m, (line) => [line, ...keys.map((key) => `ARG ${key}`)].join('\n'));
+}
+
 // The first address of a service, and the base of its container names (stable forever).
 export const legacyRoute = (service) => `${service.name}-${service.project_id.slice(0, 8)}`.toLowerCase();
 // The public address: the site's unique name (https://<slug>.fbnex.com), like Netlify's site names.
@@ -240,11 +248,18 @@ export function createEngine({ sb, docker, dockerStream, followLogs, github, pro
       if (owner.plan === 'site' && plan.runtime !== 'static') {
         throw new Error('The Site plan publishes simple sites (HTML, CSS and images). This one is an app, so it needs the Starter plan or above: change it on the Plans page.');
       }
+      // Variables a front end reads while it is built (VITE_API_URL, NEXT_PUBLIC_…) reach the build,
+      // like on Vercel and Netlify. Only these public names: they end up in the browser code anyway,
+      // so a secret such as DATABASE_URL never goes into the build or the image.
+      const variables = await runtime.variablesFor(service);
+      const buildVars = Object.entries(variables).filter(([key]) => PUBLIC_BUILD_VAR.test(key));
       const dockerfile = plan.dockerfile ? join(workDir, 'Dockerfile.fbnex') : join(context, 'Dockerfile');
-      if (plan.dockerfile) writeFileSync(dockerfile, plan.dockerfile);
+      if (plan.dockerfile) writeFileSync(dockerfile, withBuildArgs(plan.dockerfile, buildVars.map(([key]) => key)));
+      if (buildVars.length) log.system(`Variables given to the build: ${buildVars.map(([key]) => key).sort().join(', ')}`);
 
       const image = `fbnex/${route}:${sha.slice(0, 12)}`;
-      const code = await dockerStream(['build', '--progress=plain', '-t', image, '--label', `fbnex.service=${service.id}`, '-f', dockerfile, context], (line) => log.write('build', line));
+      const buildArgs = buildVars.flatMap(([key, value]) => ['--build-arg', `${key}=${value}`]);
+      const code = await dockerStream(['build', '--progress=plain', '-t', image, '--label', `fbnex.service=${service.id}`, ...buildArgs, '-f', dockerfile, context], (line) => log.write('build', line));
       if (code !== 0) throw new Error(`The build failed (exit code ${code}). See the build logs.`);
 
       await setDeployment(deployment.id, { status: 'deploying' });
@@ -252,7 +267,6 @@ export function createEngine({ sb, docker, dockerStream, followLogs, github, pro
       const publish = service.kind === 'web' ? ['-p', `127.0.0.1::${APP_PORT}`] : [];
       const network = await runtime.ensureNetwork(service.project_id);
       // Variables go through a file, so their values never appear in the process list.
-      const variables = await runtime.variablesFor(service);
       const envPath = join(workDir, 'service.env');
       writeFileSync(envPath, envFile(variables), { mode: 0o600 });
       if (Object.keys(variables).length) log.system(`Environment variables: ${Object.keys(variables).sort().join(', ')}`);

@@ -7,7 +7,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { createEngine, containerFor } from '../src/engine.mjs';
+import { createEngine, containerFor, withBuildArgs, PUBLIC_BUILD_VAR } from '../src/engine.mjs';
 import { createProxy, platformSuffix } from '../src/proxy.mjs';
 
 const TAR = process.platform === 'win32' ? join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe') : 'tar';
@@ -167,6 +167,21 @@ test('a container that never answers fails its health check and is removed', asy
   assert.match(dep.error, /did not answer on port 8080/);
   assert.equal(d.containers.size, 0);
   assert.equal(sb.tables.services[0].status, 'failed');
+});
+
+test('public front-end variables (VITE_, NEXT_PUBLIC_…) reach the build; secrets never do', async () => {
+  const { sb, d, engine } = setup();
+  sb.tables.service_variables.push({ service_id: 'svc-1', key: 'VITE_API_URL', value: 'https://api.example.com', managed: false });
+  queue(sb, 'dep-bvar-aaaa');
+  await engine.tick();
+  assert.equal(sb.tables.deployments[0].status, 'live', sb.tables.deployments[0].error);
+  const build = d.calls.find((c) => c[0] === 'build');
+  assert.ok(build.includes('VITE_API_URL=https://api.example.com'));
+  assert.ok(!build.some((a) => a.includes('API_TOKEN') || a.includes('secret-value')), 'a secret stays out of the build');
+  assert.ok(sb.tables.deployment_logs.some((l) => l.line === 'Variables given to the build: VITE_API_URL'));
+  // The generated Dockerfile declares them, so "npm run build" sees them.
+  assert.equal(withBuildArgs('FROM node:22-alpine\nWORKDIR /app\nCOPY . .', ['VITE_API_URL', 'NEXT_PUBLIC_X']), 'FROM node:22-alpine\nWORKDIR /app\nARG VITE_API_URL\nARG NEXT_PUBLIC_X\nCOPY . .');
+  assert.ok(PUBLIC_BUILD_VAR.test('NEXT_PUBLIC_API_URL') && !PUBLIC_BUILD_VAR.test('DATABASE_URL') && !PUBLIC_BUILD_VAR.test('STRIPE_SECRET_KEY'));
 });
 
 test('the proxy forwards requests to the live container', async () => {
