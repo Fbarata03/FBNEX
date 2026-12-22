@@ -26,4 +26,4 @@
 
 ## Contact
 - Customers: the Help page in the dashboard (https://fbnex.com/apps/dashboard/)
-- Without an account: https://github.com/Fbarata03/FBNEX/issues or suportfbnex@gmail.com
+- Without an account: suportfbnex@gmail.com

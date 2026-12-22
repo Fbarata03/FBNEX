@@ -6,7 +6,7 @@ Cloud hosting and deployment for websites and apps, for customers worldwide: dro
 
 **Founder:** Feliciano Barata. **Status:** live since December 2026, with paid plans (Stripe).
 
-- **Website:** https://fbnex.com (English: https://fbnex.com/en/; features, pricing, docs, about and comparisons with Vercel, Netlify and Railway)
+- **Website:** https://fbnex.com (English: https://fbnex.com/en/; features, pricing, docs, about and comparisons with Vercel, Netlify and Railway; the site does not link this repository)
 - **Dashboard:** https://fbnex.com/apps/dashboard/
 
 ## What it does

@@ -103,5 +103,10 @@ test('llms.txt describes FBNEX with the same prices and links only to listed pag
 test('no page leaks private data or the dashboard', () => {
   for (const { url, html } of pages) {
     assert.doesNotMatch(html, /sk_live_|rk_live_|whsec_|service_role|felibarata03|\+351 ?9\d{2}/, `${url}: private data`);
+    // The owner's GitHub repository is never shown or linked on the public site.
+    assert.doesNotMatch(html, /github\.com\/Fbarata03/i, `${url}: links the repository`);
+  }
+  for (const file of ['llms.txt', 'termos.html', 'privacidade.html']) {
+    assert.doesNotMatch(readFileSync(join(SITE, file), 'utf8'), /github\.com\/Fbarata03/i, `${file}: links the repository`);
   }
 });

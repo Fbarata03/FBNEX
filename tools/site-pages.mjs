@@ -34,14 +34,14 @@ const T = {
     nav: [['features', 'Funcionalidades'], ['pricing', 'Preços'], ['docs', 'Documentação'], ['about', 'Sobre']],
     signin: 'Entrar', signup: 'Criar conta', switchTo: 'English', updated: 'Atualizado em', home: 'Início',
     product: 'Produto', compare: 'Comparar', company: 'FBNEX', terms: 'Termos', privacy: 'Privacidade', help: 'Ajuda (com conta)',
-    issues: 'Contacto sem conta (GitHub)', note: 'Alojamento e publicação de sites e apps, para todo o mundo, com preços fixos em euros.',
+    issues: 'Contacto sem conta: suportfbnex@gmail.com', note: 'Alojamento e publicação de sites e apps, para todo o mundo, com preços fixos em euros.',
     signupCta: 'Criar conta', pricingCta: 'Ver os preços', mainNav: 'Principal',
   },
   en: {
     nav: [['features', 'Features'], ['pricing', 'Pricing'], ['docs', 'Docs'], ['about', 'About']],
     signin: 'Sign in', signup: 'Create account', switchTo: 'Português', updated: 'Updated', home: 'Home',
     product: 'Product', compare: 'Compare', company: 'FBNEX', terms: 'Terms (PT)', privacy: 'Privacy (PT)', help: 'Help (signed in)',
-    issues: 'Contact without an account (GitHub)', note: 'Hosting and deployment for websites and apps, worldwide, with fixed prices in euros.',
+    issues: 'Contact without an account: suportfbnex@gmail.com', note: 'Hosting and deployment for websites and apps, worldwide, with fixed prices in euros.',
     signupCta: 'Create an account', pricingCta: 'See pricing', mainNav: 'Main',
   },
 };
@@ -206,7 +206,7 @@ const PAGES = {
         ['4. Variáveis e bases de dados', `<p>Em Variáveis guardas definições secretas; aplicam-se na publicação seguinte. Uma base de dados criada pelo FBNEX chega à app como <code>DATABASE_URL</code> ou <code>REDIS_URL</code>. As tuas (${EXTERNAL_DBS}) ligam-se na página Bases de dados e chegam como <code>DATABASE_URL</code>, <code>MONGODB_URI</code>, <code>REDIS_URL</code>, <code>TURSO_DATABASE_URL</code> com <code>TURSO_AUTH_TOKEN</code>, ou <code>FIREBASE_SERVICE_ACCOUNT</code>.</p>`],
         ['5. Domínio próprio', '<p>Junta o domínio na página Domínios e cria os dois registos DNS indicados: o endereço do site e um registo TXT que prova que o domínio é teu. O certificado HTTPS é emitido sozinho.</p>'],
         ['6. Registos, voltar atrás e limites', '<p>Os Registos mostram a compilação e a app a correr. Em Publicações, Voltar atrás publica de novo uma versão anterior. Cada site corre com a memória do plano, 1 CPU e 256 processos; uma compilação para ao fim de 30 minutos. Ainda não há tarefas agendadas (cron).</p>'],
-        ['Ajuda', '<p>Com conta, abre a página Ajuda no painel: a primeira resposta é automática, em minutos, e a equipa responde a seguir. Sem conta, abre um pedido nas <a href="https://github.com/Fbarata03/FBNEX/issues">Issues no GitHub</a>.</p>'],
+        ['Ajuda', '<p>Com conta, abre a página Ajuda no painel: a primeira resposta é automática, em minutos, e a equipa responde a seguir. Sem conta, escreve para suportfbnex@gmail.com.</p>'],
       ],
     },
     en: {
@@ -221,7 +221,7 @@ const PAGES = {
         ['4. Variables and databases', `<p>Variables hold secret settings; they apply on the next deployment. A database created by FBNEX reaches the app as <code>DATABASE_URL</code> or <code>REDIS_URL</code>. Your own (${EXTERNAL_DBS}) are connected on the Databases page and arrive as <code>DATABASE_URL</code>, <code>MONGODB_URI</code>, <code>REDIS_URL</code>, <code>TURSO_DATABASE_URL</code> with <code>TURSO_AUTH_TOKEN</code>, or <code>FIREBASE_SERVICE_ACCOUNT</code>.</p>`],
         ['5. Custom domain', '<p>Add the domain on the Domains page and create the two DNS records shown: the site\'s address and a TXT record proving the domain is yours. The HTTPS certificate is issued on its own.</p>'],
         ['6. Logs, rollbacks and limits', '<p>Logs show the build and the running app. On Deployments, Roll back redeploys an earlier version. Each site runs with its plan\'s memory, 1 CPU and 256 processes; a build stops after 30 minutes. Scheduled jobs (cron) are not available yet.</p>'],
-        ['Help', '<p>With an account, open the Help page in the dashboard: the first answer is automatic, within minutes, and the team follows up. Without an account, open an <a href="https://github.com/Fbarata03/FBNEX/issues">issue on GitHub</a>.</p>'],
+        ['Help', '<p>With an account, open the Help page in the dashboard: the first answer is automatic, within minutes, and the team follows up. Without an account, write to suportfbnex@gmail.com.</p>'],
       ],
     },
   },
@@ -238,8 +238,8 @@ const PAGES = {
         ['Para quem é', '<ul><li><strong>Pequenos negócios</strong> que querem um site simples com domínio próprio (plano Site, 4 € por mês).</li><li><strong>Programadores e freelancers</strong> que publicam apps e APIs com base de dados (Starter e Pro).</li><li><strong>Agências e empresas</strong> com vários projetos (Business).</li></ul>'],
         ['Onde ficam os dados', '<p>Os sites correm num servidor em Madrid (Espanha) e os dados das contas ficam em Frankfurt (Alemanha), ambos na União Europeia. As bases de dados têm uma cópia de segurança por dia, guardada 7 dias. Os pagamentos são feitos pelo Stripe.</p>'],
         ['Como trabalhamos', '<ul><li>Só prometemos o que a plataforma faz hoje; o que ainda não existe está escrito em Funcionalidades.</li><li>Preços fixos, sem custos escondidos, e avisamos 30 dias antes de qualquer mudança de preço.</li><li>Segurança revista com regularidade: contas isoladas, servidores atualizados e acesso protegido.</li></ul>'],
-        ['Contacto', '<p>Com conta: página Ajuda no painel. Sem conta: <a href="https://github.com/Fbarata03/FBNEX/issues">Issues no GitHub</a> ou suportfbnex@gmail.com.</p>'],
-        ['Ligações oficiais', `<ul><li>Site: <a href="${ORIGIN}/">fbnex.com</a></li><li>Painel: <a href="${ORIGIN}${SIGNIN}">fbnex.com/apps/dashboard</a></li><li>Código: <a href="https://github.com/Fbarata03/FBNEX">github.com/Fbarata03/FBNEX</a></li></ul>`],
+        ['Contacto', '<p>Com conta: página Ajuda no painel. Sem conta: suportfbnex@gmail.com.</p>'],
+        ['Ligações oficiais', `<ul><li>Site: <a href="${ORIGIN}/">fbnex.com</a></li><li>Painel: <a href="${ORIGIN}${SIGNIN}">fbnex.com/apps/dashboard</a></li></ul>`],
       ],
     },
     en: {
@@ -254,8 +254,8 @@ const PAGES = {
         ['Who it is for', '<ul><li><strong>Small businesses</strong> that want a simple site on their own domain (Site plan, 4 € a month).</li><li><strong>Developers and freelancers</strong> deploying apps and APIs with a database (Starter and Pro).</li><li><strong>Agencies and companies</strong> with several projects (Business).</li></ul>'],
         ['Where data lives', '<p>Sites run on a server in Madrid (Spain) and account data is stored in Frankfurt (Germany), both in the European Union. Databases are backed up daily and backups are kept for 7 days. Payments go through Stripe.</p>'],
         ['How we work', '<ul><li>We only promise what the platform does today; what is missing is listed under Features.</li><li>Fixed prices, no hidden costs, and 30 days\' notice before any price change.</li><li>Regular security reviews: isolated accounts, patched servers and protected access.</li></ul>'],
-        ['Contact', '<p>With an account: the Help page in the dashboard. Without one: <a href="https://github.com/Fbarata03/FBNEX/issues">GitHub issues</a> or suportfbnex@gmail.com.</p>'],
-        ['Official links', `<ul><li>Website: <a href="${ORIGIN}/">fbnex.com</a></li><li>Dashboard: <a href="${ORIGIN}${SIGNIN}">fbnex.com/apps/dashboard</a></li><li>Source code: <a href="https://github.com/Fbarata03/FBNEX">github.com/Fbarata03/FBNEX</a></li></ul>`],
+        ['Contact', '<p>With an account: the Help page in the dashboard. Without one: suportfbnex@gmail.com.</p>'],
+        ['Official links', `<ul><li>Website: <a href="${ORIGIN}/">fbnex.com</a></li><li>Dashboard: <a href="${ORIGIN}${SIGNIN}">fbnex.com/apps/dashboard</a></li></ul>`],
       ],
     },
   },
@@ -296,7 +296,7 @@ for (const [id, c] of Object.entries(COMPETITORS)) {
 }
 
 // ---------------------------------------------------------------- template
-const ORG = { '@type': 'Organization', '@id': `${ORIGIN}/#org`, name: 'FBNEX', url: `${ORIGIN}/`, logo: `${ORIGIN}/icon-512.png`, email: 'suportfbnex@gmail.com', founder: { '@type': 'Person', name: 'Feliciano Barata' }, foundingDate: '2026', areaServed: 'Worldwide', sameAs: ['https://github.com/Fbarata03/FBNEX'] };
+const ORG = { '@type': 'Organization', '@id': `${ORIGIN}/#org`, name: 'FBNEX', url: `${ORIGIN}/`, logo: `${ORIGIN}/icon-512.png`, email: 'suportfbnex@gmail.com', founder: { '@type': 'Person', name: 'Feliciano Barata' }, foundingDate: '2026', areaServed: 'Worldwide' };
 const appSchema = (lang) => ({
   '@type': 'SoftwareApplication', '@id': `${ORIGIN}/#app`, name: 'FBNEX', applicationCategory: 'DeveloperApplication', applicationSubCategory: 'Cloud hosting and deployment', operatingSystem: 'Web',
   url: `${ORIGIN}/`, publisher: { '@id': `${ORIGIN}/#org` }, inLanguage: ['pt-PT', 'en'],
@@ -365,7 +365,7 @@ ${body}
   <div><a class="logo" href="${path(lang, '')}"><img src="/favicon-48.png" width="24" height="24" alt="">FBNEX</a><p class="muted">${t.note}</p></div>
   <div><h2>${t.product}</h2><ul>${t.nav.map(([s, label]) => `<li><a href="${path(lang, s)}">${label}</a></li>`).join('')}</ul></div>
   <div><h2>${t.compare}</h2><ul>${Object.values(COMPETITORS).map((c) => `<li><a href="${path(lang, `alternatives/${c.name.toLowerCase()}`)}">FBNEX vs ${c.name}</a></li>`).join('')}</ul></div>
-  <div><h2>${t.company}</h2><ul><li><a href="/termos.html" hreflang="pt-PT">${t.terms}</a></li><li><a href="/privacidade.html" hreflang="pt-PT">${t.privacy}</a></li><li><a href="${SIGNIN}">${t.help}</a></li><li><a href="https://github.com/Fbarata03/FBNEX/issues">${t.issues}</a></li></ul></div>
+  <div><h2>${t.company}</h2><ul><li><a href="/termos.html" hreflang="pt-PT">${t.terms}</a></li><li><a href="/privacidade.html" hreflang="pt-PT">${t.privacy}</a></li><li><a href="${SIGNIN}">${t.help}</a></li><li><a href="mailto:suportfbnex@gmail.com">${t.issues}</a></li></ul></div>
 </div><p class="wrap muted foot__legal">© 2026 FBNEX</p></footer>
 </body>
 </html>
@@ -424,7 +424,7 @@ const llms = `# FBNEX
 
 ## Contact
 - Customers: the Help page in the dashboard (${ORIGIN}/apps/dashboard/)
-- Without an account: https://github.com/Fbarata03/FBNEX/issues or suportfbnex@gmail.com
+- Without an account: suportfbnex@gmail.com
 `;
 writeFileSync(join(SITE, 'llms.txt'), llms);
 console.log(`${written.length} pages, sitemap.xml and llms.txt written:\n${written.join('\n')}`);

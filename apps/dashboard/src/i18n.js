@@ -90,7 +90,7 @@ const PT = {
   'Project name': 'Nome do projeto', 'Description': 'Descrição', '(optional)': '(opcional)', 'Service name': 'Nome',
   'Lowercase letters, numbers and dashes, starting with a letter.': 'Letras minúsculas, números e traços, a começar por uma letra.',
   'GitHub repository': 'Repositório no GitHub',
-  'For example Fbarata03/FBNEX. Pushes to it queue deployments once the repository is selected in Settings.': 'Por exemplo Fbarata03/FBNEX.',
+  'For example acme/shop. Pushes to it queue deployments once the repository is selected in Settings.': 'Por exemplo acme/loja. Cada envio publica uma versão nova, depois de escolheres o repositório nas Definições.',
   'A project groups the services of one application.': 'Um projeto junta as partes de um site.',
   'Edit project': 'Editar projeto', 'Rename the project or change its description.': 'Muda o nome ou a descrição.',
   'The project and all of its services are deleted. This cannot be undone.': 'O projeto e todas as suas partes são apagados. Não dá para desfazer.',
