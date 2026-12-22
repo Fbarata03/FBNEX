@@ -554,12 +554,46 @@ const SUPPORT_STATE = { open: ['Open', 'warning'], answered: ['Answered', 'succe
 const supportBadge = (status) => Badge(...(SUPPORT_STATE[status] ?? [status, 'neutral']));
 
 /** Everything FBNEX runs, for administrators: help requests, accounts and their limits, every site. */
+/**
+ * The owner's business at a glance, from what the Administration page already reads: monthly revenue
+ * from the plans customers hold (an estimate: Stripe has the exact figures, with refunds and fees),
+ * customers per plan, new accounts, trials ending soon, help waiting and the sites that are down.
+ */
+function adminOverview({ accounts, sites, plans, open }) {
+  const price = Object.fromEntries(plans.map((p) => [p.id, p.price_cents / 100]));
+  const customers = accounts.filter((a) => !a.is_admin);
+  const paying = customers.filter((a) => price[a.plan] > 0);
+  const mrr = paying.reduce((sum, a) => sum + price[a.plan], 0) + customers.filter((a) => a.static_ip).length * 5;
+  const count = (plan) => customers.filter((a) => a.plan === plan).length;
+  const since = (days) => customers.filter((a) => Date.now() - new Date(a.created_at) < days * 86_400_000).length;
+  const endingSoon = customers.filter((a) => a.plan === 'trial' && a.trial_ends_at && new Date(a.trial_ends_at) - Date.now() < 3 * 86_400_000 && new Date(a.trial_ends_at) > Date.now());
+  const down = sites.filter((s) => ['failed', 'stopped'].includes(s.status));
+  const kpi = (label, value, hint = '') => `<div class="kpi"><p class="kpi__label">${label}</p><p class="kpi__value">${value}</p>${hint ? `<p class="kpi__hint">${hint}</p>` : ''}</div>`;
+  const euros = (n) => `${n.toLocaleString('pt-PT', { maximumFractionDigits: 2 })} €`;
+  const grid = `<div class="kpi-grid">
+      ${kpi('Monthly revenue', euros(mrr), 'Estimate from the plans held')}
+      ${kpi('Yearly revenue', euros(mrr * 12), 'If every customer stays')}
+      ${kpi('Paying customers', String(paying.length))}
+      ${kpi('Accounts', String(customers.length), `+${since(7)} in 7 days · +${since(30)} in 30 days`)}
+      ${kpi('Sites online', String(sites.filter((s) => s.status === 'running').length), `${down.length} down`)}
+      ${kpi('Help waiting', String(open))}
+    </div>
+    <div class="kpi-plans">${['site', 'starter', 'pro', 'business', 'trial', 'free'].map((p) => `<span class="kpi-plan"><strong>${count(p)}</strong> ${escapeHtml(PLAN_NAMES[p] ?? p)}</span>`).join('')}</div>
+    <p class="muted kpi-note">Exact payments, refunds and fees are in Stripe.</p>`;
+  const ending = endingSoon.length ? `<h3 class="kpi-sub">Trials ending in the next 3 days</h3><ul class="kpi-list">${endingSoon.map((a) => `<li><strong>${escapeHtml(a.display_name ?? '')}</strong> <span class="mono muted">${escapeHtml(a.email)}</span> · ${escapeHtml(daysLeft(a.trial_ends_at))}</li>`).join('')}</ul>` : '';
+  const downList = down.length
+    ? `<h3 class="kpi-sub">Sites that are down</h3><ul class="kpi-list">${down.map((s) => `<li><strong>${escapeHtml(s.name)}</strong> ${Badge(s.status === 'failed' ? 'Failed' : 'Stopped', s.status === 'failed' ? 'danger' : 'warning')} <span class="mono muted">${escapeHtml(s.email ?? '')}</span>${s.project_name ? ` · <span class="muted">${escapeHtml(s.project_name)}</span>` : ''}</li>`).join('')}</ul>`
+    : '<p class="muted kpi-note">Every site is online.</p>';
+  return Card({ title: 'Business overview', description: 'Revenue, customers and what needs your attention', body: `${grid}${ending}${downList}` });
+}
+
 async function admin(ctx) {
   const header = PageHeader({ title: 'Administration', description: 'Help requests, accounts and every site on FBNEX.' });
   if (!ctx.live || !ctx.profile?.is_admin) return notFound();
-  const [requests, accounts, sites, capacity] = await Promise.all([api.adminSupport(), api.adminAccounts(), api.adminSites(), api.adminServerCapacity().catch(() => null)]);
+  const [requests, accounts, sites, capacity, plans] = await Promise.all([api.adminSupport(), api.adminAccounts(), api.adminSites(), api.adminServerCapacity().catch(() => null), api.listPlans().catch(() => [])]);
   const open = requests.filter((r) => r.status === 'open').length;
   const waiting = accounts.filter((a) => !a.can_deploy).length;
+  const overview = adminOverview({ accounts, sites, plans, open });
 
   const request = (r) => `<li class="support-item">
     <div class="support-item__head"><strong>${escapeHtml(r.subject)}</strong>${supportBadge(r.status)}</div>
@@ -617,7 +651,7 @@ async function admin(ctx) {
     body: `<div class="capacity" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${used}" aria-label="Server capacity used"><span class="capacity__bar${used >= 85 ? ' is-high' : ''}" style="width:${Math.min(used, 100)}%"></span></div>
       <p class="muted capacity__text">${(capacity.reserved_mb / 1024).toFixed(1)} GB reserved of ${(capacity.capacity_mb / 1024).toFixed(1)} GB (${used}%). New sites wait when it is full; running sites are never stopped.</p>`,
   }) : '';
-  return `${header}<div class="stack">${capacityCard}${supportCard}${accountsCard}${sitesCard}</div>`;
+  return `${header}<div class="stack">${overview}${capacityCard}${supportCard}${accountsCard}${sitesCard}</div>`;
 }
 
 /* ------------------------------------------------------------ help */

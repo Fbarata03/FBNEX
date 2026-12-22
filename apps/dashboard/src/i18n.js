@@ -346,6 +346,12 @@ const PT = {
   'Wrong email or password.': 'Email ou palavra-passe errados.', 'Resend confirmation email': 'Reenviar o email de confirmação',
   'Too many emails were sent in a short time. Wait about an hour, then try again.': 'Foram enviados demasiados emails em pouco tempo. Espera cerca de uma hora e tenta outra vez.',
   'Open the preview': 'Abrir a pré-visualização',
+  'Business overview': 'Resumo do negócio', 'Revenue, customers and what needs your attention': 'Receita, clientes e o que precisa da tua atenção',
+  'Monthly revenue': 'Receita mensal', 'Estimate from the plans held': 'Estimativa pelos planos ativos', 'Yearly revenue': 'Receita anual',
+  'If every customer stays': 'Se todos os clientes ficarem', 'Paying customers': 'Clientes a pagar', 'Sites online': 'Sites no ar', 'Help waiting': 'Ajuda por responder',
+  'Exact payments, refunds and fees are in Stripe.': 'Os pagamentos exatos, os reembolsos e as comissões estão no Stripe.',
+  'Trials ending in the next 3 days': 'Testes que acabam nos próximos 3 dias', 'Sites that are down': 'Sites fora do ar',
+  'Every site is online.': 'Todos os sites estão no ar.',
   'Paste a .env file': 'Colar um ficheiro .env', 'Contents of the .env file': 'Conteúdo do ficheiro .env',
   'One NAME=value per line. Lines starting with # are ignored. Existing variables with the same name are replaced.': 'Uma linha NOME=valor por variável. As linhas começadas por # são ignoradas. As variáveis com o mesmo nome são substituídas.',
   'No NAME=value lines found. Check the format: one NAME=value per line.': 'Não encontrámos linhas NOME=valor. Confirma o formato: uma linha NOME=valor por variável.',
@@ -394,6 +400,8 @@ const PT = {
 /* ------------------------------------------------------------ Portuguese, patterns */
 
 const PT_PATTERNS = [
+  [/^\+(\d+) in 7 days · \+(\d+) in 30 days$/, '+$1 em 7 dias · +$2 em 30 dias'],
+  [/^(\d+) down$/, '$1 fora do ar'],
   [/^1 variable saved\. Deploy (.+) to apply them\. Skipped: (.+)\.$/, '1 variável guardada. Publica $1 para a aplicar. Ignoradas: $2.'],
   [/^1 variable saved\. Deploy (.+) to apply them\.$/, '1 variável guardada. Publica $1 para a aplicar.'],
   [/^(\d+) variables saved\. Deploy (.+) to apply them\. Skipped: (.+)\.$/, '$1 variáveis guardadas. Publica $2 para as aplicar. Ignoradas: $3.'],

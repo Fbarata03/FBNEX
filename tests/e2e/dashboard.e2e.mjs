@@ -381,6 +381,7 @@ try {
   await waitFor(`document.querySelector('[aria-labelledby="card-accounts"] .card__head p')?.textContent === 'Nobody is blocked'`, 'allowed');
   check('allowing gives the account deploy access', await ev(`JSON.parse(sessionStorage.getItem('fake-supabase-db')).profiles.find((p) => p.id === 'u-waiting').can_deploy === true`));
   check('the administrator sees the server capacity', /3\.0 GB reserved of 23\.4 GB/.test(await text('.capacity__text')));
+  check('the administrator sees the business overview: revenue, customers per plan and sites down', await ev(`document.querySelectorAll('.kpi-grid .kpi').length === 6 && /Monthly revenue/.test(document.querySelector('.kpi-grid').textContent) && /€/.test(document.querySelector('.kpi__value').textContent) && document.querySelectorAll('.kpi-plans .kpi-plan').length === 6 && /Sites that are down|Every site is online/.test(document.querySelector('[aria-labelledby="card-business-overview"]').textContent)`));
   check('the administrator sees the help request', (await text('[aria-labelledby="card-help-requests"] .card__head p')) === '1 open');
   await ev(`document.querySelector('.support-answer textarea').value = 'Já está resolvido.'`);
   await click('.support-answer [type="submit"]');
