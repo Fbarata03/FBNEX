@@ -32,7 +32,7 @@ npm install
 npm test
 ```
 
-GitHub Actions runs the same checks on every push (security tests, engine tests, syntax and type checks, browser tests).
+GitHub Actions runs the same checks on every push (security tests, engine tests, public pages, translations, syntax and type checks, browser tests).
 
 ## More
 

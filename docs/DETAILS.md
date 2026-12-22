@@ -126,7 +126,7 @@ The Databases page has a **Your own database** card: the customer picks the prov
 
 ## Conventions
 
-- Code, comments and docs in English. Interface: the website in Portuguese (pt-PT) and English (`/en/`); the dashboard follows the visitor's browser (Portuguese for pt-*, English for everyone else) and can be switched. FBNEX serves customers worldwide; its founder is Feliciano Barata. New dashboard text needs its Portuguese line in `apps/dashboard/src/i18n.js`.
+- Code, comments and docs in English. Interface: the website in Portuguese (pt-PT) and English (`/en/`); the dashboard follows the visitor's browser (Portuguese for pt-*, English for everyone else) and can be switched. FBNEX serves customers worldwide; its founder is Feliciano Barata. New dashboard text needs its Portuguese line in `apps/dashboard/src/i18n.js`; `tests/i18n/dashboard.test.mjs` (run by the CI) fails when a sentence shown in the dashboard has none.
 - Commits are authored as `Fbarata03`, the GitHub account (repository-local Git config).
 - Every change updates this README.
 - No secrets in the repository: `.env*` files, keys and browser profiles are ignored (see `.gitignore`). The Supabase anon key may be committed (it is public and only works within RLS); the `service_role` key never.

@@ -4,8 +4,9 @@
   "type": "module",
   "description": "FBNEX monorepo: website, dashboard, Supabase schema and the Cloud Engine",
   "scripts": {
-    "test": "npm run test:db && npm run test:engine && npm run test:seo && npm run test:e2e",
+    "test": "npm run test:db && npm run test:engine && npm run test:seo && npm run test:i18n && npm run test:e2e",
     "test:seo": "node --test tests/seo/site.test.mjs",
+    "test:i18n": "node --test tests/i18n/dashboard.test.mjs",
     "site:pages": "node tools/site-pages.mjs",
     "test:db": "node --test infra/supabase/tests/*.test.mjs",
     "test:engine": "node --test services/engine/test/*.test.mjs",
