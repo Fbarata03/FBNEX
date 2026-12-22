@@ -640,3 +640,21 @@ test('owner emails: only the engine can read the owner of a site, never a custom
   const [owner] = await as(db, 'service_role', null, () => rows(db, `select * from public.owner_contact('${api.id}')`));
   assert.match(owner.email, /@/);
 });
+
+test('administrators: never asked for a plan, and 4 GB of the server stay free for their projects', async () => {
+  const A = '77777777-7777-4777-8777-7777777777a1';
+  const C = '77777777-7777-4777-8777-7777777777c1';
+  await rows(db, `insert into auth.users (id, email) values ('${A}', 'owner@test.dev'), ('${C}', 'customer@test.dev')`);
+  await rows(db, `update public.profiles set is_admin = true, plan = 'free', service_limit = 25, memory_mb = 1024, database_limit = 10, can_deploy = true where id = '${A}'`);
+  await as(db, 'service_role', null, () => db.query(`select public.apply_plan('${C}', 'pro')`));
+  const [pa] = await rows(db, `insert into public.projects (owner_id, name) values ('${A}', 'mine') returning id`);
+  const [pc] = await rows(db, `insert into public.projects (owner_id, name) values ('${C}', 'theirs') returning id`);
+  const [sa] = await rows(db, `insert into public.services (project_id, name, kind) values ('${pa.id}', 'owner-app', 'web') returning id`);
+  const [sc] = await rows(db, `insert into public.services (project_id, name, kind) values ('${pc.id}', 'customer-app', 'web') returning id`);
+  const [{ reserved_mb }] = await as(db, 'service_role', null, () => rows(db, 'select reserved_mb from public.server_capacity()'));
+  // Room for one more 1 GB site, but less than the 4 GB kept for the administrator.
+  await rows(db, `update public.app_settings set value = '${reserved_mb + 2000}' where key = 'engine_capacity_mb'`);
+  await assert.rejects(asUser(db, C, () => db.query(`select public.request_deploy('${sc.id}')`)), /FBNEX is full right now/);
+  await asUser(db, A, () => db.query(`select public.request_deploy('${sa.id}')`)); // no plan needed, and the reserve is theirs
+  await rows(db, `update public.app_settings set value = '24000' where key = 'engine_capacity_mb'`);
+});
