@@ -360,7 +360,10 @@ export async function listExternalDatabases() {
 }
 
 /** Connects (or replaces) a site's external database: sets each given variable, e.g. { MONGODB_URI: '…' }. */
-export async function setExternalDatabase(serviceId, entries) {
+export const setExternalDatabase = (serviceId, entries) => setVariables(serviceId, entries);
+
+/** Sets several of a service's own variables at once (a pasted .env): updates the ones that exist, adds the rest. */
+export async function setVariables(serviceId, entries) {
   const sb = await client();
   const keys = Object.keys(entries);
   const { data: existing, error: readError } = await sb.from('service_variables')

@@ -5,7 +5,7 @@ import * as api from './api.js';
 import { startTranslation, setLanguage } from './i18n.js';
 import { inspectRepository, parseRepository } from './inspect.js';
 import { describeZip, filesFromDrop, zipFolderInput } from './upload.js';
-import { NAV_GROUPS, NAV_ITEMS, PLAN_NAMES, viewAsPlan, activityPanel, canPublish, DB_PROVIDERS, domainForm, projectForm, resolveRoute, serviceForm, variablesForm } from './pages.js';
+import { NAV_GROUPS, NAV_ITEMS, PLAN_NAMES, viewAsPlan, activityPanel, canPublish, DB_PROVIDERS, domainForm, projectForm, resolveRoute, serviceForm, variablesForm, parseEnv } from './pages.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -218,7 +218,20 @@ const ACTIONS = {
         ? 'Services in this project receive this address automatically. It works only inside the project network.'
         : 'Environment variables this service runs with, together with the database URLs of its project. Changes apply on the next deployment.',
       fields: variablesForm(list, kind), submitLabel: 'Add variable',
-      onSubmit: async (v) => { await api.addVariable(id, v); toast(`${v.key} added. Deploy ${name} to apply it.`); },
+      onSubmit: async (v) => {
+        // A pasted .env saves every variable at once; otherwise the name and value fields add one.
+        if (v.env) {
+          const { entries, skipped } = parseEnv(v.env);
+          const count = Object.keys(entries).length;
+          if (!count) throw new Error('No NAME=value lines found. Check the format: one NAME=value per line.');
+          await api.setVariables(id, entries);
+          toast(`${count} ${count === 1 ? 'variable' : 'variables'} saved. Deploy ${name} to apply them.${skipped.length ? ` Skipped: ${skipped.join(', ')}.` : ''}`);
+          return;
+        }
+        if (!v.key || !v.value) throw new Error('Write a name and a value, or paste a .env file.');
+        await api.addVariable(id, v);
+        toast(`${v.key} added. Deploy ${name} to apply it.`);
+      },
     });
     $('#form-dialog').dataset.serviceId = id;
   },

@@ -173,7 +173,12 @@ try {
   await waitFor(`document.querySelector('#form-dialog').open && document.querySelector('.var-list')`, 'variables listed');
   check('the variable is listed', (await text('.var-list li .mono')) === 'API_KEY');
   check('a variable value is never shown in full', !(await ev(`document.querySelector('.var-list').textContent.includes('secret-123')`)) && (await text('.var-list__value')) === 'secr••••••');
-  await ev(`document.querySelector('#form-dialog').close()`);
+  // 6c. A whole .env pasted at once: comments, export and quotes handled, an existing name replaced, a bad name skipped.
+  await ev(`document.querySelector('#var-env').value = ${JSON.stringify('# keys\nexport STRIPE_KEY=sk_test_123\nAPI_KEY="new-secret"\nMAIL_FROM=hello@shop.pt # sender\nbad-name=1\n')}`);
+  await click('#form-dialog-submit');
+  await waitFor(`!document.querySelector('#form-dialog').open`, 'env saved');
+  check('a pasted .env saves every variable and replaces the one with the same name', await ev(`(() => { const v = JSON.parse(sessionStorage.getItem('fake-supabase-db')).service_variables.filter((x) => !x.managed); const get = (k) => v.find((x) => x.key === k)?.value; return get('STRIPE_KEY') === 'sk_test_123' && get('API_KEY') === 'new-secret' && get('MAIL_FROM') === 'hello@shop.pt' && !v.some((x) => x.key === 'bad-name') && v.filter((x) => x.key === 'API_KEY').length === 1; })()`));
+  check('the toast says how many were saved and which line was skipped', /3 variables saved\..*Skipped: bad-name\./.test(await text('#toast')));
   // 6d. Domains: add a domain to the web service; it waits for DNS.
   await ev(`location.hash = '#/domains'`);
   await waitFor(`document.querySelector('#content h1')?.textContent === 'Domains' && document.querySelector('#content [data-action="add-domain"]')`, 'domains page');

@@ -346,6 +346,10 @@ const PT = {
   'Wrong email or password.': 'Email ou palavra-passe errados.', 'Resend confirmation email': 'Reenviar o email de confirmação',
   'Too many emails were sent in a short time. Wait about an hour, then try again.': 'Foram enviados demasiados emails em pouco tempo. Espera cerca de uma hora e tenta outra vez.',
   'Open the preview': 'Abrir a pré-visualização',
+  'Paste a .env file': 'Colar um ficheiro .env', 'Contents of the .env file': 'Conteúdo do ficheiro .env',
+  'One NAME=value per line. Lines starting with # are ignored. Existing variables with the same name are replaced.': 'Uma linha NOME=valor por variável. As linhas começadas por # são ignoradas. As variáveis com o mesmo nome são substituídas.',
+  'No NAME=value lines found. Check the format: one NAME=value per line.': 'Não encontrámos linhas NOME=valor. Confirma o formato: uma linha NOME=valor por variável.',
+  'Write a name and a value, or paste a .env file.': 'Escreve um nome e um valor, ou cola um ficheiro .env.',
   'created': 'criado', 'updated': 'alterado', 'deleted': 'apagado', 'added': 'adicionada', 'changed': 'alterada', 'removed': 'removida',
   'Administration': 'Administração', 'Accounts': 'Contas', 'Created': 'Criada',
   'Projects / running': 'Projetos / a funcionar', 'Can publish': 'Pode publicar', 
@@ -390,6 +394,10 @@ const PT = {
 /* ------------------------------------------------------------ Portuguese, patterns */
 
 const PT_PATTERNS = [
+  [/^1 variable saved\. Deploy (.+) to apply them\. Skipped: (.+)\.$/, '1 variável guardada. Publica $1 para a aplicar. Ignoradas: $2.'],
+  [/^1 variable saved\. Deploy (.+) to apply them\.$/, '1 variável guardada. Publica $1 para a aplicar.'],
+  [/^(\d+) variables saved\. Deploy (.+) to apply them\. Skipped: (.+)\.$/, '$1 variáveis guardadas. Publica $2 para as aplicar. Ignoradas: $3.'],
+  [/^(\d+) variables saved\. Deploy (.+) to apply them\.$/, '$1 variáveis guardadas. Publica $2 para as aplicar.'],
   [/^Active\. Renews on (.+)\.$/, 'Ativo. Renova a $1.'],
   [/^The app is in the folder (.+)\/\. FBNEX builds it from there\.$/, 'A app está na pasta $1/. O FBNEX publica-a a partir daí.'],
   [/^Paste an address that starts with (\S+) or (\S+)\.$/, 'Cola um endereço que comece por $1 ou $2.'],

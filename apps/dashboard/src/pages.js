@@ -992,14 +992,48 @@ export function variablesForm(list, kind) {
   const rows = list.length
     ? `<ul class="var-list">${list.map((v) => `<li><span class="mono">${escapeHtml(v.key)}</span><span class="mono muted var-list__value">${escapeHtml(mask(v.value))}</span>${v.managed ? '<span class="badge badge--neutral">Managed</span>' : `<button class="btn btn--ghost btn--sm" type="button" data-action="delete-variable" data-id="${escapeHtml(v.id)}" data-name="${escapeHtml(v.key)}">Remove</button>`}</li>`).join('')}</ul>`
     : `<p class="muted">${['postgres', 'redis'].includes(kind) ? 'The connection URL appears here once the database is provisioned.' : 'No variables yet.'}</p>`;
+  const database = ['postgres', 'redis'].includes(kind);
+  // Name and value are checked on submit (app.js), since a pasted .env can replace them.
   return `${rows}
     <div class="field"><label for="var-key">Name</label>
-      <input id="var-key" name="key" type="text" required maxlength="64" pattern="[A-Z_][A-Z0-9_]{0,63}" placeholder="API_KEY" autocomplete="off" aria-describedby="var-key-hint var-key-error">
+      <input id="var-key" name="key" type="text"${database ? ' required' : ''} maxlength="64" pattern="[A-Z_][A-Z0-9_]{0,63}" placeholder="API_KEY" autocomplete="off" aria-describedby="var-key-hint var-key-error">
       <small id="var-key-hint">Capital letters, digits and underscores. Applied on the next deployment.</small>
       <small class="field__error" id="var-key-error" hidden></small></div>
     <div class="field"><label for="var-value">Value</label>
-      <input id="var-value" name="value" type="text" required maxlength="4000" autocomplete="off" aria-describedby="var-value-error">
-      <small class="field__error" id="var-value-error" hidden></small></div>`;
+      <input id="var-value" name="value" type="text"${database ? ' required' : ''} maxlength="4000" autocomplete="off" aria-describedby="var-value-error">
+      <small class="field__error" id="var-value-error" hidden></small></div>
+    ${database ? '' : `<details class="env-paste"><summary>Paste a .env file</summary>
+      <div class="field"><label for="var-env">Contents of the .env file</label>
+        <textarea id="var-env" name="env" rows="6" spellcheck="false" autocomplete="off" placeholder="API_KEY=…&#10;STRIPE_SECRET_KEY=…" aria-describedby="var-env-hint"></textarea>
+        <small id="var-env-hint">One NAME=value per line. Lines starting with # are ignored. Existing variables with the same name are replaced.</small></div>
+    </details>`}`;
+}
+
+/**
+ * The variables in a pasted .env file: NAME=value lines, with "export", quotes and comments handled
+ * as dotenv does. Names that FBNEX does not accept (lowercase, spaces) and empty values are skipped.
+ */
+export function parseEnv(text) {
+  const entries = {};
+  const skipped = [];
+  for (const raw of String(text ?? '').split(/\r?\n/).slice(0, 300)) {
+    const line = raw.trim().replace(/^export\s+/, '');
+    if (!line || line.startsWith('#')) continue;
+    const eq = line.indexOf('=');
+    if (eq < 1) continue;
+    const key = line.slice(0, eq).trim();
+    let value = line.slice(eq + 1).trim();
+    const quote = value[0];
+    if ((quote === '"' || quote === "'") && value.lastIndexOf(quote) > 0) {
+      value = value.slice(1, value.lastIndexOf(quote));
+      if (quote === '"') value = value.replace(/\\n/g, '\n').replace(/\\"/g, '"');
+    } else {
+      value = value.replace(/\s+#.*$/, '');
+    }
+    if (!/^[A-Z_][A-Z0-9_]{0,63}$/.test(key) || !value || value.length > 4000) { skipped.push(key); continue; }
+    entries[key] = value;
+  }
+  return { entries, skipped };
 }
 
 export function domainForm(services) {
