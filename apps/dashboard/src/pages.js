@@ -7,6 +7,7 @@ import { icon } from './icons.js';
 import { Badge, Button, Card, EmptyState, Field, PageHeader, PreviewBanner, Tabs, escapeHtml } from './components.js';
 import * as api from './api.js';
 import { lang } from './i18n.js';
+import { serviceAlerts, autoUpdateState, explainLogs } from './health.js';
 
 /** Sidebar entries, in order. `path` is the hash route. */
 export const NAV_GROUPS = [
@@ -233,11 +234,42 @@ async function projectsPage(ctx) {
   });
 }
 
+/** Warnings for each web service and worker of a project (health.js), with the service they concern. */
+async function projectAlerts(services) {
+  const apps = services.filter((s) => ['web', 'worker'].includes(s.kind));
+  if (!apps.length) return [];
+  const health = await api.getProjectHealth(apps.map((s) => s.id));
+  const heads = await Promise.all(apps.map((s) => (s.repository && (health.deployments[s.id] ?? []).some((d) => d.status === 'live' && d.commit_sha) ? api.githubHead(s.repository) : null)));
+  return apps.flatMap((s, i) => serviceAlerts({
+    service: s, deployments: health.deployments[s.id] ?? [], variables: health.variables[s.id] ?? [],
+    autoUpdates: autoUpdateState(s, health.repositories), githubHead: heads[i],
+  }).map((a) => ({ ...a, service: s })));
+}
+
+function alertAction(a) {
+  const s = a.service;
+  if (a.action === 'deploy') return `<button class="btn btn--sm btn--primary" type="button" data-action="deploy-service" data-id="${escapeHtml(s.id)}" data-name="${escapeHtml(s.name)}">Publish now</button>`;
+  if (a.action === 'auto-updates') return `<button class="btn btn--sm" type="button" data-action="auto-updates" data-repo="${escapeHtml(s.repository)}">Turn on automatic updates</button>`;
+  return `<a class="btn btn--sm" href="#/settings">Connect GitHub</a>`;
+}
+
+function alertsCard(alerts) {
+  if (!alerts.length) return '';
+  return `<section class="service-alerts" aria-label="Needs your attention">
+    <h2 class="service-alerts__title">${icon('info', 'sm')}<span>Needs your attention</span></h2>
+    <ul>${alerts.map((a) => `<li class="service-alerts__item" data-alert="${escapeHtml(a.id)}">
+      <div><strong>${escapeHtml(a.service.name)}</strong><p>${escapeHtml(a.text)}</p></div>${alertAction(a)}</li>`).join('')}</ul>
+  </section>`;
+}
+
 async function projectDetail(ctx) {
   if (!ctx.live) return notFound();
   const project = await api.getProject(ctx.params.id);
   if (!project) return notFound('This project does not exist or belongs to another account.');
-  const metrics = await api.latestMetrics(project.services.filter((s) => s.status === 'running').map((s) => s.id)).catch(() => ({}));
+  const [metrics, alerts] = await Promise.all([
+    api.latestMetrics(project.services.filter((s) => s.status === 'running').map((s) => s.id)).catch(() => ({})),
+    projectAlerts(project.services).catch(() => []),
+  ]);
   ctx.refreshWhile = project.services.some((s) => ['queued', 'building'].includes(s.status));
   ctx.title = project.name;
   const id = escapeHtml(project.id);
@@ -258,6 +290,7 @@ async function projectDetail(ctx) {
     <div data-project-id="${id}" data-project-name="${escapeHtml(project.name)}" data-project-description="${escapeHtml(project.description)}">
     ${PageHeader({ title: project.name, description: project.description || 'No description', actions })}
     <div class="note" role="note">${icon('info', 'sm')}<span>${ENGINE_NOTE}</span></div>
+    ${alertsCard(alerts)}
     ${Card({ title: 'Services', description: `${project.services.length} ${project.services.length === 1 ? 'service' : 'services'}`, headerRight: project.services.length ? Button({ label: 'Add service', variant: 'primary', iconName: 'plus', action: 'add-service' }) : '', body: services, bodyClass: '' })}
     </div>`;
 }
@@ -472,7 +505,12 @@ async function logs(ctx) {
     ? `<pre class="log-view" tabindex="0" aria-label="Log lines">${lines.map((l) => `<span class="log-line log-line--${escapeHtml(l.stream)}"><time>${escapeHtml(new Date(l.created_at).toLocaleTimeString('en-GB'))}</time>${escapeHtml(l.line)}</span>`).join('\n')}</pre>`
     : `<div class="log-frame" role="status">${deployment.status === 'queued' ? 'Waiting for the FBNEX Cloud Engine to pick up this deployment.' : 'No log lines yet.'}</div>`;
   const title = `${deployment.service?.name ?? 'Service'} · ${deployment.commit_sha ? deployment.commit_sha.slice(0, 7) : 'latest commit'}`;
-  return header + Card({ title, description: deployment.commit_message || 'Manual deployment', headerRight: deploymentStatus(deployment), body, bodyClass: '' });
+  const hints = explainLogs(lines);
+  const hintsCard = hints.length ? `<section class="log-hints" aria-label="What these logs mean">
+    <h2 class="log-hints__title">${icon('info', 'sm')}<span>What these logs mean</span></h2>
+    <ul>${hints.map((h) => `<li class="log-hints__item" data-hint="${escapeHtml(h.id)}"><strong>${escapeHtml(h.title)}</strong><p>${escapeHtml(h.fix)}</p><code class="mono">${escapeHtml(h.line)}</code></li>`).join('')}</ul>
+  </section>` : '';
+  return header + hintsCard + Card({ title, description: deployment.commit_message || 'Manual deployment', headerRight: deploymentStatus(deployment), body, bodyClass: '' });
 }
 
 async function settings(ctx) {

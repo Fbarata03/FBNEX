@@ -171,6 +171,18 @@ try {
   await waitFor(`document.querySelector('#content .deploy-history summary')`, 'grouped deployments');
   check('a site published twice is listed once, with its earlier version folded under it', (await ev(`document.querySelectorAll('#content tbody tr:not(.deploy-history-row)').length`)) === 1 && (await text('#content .deploy-history summary')) === '1 earlier version' && Boolean(await ev(`document.querySelector('#content .deploy-history [data-action="rollback"][data-commit="abc1234"]')`)));
   await ev(`(() => { const db = JSON.parse(sessionStorage.getItem('fake-supabase-db')); db.deployments = db.deployments.filter((d) => d.commit_sha !== 'abc1234def'); sessionStorage.setItem('fake-supabase-db', JSON.stringify(db)); })()`);
+  // 6b''. A variable saved after the last publish is flagged on the project, with Publish now; known log errors are explained.
+  const snapshot = await ev(`sessionStorage.getItem('fake-supabase-db')`);
+  await ev(`(() => { const db = JSON.parse(sessionStorage.getItem('fake-supabase-db')); const d = db.deployments[db.deployments.length - 1]; d.status = 'live'; d.created_at = new Date(Date.now() - 3600e3).toISOString(); (db.service_variables ??= []).push({ id: crypto.randomUUID(), service_id: d.service_id, key: 'API_KEY', value: 'x', managed: false, created_at: new Date().toISOString(), updated_at: new Date().toISOString() }); (db.deployment_logs ??= []).push({ id: crypto.randomUUID(), deployment_id: d.id, stream: 'stderr', line: 'Error: connect ECONNREFUSED 127.0.0.1:5432', created_at: new Date().toISOString() }); sessionStorage.setItem('fake-supabase-db', JSON.stringify(db)); })()`);
+  await ev(`location.hash = ${JSON.stringify(projectHash)}`);
+  await waitFor(`document.querySelector('#content [data-alert="variables"]')`, 'unpublished variables warning');
+  check('variables saved after the last publish are flagged with Publish now', Boolean(await ev(`document.querySelector('#content [data-alert="variables"] [data-action="deploy-service"]')`)));
+  await ev(`location.hash = '#/logs'`);
+  await waitFor(`document.querySelector('#content [data-hint="localhost-db"]')`, 'explained log');
+  check('a database refused on localhost is explained in plain words', /looks for a database on its own machine/.test(await text('#content [data-hint="localhost-db"]')));
+  await ev(`sessionStorage.setItem('fake-supabase-db', ${JSON.stringify(snapshot)})`);
+  await ev(`location.hash = '#/deployments'`);
+  await waitFor(`document.querySelector('#content tbody tr .badge')?.textContent.trim() === 'Queued'`, 'deployments again');
   await click('#content tbody tr a[href^="#/logs/"]');
   await waitFor(`document.querySelector('#content .log-frame')`, 'deployment logs');
   check('logs of a queued deployment wait for the engine', (await text('#content .log-frame')) === 'Waiting for the FBNEX Cloud Engine to pick up this deployment.');

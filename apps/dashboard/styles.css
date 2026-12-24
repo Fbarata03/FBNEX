@@ -1011,3 +1011,14 @@ body.site-look::before, body.site-look::after { z-index: 0; opacity: 1; }
 .deploy-history__item { display: grid; grid-template-columns: minmax(0, 2fr) auto auto auto; gap: 8px 16px; align-items: center; padding: 8px 12px; border-radius: 10px; background: rgb(255 255 255 / .03); }
 .deploy-history__commit { min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 640px) { .deploy-history__item { grid-template-columns: 1fr; } }
+
+/* Project warnings and explained logs (health.js): what needs the customer, with the fix */
+.service-alerts, .log-hints { margin: 0 0 16px; padding: 14px 16px; border-radius: 14px; border: 1px solid rgb(255 178 122 / .35); background: rgb(255 122 26 / .07); }
+.service-alerts__title, .log-hints__title { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 15px; font-weight: 700; color: #ffb27a; }
+.service-alerts ul, .log-hints ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.service-alerts__item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border-radius: 10px; background: rgb(255 255 255 / .03); }
+.service-alerts__item p, .log-hints__item p { margin: 2px 0 0; color: var(--text-2, #a6acb8); }
+.service-alerts__item .btn { flex-shrink: 0; }
+.log-hints__item { padding: 10px 12px; border-radius: 10px; background: rgb(255 255 255 / .03); }
+.log-hints__item code { display: block; margin-top: 6px; font-size: 12px; color: var(--text-2, #a6acb8); overflow-wrap: anywhere; }
+@media (max-width: 640px) { .service-alerts__item { flex-direction: column; align-items: stretch; } }

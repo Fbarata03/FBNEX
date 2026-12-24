@@ -288,6 +288,44 @@ export async function getProject(id) {
   return data;
 }
 
+/**
+ * What health.js needs to warn about a project's services: their recent deployments (newest first),
+ * when their variables last changed, and the repositories the GitHub App sees (null when unreadable).
+ */
+export async function getProjectHealth(serviceIds) {
+  if (!serviceIds.length) return { deployments: {}, variables: {}, repositories: null };
+  const sb = await client();
+  const settle = (q) => Promise.resolve(q).catch((error) => ({ data: null, error }));
+  const [deps, vars, repos] = await Promise.all([
+    settle(sb.from('deployments').select('service_id, status, commit_sha, created_at').in('service_id', serviceIds).order('created_at', { ascending: false }).limit(200)),
+    settle(sb.from('service_variables').select('service_id, managed, created_at, updated_at').in('service_id', serviceIds)),
+    settle(sb.from('github_repositories').select('full_name, selected')),
+  ]);
+  const group = (rows) => (rows ?? []).reduce((acc, r) => ((acc[r.service_id] ??= []).push(r), acc), {});
+  return { deployments: group(deps.data), variables: group(vars.data), repositories: repos.error ? null : repos.data ?? [] };
+}
+
+/**
+ * Newest commit on the default branch of a public GitHub repository, or null (private, offline,
+ * rate limited). Cached for ten minutes in the tab, so the 60 calls an hour GitHub allows suffice.
+ */
+export async function githubHead(fullName) {
+  if (!/^[\w.-]+\/[\w.-]+$/.test(fullName ?? '')) return null;
+  const key = `gh-head:${fullName.toLowerCase()}`;
+  try {
+    const hit = JSON.parse(sessionStorage.getItem(key) || 'null');
+    if (hit && Date.now() - hit.at < 600_000) return hit.sha;
+  } catch { /* storage blocked */ }
+  let sha = null;
+  try {
+    const r = await fetch(`https://api.github.com/repos/${fullName}/commits/HEAD`, { headers: { Accept: 'application/vnd.github.sha' }, signal: AbortSignal.timeout(4000) });
+    if (r.ok) sha = (await r.text()).trim();
+    if (sha && !/^[0-9a-f]{40}$/i.test(sha)) sha = null;
+  } catch { /* offline or blocked */ }
+  try { sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), sha })); } catch { /* ignore */ }
+  return sha;
+}
+
 export async function createProject({ name, description }) {
   const sb = await client();
   const { data, error } = await sb.from('projects').insert({ name, description }).select('id').single();

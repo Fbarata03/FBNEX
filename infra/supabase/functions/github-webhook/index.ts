@@ -78,12 +78,12 @@ Deno.serve(async (req) => {
 
     const { data: repo, error: repoError } = await sb
       .from('github_repositories')
-      .select('repo_id, project_id, full_name, default_branch')
+      .select('repo_id, owner_id, project_id, full_name, default_branch')
       .eq('repo_id', repositoryId)
       .eq('selected', true)
       .maybeSingle();
     if (repoError) throw repoError;
-    if (!repo?.project_id) {
+    if (!repo) {
       await sb.from('github_webhook_deliveries')
         .update({ status: 'ignored', processed_at: new Date().toISOString() })
         .eq('delivery_id', deliveryId);
@@ -97,22 +97,27 @@ Deno.serve(async (req) => {
       return json({ ignored: true, reason: 'not the default branch' });
     }
 
-    const { data: services, error: servicesError } = await sb
-      .from('services')
-      .select('id, name, repository')
-      .eq('project_id', repo.project_id);
+    // Every site of this owner built from the pushed repository is published, in any project: a
+    // repository often holds a site and its API, published as two projects. Services of the linked
+    // project without a repository of their own follow it too.
+    const { data: ownerProjects, error: projectsError } = await sb
+      .from('projects').select('id').eq('owner_id', repo.owner_id);
+    if (projectsError) throw projectsError;
+    const projectIds = (ownerProjects ?? []).map((p) => p.id);
+    const { data: candidates, error: servicesError } = projectIds.length
+      ? await sb.from('services').select('id, name, kind, repository, project_id').in('project_id', projectIds)
+      : { data: [], error: null };
     if (servicesError) throw servicesError;
-
-    const { data: project, error: projectError } = await sb
-      .from('projects').select('owner_id').eq('id', repo.project_id).single();
-    if (projectError) throw projectError;
+    const pushed = repoFullName.toLowerCase();
+    const services = (candidates ?? []).filter((s) => ['web', 'worker'].includes(s.kind) && (s.repository
+      ? s.repository.toLowerCase() === pushed
+      : s.project_id === repo.project_id));
 
     let queued = 0;
     const refused: string[] = [];
-    for (const service of services ?? []) {
-      if (service.repository && service.repository !== repoFullName) continue;
+    for (const service of services) {
       // Same rules as a deploy from the dashboard: approved account, within its service limit.
-      const { error: allowedError } = await sb.rpc('check_deploy_allowed', { p_owner: project.owner_id, p_service: service.id });
+      const { error: allowedError } = await sb.rpc('check_deploy_allowed', { p_owner: repo.owner_id, p_service: service.id });
       if (allowedError) { refused.push(`${service.name}: ${allowedError.message}`); continue; }
       const normalizedSha = /^[0-9a-f]{7,40}$/i.test(commitSha)
         ? commitSha.toLowerCase()

@@ -239,11 +239,13 @@ const ACTIONS = {
           if (!count) throw new Error('No NAME=value lines found. Check the format: one NAME=value per line.');
           await api.setVariables(id, entries);
           toast(`${count} ${count === 1 ? 'variable' : 'variables'} saved. Deploy ${name} to apply them.${skipped.length ? ` Skipped: ${skipped.join(', ')}.` : ''}`);
+          await render();
           return;
         }
         if (!v.key || !v.value) throw new Error('Write a name and a value, or paste a .env file.');
         await api.addVariable(id, v);
         toast(`${v.key} added. Deploy ${name} to apply it.`);
+        await render();
       },
     });
     $('#form-dialog').dataset.serviceId = id;
@@ -264,6 +266,16 @@ const ACTIONS = {
   }),
   'wizard-pick': async (target) => {
     await checkRepository(target.dataset.repo, Number(target.dataset.repoId));
+  },
+  // A push to GitHub publishes every site built from that repository (github-webhook).
+  'auto-updates': async (target) => {
+    const p = currentProject();
+    const { repositories } = await api.listGitHubRepositories();
+    const repo = repositories.find((r) => r.full_name.toLowerCase() === target.dataset.repo.toLowerCase());
+    if (!repo) { location.hash = '#/settings'; return; }
+    await runBusy(target, () => api.selectGitHubRepository(repo.repo_id, true, p.id));
+    toast(`Automatic updates are on for ${repo.full_name}.`);
+    await render();
   },
   'upload-version': (target) => {
     let input = document.querySelector('#upload-version-input');

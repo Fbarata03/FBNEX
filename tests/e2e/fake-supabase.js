@@ -50,6 +50,7 @@ class Query {
       database_backups: (db.database_backups ?? []).filter((b) => db.services.some((s) => s.id === b.service_id && myProjects.includes(s.project_id))),
       domains: (db.domains ?? []).filter((d) => db.services.some((s) => s.id === d.service_id && myProjects.includes(s.project_id))),
       support_requests: (db.support_requests ?? []).filter((r) => r.owner_id === me),
+      github_repositories: (db.github_repositories ?? []).filter((r) => r.owner_id === me),
       deployment_logs: (db.deployment_logs ?? []).filter((l) => db.deployments.some((d) => d.id === l.deployment_id && db.services.some((s) => s.id === d.service_id && myProjects.includes(s.project_id)))),
     }[this.table];
     if (this.op === 'insert') {
